@@ -269,8 +269,8 @@ export async function getDocumentRequestById(id: number): Promise<DocumentReques
 export async function getDocumentRequests({
   offset = 0,
   search,
-  documentType,
-  status,
+  documentTypes,
+  statuses,
   receiveVia,
   dateFrom,
   dateTo,
@@ -279,9 +279,9 @@ export async function getDocumentRequests({
 }: {
   offset?: number;
   search?: string;
-  documentType?: string;
-  status?: DocumentRequest["status"] | "all";
-  receiveVia?: string;
+  documentTypes?: DocumentRequest["documentType"][];
+  statuses?: DocumentRequest["status"][];
+  receiveVia?: string[];
   dateFrom?: string;
   dateTo?: string;
   sortOrder?: "newest" | "oldest";
@@ -296,14 +296,14 @@ export async function getDocumentRequests({
     conditions.push(eq(documentRequestsTable.handlerId, adminId));
   }
 
-  if (documentType && documentType !== "all") {
-    conditions.push(eq(documentRequestsTable.documentType, documentType as DocumentRequest["documentType"]));
+  if (documentTypes?.length) {
+    conditions.push(inArray(documentRequestsTable.documentType, documentTypes));
   }
-  if (status && status !== "all") {
-    conditions.push(eq(documentRequestsTable.status, status));
+  if (statuses?.length) {
+    conditions.push(inArray(documentRequestsTable.status, statuses));
   }
-  if (receiveVia && receiveVia !== "all") {
-    conditions.push(eq(documentRequestsTable.receiveVia, receiveVia));
+  if (receiveVia?.length) {
+    conditions.push(inArray(documentRequestsTable.receiveVia, receiveVia));
   }
   if (dateFrom) {
     conditions.push(gte(documentRequestsTable.createdAt, new Date(`${dateFrom}T00:00:00+08:00`)));

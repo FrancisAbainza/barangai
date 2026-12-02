@@ -295,14 +295,14 @@ export async function getCourtReservations({
   offset = 0,
   search,
   date,
-  status,
+  statuses,
   sortOrder = "newest",
   handledByMe = false,
 }: {
   offset?: number;
   search?: string;
   date?: string;
-  status?: CourtReservation["status"] | "all";
+  statuses?: CourtReservation["status"][];
   sortOrder?: "newest" | "oldest";
   handledByMe?: boolean;
 } = {}): Promise<CourtReservationsPage> {
@@ -318,8 +318,8 @@ export async function getCourtReservations({
   if (date) {
     conditions.push(eq(courtReservationsTable.date, date));
   }
-  if (status && status !== "all") {
-    conditions.push(eq(courtReservationsTable.status, status));
+  if (statuses?.length) {
+    conditions.push(inArray(courtReservationsTable.status, statuses));
   }
 
   const trimmedSearch = search?.trim();

@@ -27,6 +27,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import DatePicker from "@/components/date-picker";
+import MultiSelect from "@/components/multi-select";
 import StatCard from "@/components/stat-card";
 import BusinessSubmissionsTable from "@/components/community-hub/business-submissions-table";
 import BusinessGrid from "@/components/community-hub/business-grid";
@@ -39,12 +40,10 @@ import type { Business } from "@/db/schema";
 import type { LocationValue } from "@/components/map-picker";
 
 const CATEGORY_FILTERS = [
-  { value: "all", label: "All Categories" },
   ...BUSINESS_CATEGORIES.map((category) => ({ value: category, label: category })),
 ];
 
 const STATUS_FILTERS = [
-  { value: "all", label: "All Statuses" },
   ...BUSINESS_STATUSES.map((status) => ({ value: status, label: status })),
 ];
 
@@ -69,8 +68,8 @@ export default function AdminCommunityHub() {
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search, 300);
 
-  const [category, setCategory] = useState("all");
-  const [status, setStatus] = useState("all");
+  const [categories, setCategories] = useState<Business["category"][]>([]);
+  const [statuses, setStatuses] = useState<Business["status"][]>([]);
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
@@ -79,8 +78,8 @@ export default function AdminCommunityHub() {
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const activeFilterCount = [
-    category !== "all",
-    status !== "all",
+    categories.length > 0,
+    statuses.length > 0,
     dateFrom !== "",
     dateTo !== "",
     handledByMe,
@@ -88,8 +87,8 @@ export default function AdminCommunityHub() {
   ].filter(Boolean).length;
 
   function clearFilters() {
-    setCategory("all");
-    setStatus("all");
+    setCategories([]);
+    setStatuses([]);
     setDateFrom("");
     setDateTo("");
     setHandledByMe(false);
@@ -117,14 +116,14 @@ export default function AdminCommunityHub() {
     queryKey: [
       "businesses",
       "admin",
-      { search: debouncedSearch, category, status, dateFrom, dateTo, sortOrder, handledByMe, ownedByMe },
+      { search: debouncedSearch, categories, statuses, dateFrom, dateTo, sortOrder, handledByMe, ownedByMe },
     ],
     queryFn: ({ pageParam }) =>
       getBusinesses({
         offset: pageParam,
         search: debouncedSearch,
-        category: category as Business["category"] | "all",
-        status: status as Business["status"] | "all",
+        categories,
+        statuses,
         dateFrom,
         dateTo,
         sortOrder,
@@ -156,19 +155,19 @@ export default function AdminCommunityHub() {
     <div className="space-y-4">
       <div className="grid gap-4 grid-cols-2">
         <StatCard
-          label="Total Businesses"
-          value={stats?.total ?? 0}
-          description="All businesses in system"
-          icon={Store}
-          isLoading={isStatsLoading}
-        />
-        <StatCard
           label="Pending Review"
           value={stats?.pending ?? 0}
           description="Awaiting verification"
           icon={Hourglass}
           isLoading={isStatsLoading}
           iconClassName="bg-amber-500/10 text-amber-600"
+        />
+        <StatCard
+          label="Total Businesses"
+          value={stats?.total ?? 0}
+          description="All businesses in system"
+          icon={Store}
+          isLoading={isStatsLoading}
         />
       </div>
 
@@ -239,34 +238,24 @@ export default function AdminCommunityHub() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label>Category</Label>
-                    <Select value={category} onValueChange={setCategory}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {CATEGORY_FILTERS.map((filter) => (
-                          <SelectItem key={filter.value} value={filter.value}>
-                            {filter.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <MultiSelect
+                      options={CATEGORY_FILTERS}
+                      value={categories}
+                      onChange={setCategories}
+                      placeholder="All Categories"
+                      aria-label="Category"
+                    />
                   </div>
 
                   <div className="space-y-1.5">
                     <Label>Status</Label>
-                    <Select value={status} onValueChange={setStatus}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {STATUS_FILTERS.map((filter) => (
-                          <SelectItem key={filter.value} value={filter.value}>
-                            {filter.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <MultiSelect
+                      options={STATUS_FILTERS}
+                      value={statuses}
+                      onChange={setStatuses}
+                      placeholder="All Statuses"
+                      aria-label="Status"
+                    />
                   </div>
 
                   <div className="space-y-1.5">

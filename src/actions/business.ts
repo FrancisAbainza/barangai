@@ -1,7 +1,7 @@
 "use server";
 
 import { auth } from "@clerk/nextjs/server";
-import { and, asc, count, desc, eq, gte, ilike, like, lte, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, ilike, inArray, like, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import { getAuthRole, requireAdmin } from "@/lib/auth";
 import { notifyDeletion, notifyStatusChange } from "@/lib/notify";
 import { DELETED_USER_DISPLAY_INFO, getUserDisplayInfo, getUserDisplayInfoMap } from "@/lib/clerk-users";
@@ -95,8 +95,8 @@ async function fetchBusinessesPage(
 export async function getBusinesses({
   offset = 0,
   search,
-  category,
-  status,
+  categories,
+  statuses,
   dateFrom,
   dateTo,
   sortOrder = "newest",
@@ -105,8 +105,8 @@ export async function getBusinesses({
 }: {
   offset?: number;
   search?: string;
-  category?: Business["category"] | "all";
-  status?: Business["status"] | "unverified" | "all";
+  categories?: Business["category"][];
+  statuses?: (Business["status"] | "unverified")[];
   dateFrom?: string;
   dateTo?: string;
   sortOrder?: "newest" | "oldest";
@@ -124,13 +124,22 @@ export async function getBusinesses({
     conditions.push(eq(businessesTable.ownerId, adminId));
   }
 
-  if (category && category !== "all") {
-    conditions.push(eq(businessesTable.category, category));
+  if (categories?.length) {
+    conditions.push(inArray(businessesTable.category, categories));
   }
-  if (status && status !== "all") {
-    conditions.push(
-      status === "unverified" ? ne(businessesTable.status, "Verified") : eq(businessesTable.status, status)
-    );
+  if (statuses?.length) {
+    if (statuses.includes("unverified")) {
+      if (!statuses.includes("Verified")) {
+        conditions.push(ne(businessesTable.status, "Verified"));
+      }
+    } else {
+      const selectedStatuses = statuses.filter(
+        (status): status is Business["status"] => status !== "unverified"
+      );
+      if (selectedStatuses.length) {
+        conditions.push(inArray(businessesTable.status, selectedStatuses));
+      }
+    }
   }
   if (dateFrom) {
     conditions.push(gte(businessesTable.createdAt, new Date(`${dateFrom}T00:00:00+08:00`)));

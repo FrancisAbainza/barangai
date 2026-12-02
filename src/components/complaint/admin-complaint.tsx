@@ -47,6 +47,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import DatePicker from "@/components/date-picker";
 import EmptyState from "@/components/empty-state";
 import LoadMoreTrigger from "@/components/load-more-trigger";
+import MultiSelect from "@/components/multi-select";
 import StatCard from "@/components/stat-card";
 import ComplaintActionsMenu from "@/components/complaint/complaint-actions-menu";
 import ComplaintsMapView from "@/components/complaint/complaints-map-view";
@@ -63,17 +64,14 @@ import {
 import { complaintCategoryEnum, complaintPriorityEnum, complaintStatusEnum, type Complaint } from "@/db/schema";
 
 const CATEGORY_FILTERS = [
-  { value: "all", label: "All Categories" },
   ...complaintCategoryEnum.enumValues.map((category) => ({ value: category, label: category })),
 ];
 
 const PRIORITY_FILTERS = [
-  { value: "all", label: "All Priorities" },
   ...complaintPriorityEnum.enumValues.map((priority) => ({ value: priority, label: priority })),
 ];
 
 const STATUS_FILTERS = [
-  { value: "all", label: "All Statuses" },
   ...complaintStatusEnum.enumValues.map((status) => ({ value: status, label: status })),
 ];
 
@@ -127,9 +125,9 @@ function ComplaintRowSkeleton() {
 export default function AdminComplaint() {
   const [view, setView] = useState<"table" | "map">("table");
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("all");
-  const [priority, setPriority] = useState("all");
-  const [status, setStatus] = useState("all");
+  const [categories, setCategories] = useState<Complaint["category"][]>([]);
+  const [priorities, setPriorities] = useState<Complaint["priority"][]>([]);
+  const [statuses, setStatuses] = useState<Complaint["status"][]>([]);
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
@@ -138,18 +136,18 @@ export default function AdminComplaint() {
   const debouncedSearch = useDebouncedValue(search, 300);
 
   const activeFilterCount = [
-    category !== "all",
-    priority !== "all",
-    status !== "all",
+    categories.length > 0,
+    priorities.length > 0,
+    statuses.length > 0,
     dateFrom !== "",
     dateTo !== "",
     handledByMe,
   ].filter(Boolean).length;
 
   function clearFilters() {
-    setCategory("all");
-    setPriority("all");
-    setStatus("all");
+    setCategories([]);
+    setPriorities([]);
+    setStatuses([]);
     setDateFrom("");
     setDateTo("");
     setHandledByMe(false);
@@ -174,15 +172,15 @@ export default function AdminComplaint() {
     queryKey: [
       "complaints",
       "admin",
-      { search: debouncedSearch, category, priority, status, dateFrom, dateTo, sortOrder, handledByMe },
+      { search: debouncedSearch, categories, priorities, statuses, dateFrom, dateTo, sortOrder, handledByMe },
     ],
     queryFn: ({ pageParam }) =>
       getComplaints({
         offset: pageParam,
         search: debouncedSearch,
-        category: category as Complaint["category"] | "all",
-        priority: priority as Complaint["priority"] | "all",
-        status: status as Complaint["status"] | "all",
+        categories,
+        priorities,
+        statuses,
         dateFrom,
         dateTo,
         sortOrder,
@@ -208,19 +206,19 @@ export default function AdminComplaint() {
     <div className="space-y-4">
       <div className="grid gap-4 grid-cols-2">
         <StatCard
-          label="Total Complaints"
-          value={stats?.total ?? 0}
-          description="All complaints in system"
-          icon={FileText}
-          isLoading={isStatsLoading}
-        />
-        <StatCard
           label="Pending"
           value={stats?.pending ?? 0}
           description="Awaiting review"
           icon={Hourglass}
           isLoading={isStatsLoading}
           iconClassName="bg-amber-500/10 text-amber-600"
+        />
+        <StatCard
+          label="Total Complaints"
+          value={stats?.total ?? 0}
+          description="All complaints in system"
+          icon={FileText}
+          isLoading={isStatsLoading}
         />
       </div>
 
@@ -287,50 +285,35 @@ export default function AdminComplaint() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label>Category</Label>
-                    <Select value={category} onValueChange={setCategory}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {CATEGORY_FILTERS.map((filter) => (
-                          <SelectItem key={filter.value} value={filter.value}>
-                            {filter.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <MultiSelect
+                      options={CATEGORY_FILTERS}
+                      value={categories}
+                      onChange={setCategories}
+                      placeholder="All Categories"
+                      aria-label="Category"
+                    />
                   </div>
 
                   <div className="space-y-1.5">
                     <Label>Priority</Label>
-                    <Select value={priority} onValueChange={setPriority}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {PRIORITY_FILTERS.map((filter) => (
-                          <SelectItem key={filter.value} value={filter.value}>
-                            {filter.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <MultiSelect
+                      options={PRIORITY_FILTERS}
+                      value={priorities}
+                      onChange={setPriorities}
+                      placeholder="All Priorities"
+                      aria-label="Priority"
+                    />
                   </div>
 
                   <div className="space-y-1.5">
                     <Label>Status</Label>
-                    <Select value={status} onValueChange={setStatus}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {STATUS_FILTERS.map((filter) => (
-                          <SelectItem key={filter.value} value={filter.value}>
-                            {filter.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <MultiSelect
+                      options={STATUS_FILTERS}
+                      value={statuses}
+                      onChange={setStatuses}
+                      placeholder="All Statuses"
+                      aria-label="Status"
+                    />
                   </div>
 
                   <div className="space-y-1.5">

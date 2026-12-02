@@ -429,9 +429,9 @@ export async function unfollowComplaint(id: number) {
 export async function getComplaints({
   offset = 0,
   search,
-  category,
-  priority,
-  status,
+  categories,
+  priorities,
+  statuses,
   dateFrom,
   dateTo,
   sortOrder = "newest",
@@ -439,9 +439,9 @@ export async function getComplaints({
 }: {
   offset?: number;
   search?: string;
-  category?: Complaint["category"] | "all";
-  priority?: Complaint["priority"] | "all";
-  status?: Complaint["status"] | "all";
+  categories?: Complaint["category"][];
+  priorities?: Complaint["priority"][];
+  statuses?: Complaint["status"][];
   dateFrom?: string;
   dateTo?: string;
   sortOrder?: "newest" | "oldest";
@@ -456,14 +456,14 @@ export async function getComplaints({
     conditions.push(eq(complaintsTable.handlerId, adminId));
   }
 
-  if (category && category !== "all") {
-    conditions.push(eq(complaintsTable.category, category));
+  if (categories?.length) {
+    conditions.push(inArray(complaintsTable.category, categories));
   }
-  if (priority && priority !== "all") {
-    conditions.push(eq(complaintsTable.priority, priority));
+  if (priorities?.length) {
+    conditions.push(inArray(complaintsTable.priority, priorities));
   }
-  if (status && status !== "all") {
-    conditions.push(eq(complaintsTable.status, status));
+  if (statuses?.length) {
+    conditions.push(inArray(complaintsTable.status, statuses));
   }
   if (dateFrom) {
     conditions.push(gte(complaintsTable.createdAt, new Date(`${dateFrom}T00:00:00+08:00`)));

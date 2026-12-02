@@ -36,6 +36,7 @@ import {
 import DatePicker from "@/components/date-picker";
 import EmptyState from "@/components/empty-state";
 import LoadMoreTrigger from "@/components/load-more-trigger";
+import MultiSelect from "@/components/multi-select";
 import StatCard from "@/components/stat-card";
 import DocumentRequestActionsMenu from "@/components/document-request/document-request-actions-menu";
 import ViewDocumentRequestDialog from "@/components/document-request/dialogs/view-document-request-dialog";
@@ -50,17 +51,14 @@ import {
 import { documentRequestStatusEnum, documentRequestTypeEnum, type DocumentRequest } from "@/db/schema";
 
 const DOCUMENT_TYPE_FILTERS = [
-  { value: "all", label: "All Types" },
   ...documentRequestTypeEnum.enumValues.map((type) => ({ value: type, label: type })),
 ];
 
 const STATUS_FILTERS = [
-  { value: "all", label: "All Statuses" },
   ...documentRequestStatusEnum.enumValues.map((status) => ({ value: status, label: status })),
 ];
 
 const RECEIVE_VIA_FILTERS = [
-  { value: "all", label: "All Methods" },
   ...[PICKUP_DELIVERY_METHOD, ONLINE_SOFT_COPY_DELIVERY_METHOD].map((method) => ({ value: method, label: method })),
 ];
 
@@ -114,9 +112,9 @@ function RequestRowSkeleton() {
 
 export default function AdminDocumentRequest() {
   const [search, setSearch] = useState("");
-  const [documentType, setDocumentType] = useState("all");
-  const [status, setStatus] = useState("all");
-  const [receiveVia, setReceiveVia] = useState("all");
+  const [documentTypes, setDocumentTypes] = useState<DocumentRequest["documentType"][]>([]);
+  const [statuses, setStatuses] = useState<DocumentRequest["status"][]>([]);
+  const [receiveVia, setReceiveVia] = useState<string[]>([]);
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
@@ -125,18 +123,18 @@ export default function AdminDocumentRequest() {
   const debouncedSearch = useDebouncedValue(search, 300);
 
   const activeFilterCount = [
-    documentType !== "all",
-    status !== "all",
-    receiveVia !== "all",
+    documentTypes.length > 0,
+    statuses.length > 0,
+    receiveVia.length > 0,
     dateFrom !== "",
     dateTo !== "",
     handledByMe,
   ].filter(Boolean).length;
 
   function clearFilters() {
-    setDocumentType("all");
-    setStatus("all");
-    setReceiveVia("all");
+    setDocumentTypes([]);
+    setStatuses([]);
+    setReceiveVia([]);
     setDateFrom("");
     setDateTo("");
     setHandledByMe(false);
@@ -161,14 +159,14 @@ export default function AdminDocumentRequest() {
     queryKey: [
       "document-requests",
       "admin",
-      { search: debouncedSearch, documentType, status, receiveVia, dateFrom, dateTo, sortOrder, handledByMe },
+      { search: debouncedSearch, documentTypes, statuses, receiveVia, dateFrom, dateTo, sortOrder, handledByMe },
     ],
     queryFn: ({ pageParam }) =>
       getDocumentRequests({
         offset: pageParam,
         search: debouncedSearch,
-        documentType,
-        status: status as DocumentRequest["status"] | "all",
+        documentTypes,
+        statuses,
         receiveVia,
         dateFrom,
         dateTo,
@@ -187,19 +185,19 @@ export default function AdminDocumentRequest() {
     <div className="space-y-4">
       <div className="grid gap-4 grid-cols-2">
         <StatCard
-          label="Total Requests"
-          value={stats?.total ?? 0}
-          description="All requests in system"
-          icon={FileText}
-          isLoading={isStatsLoading}
-        />
-        <StatCard
           label="Pending"
           value={stats?.pending ?? 0}
           description="Awaiting review"
           icon={Hourglass}
           isLoading={isStatsLoading}
           iconClassName="bg-amber-500/10 text-amber-600"
+        />
+        <StatCard
+          label="Total Requests"
+          value={stats?.total ?? 0}
+          description="All requests in system"
+          icon={FileText}
+          isLoading={isStatsLoading}
         />
       </div>
 
@@ -252,50 +250,35 @@ export default function AdminDocumentRequest() {
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label>Document Type</Label>
-                  <Select value={documentType} onValueChange={setDocumentType}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {DOCUMENT_TYPE_FILTERS.map((filter) => (
-                        <SelectItem key={filter.value} value={filter.value}>
-                          {filter.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <MultiSelect
+                    options={DOCUMENT_TYPE_FILTERS}
+                    value={documentTypes}
+                    onChange={setDocumentTypes}
+                    placeholder="All Types"
+                    aria-label="Document Type"
+                  />
                 </div>
 
                 <div className="space-y-1.5">
                   <Label>Status</Label>
-                  <Select value={status} onValueChange={setStatus}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {STATUS_FILTERS.map((filter) => (
-                        <SelectItem key={filter.value} value={filter.value}>
-                          {filter.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <MultiSelect
+                    options={STATUS_FILTERS}
+                    value={statuses}
+                    onChange={setStatuses}
+                    placeholder="All Statuses"
+                    aria-label="Status"
+                  />
                 </div>
 
                 <div className="space-y-1.5 sm:col-span-2">
                   <Label>Receive Document Via</Label>
-                  <Select value={receiveVia} onValueChange={setReceiveVia}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {RECEIVE_VIA_FILTERS.map((filter) => (
-                        <SelectItem key={filter.value} value={filter.value}>
-                          {filter.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <MultiSelect
+                    options={RECEIVE_VIA_FILTERS}
+                    value={receiveVia}
+                    onChange={setReceiveVia}
+                    placeholder="All Methods"
+                    aria-label="Receive Document Via"
+                  />
                 </div>
 
                 <div className="space-y-1.5">

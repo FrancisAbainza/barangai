@@ -1,6 +1,6 @@
 import { convertToModelMessages, stepCountIs, streamText, type UIMessage } from "ai";
 import { assistantModelConfig } from "@/features/assistant/config/model";
-import { getAssistantContext } from "@/features/assistant/context";
+import { getRelevantContext } from "@/features/assistant/context/knowledge-base-search";
 import { buildContextPrompt, buildSystemPrompt } from "@/features/assistant/prompts";
 import { buildAssistantTools } from "@/features/assistant/tools";
 import { getSharedUserLocation } from "@/features/assistant/tools/shared/get-user-location";
@@ -16,7 +16,7 @@ export async function streamAssistantReply({
   isAdmin: boolean;
   isSuperAdmin: boolean;
 }) {
-  const context = await getAssistantContext(messages, isAdmin);
+  const knowledgeBase = await getRelevantContext(messages, isAdmin);
   const toolContext = {
     userId,
     isSuperAdmin,
@@ -24,7 +24,7 @@ export async function streamAssistantReply({
   };
   const tools = buildAssistantTools(toolContext, isAdmin);
 
-  const systemPrompt = [buildSystemPrompt(isAdmin, isSuperAdmin), buildContextPrompt(context.knowledgeBase)]
+  const systemPrompt = [buildSystemPrompt(isAdmin, isSuperAdmin), buildContextPrompt(knowledgeBase)]
     .filter(Boolean)
     .join("\n\n");
 

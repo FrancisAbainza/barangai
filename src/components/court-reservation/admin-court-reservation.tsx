@@ -36,6 +36,7 @@ import {
 import DatePicker from "@/components/date-picker";
 import EmptyState from "@/components/empty-state";
 import LoadMoreTrigger from "@/components/load-more-trigger";
+import MultiSelect from "@/components/multi-select";
 import StatCard from "@/components/stat-card";
 import CourtReservationActionsMenu from "@/components/court-reservation/court-reservation-actions-menu";
 import CourtReservationDialog from "@/components/court-reservation/dialogs/court-reservation-dialog";
@@ -53,7 +54,6 @@ import {
 import { courtReservationStatusEnum, type CourtReservation } from "@/db/schema";
 
 const STATUS_FILTERS = [
-  { value: "all", label: "All Statuses" },
   ...courtReservationStatusEnum.enumValues.map((status) => ({ value: status, label: status })),
 ];
 
@@ -107,7 +107,7 @@ function ReservationRowSkeleton() {
 export default function AdminCourtReservation() {
   const [search, setSearch] = useState("");
   const [date, setDate] = useState("");
-  const [status, setStatus] = useState("all");
+  const [statuses, setStatuses] = useState<CourtReservation["status"][]>([]);
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
   const [handledByMe, setHandledByMe] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -115,11 +115,11 @@ export default function AdminCourtReservation() {
   const [reserveOpen, setReserveOpen] = useDialogParam("court-reservation");
   const debouncedSearch = useDebouncedValue(search, 300);
 
-  const activeFilterCount = [date !== "", status !== "all", handledByMe].filter(Boolean).length;
+  const activeFilterCount = [date !== "", statuses.length > 0, handledByMe].filter(Boolean).length;
 
   function clearFilters() {
     setDate("");
-    setStatus("all");
+    setStatuses([]);
     setHandledByMe(false);
   }
 
@@ -142,14 +142,14 @@ export default function AdminCourtReservation() {
     queryKey: [
       "court-reservations",
       "admin",
-      { search: debouncedSearch, date, status, sortOrder, handledByMe },
+      { search: debouncedSearch, date, statuses, sortOrder, handledByMe },
     ],
     queryFn: ({ pageParam }) =>
       getCourtReservations({
         offset: pageParam,
         search: debouncedSearch,
         date,
-        status: status as CourtReservation["status"] | "all",
+        statuses,
         sortOrder,
         handledByMe,
       }),
@@ -165,19 +165,19 @@ export default function AdminCourtReservation() {
     <div className="space-y-4">
       <div className="grid gap-4 grid-cols-2">
         <StatCard
-          label="Total Reservations"
-          value={stats?.total ?? 0}
-          description="All reservations in system"
-          icon={CalendarCheck}
-          isLoading={isStatsLoading}
-        />
-        <StatCard
           label="Pending"
           value={stats?.pending ?? 0}
           description="Awaiting review"
           icon={Hourglass}
           isLoading={isStatsLoading}
           iconClassName="bg-amber-500/10 text-amber-600"
+        />
+        <StatCard
+          label="Total Reservations"
+          value={stats?.total ?? 0}
+          description="All reservations in system"
+          icon={CalendarCheck}
+          isLoading={isStatsLoading}
         />
       </div>
 
@@ -257,18 +257,13 @@ export default function AdminCourtReservation() {
 
                 <div className="space-y-1.5">
                   <Label>Status</Label>
-                  <Select value={status} onValueChange={setStatus}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {STATUS_FILTERS.map((filter) => (
-                        <SelectItem key={filter.value} value={filter.value}>
-                          {filter.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <MultiSelect
+                    options={STATUS_FILTERS}
+                    value={statuses}
+                    onChange={setStatuses}
+                    placeholder="All Statuses"
+                    aria-label="Status"
+                  />
                 </div>
 
                 <div className="flex items-center gap-2 sm:col-span-2">
