@@ -13,7 +13,7 @@ import { formatFileSize } from "@/components/file-uploader";
 import DeleteKnowledgeBaseDocumentDialog from "@/components/barangay-settings/dialogs/delete-knowledge-base-document-dialog";
 import { fetchFile, uploadFile } from "@/lib/storage";
 import { addKnowledgeBaseDocument, getKnowledgeBaseDocuments } from "@/actions/knowledge-base";
-import { MAX_KNOWLEDGE_BASE_FILE_SIZE } from "@/lib/ai-assistant/knowledge-base";
+import { MAX_KNOWLEDGE_BASE_FILE_SIZE } from "@/features/assistant/context/knowledge-base";
 
 const KNOWLEDGE_BASE_QUERY_KEY = ["knowledge-base-documents"];
 

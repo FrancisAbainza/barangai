@@ -37,7 +37,7 @@ import {
 } from "@/lib/barangay-data";
 import type { ClearancePurposeFees } from "@/schemas/clearance-document-request-schema";
 import type { AdditionalTransactionsPurposeFees } from "@/schemas/additional-transactions-document-request-schema";
-import { KNOWLEDGE_BASE_EMBEDDING_DIMENSIONS } from "@/lib/ai-assistant/knowledge-base";
+import { KNOWLEDGE_BASE_EMBEDDING_DIMENSIONS } from "@/features/assistant/context/knowledge-base";
 import type { AuditAction, AuditChange, AuditEntityType } from "@/lib/audit-logs";
 
 export const newsCategoryEnum = pgEnum("news_category", ["Announcement", "Event", "Emergency"]);

@@ -360,7 +360,7 @@ Builds the link the push opens, the same one as the in-app notification:
 
 - [notifications.ts:28](../../src/lib/notifications.ts#L28) `const { page } = NOTIFICATION_TYPE_CONFIG[type];` gives `page = "complaint"`.
 - [notifications.ts:29-31](../../src/lib/notifications.ts#L29-L31) The status isn't `"Deleted"`, so it calls `getSubmissionDialogHref(page, referenceId)`.
-- [portal-dialogs.ts:227](../../src/lib/ai-assistant/portal-dialogs.ts#L227) returns `` `${PORTAL_NAVIGATION_TARGETS[page].href}?${VIEW_SEARCH_PARAM}=${id}` ``, which is `/portal/complaint?view=12`.
+- [portal-dialogs.ts:227](../../src/features/assistant/portal-dialogs.ts#L227) returns `` `${PORTAL_NAVIGATION_TARGETS[page].href}?${VIEW_SEARCH_PARAM}=${id}` ``, which is `/portal/complaint?view=12`.
 
 **17.** [notify.ts:49-51](../../src/lib/notify.ts#L49-L51)
 

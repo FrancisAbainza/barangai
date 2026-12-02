@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { VIEW_SEARCH_PARAM } from "@/lib/ai-assistant/portal-dialogs";
+import { VIEW_SEARCH_PARAM } from "@/features/assistant/portal-dialogs";
 
 /**
  * `useState`-like id of the record whose Submission Info dialog is open, stored in the

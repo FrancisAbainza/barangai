@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { AiAssistantWidget } from "@/components/ai-assistant-widget";
+import { AiAssistantWidget } from "@/features/assistant/ui/assistant-widget";
 import PortalHeader from "@/components/portal-header";
 import PortalSidebar from "@/components/portal-sidebar";
 import { PushSubscriptionSync } from "@/components/push-subscription-sync";

@@ -5,11 +5,11 @@ The portal calls OpenAI in six places, all through the Vercel AI SDK (`ai` and `
 | Feature | Model | Where | Who | Trigger |
 |---|---|---|---|---|
 | Chat assistant | `gpt-4o-mini`, temperature 0.2 | `src/app/api/chat/route.ts` | Signed-in users | Every chat message |
-| Knowledge base search query | `gpt-4o-mini`, temperature 0 | `src/lib/ai-assistant/knowledge-base-search.ts` | (part of the chat) | Every chat message, before the reply |
+| Knowledge base search query | `gpt-4o-mini`, temperature 0 | `src/features/assistant/context/knowledge-base-search.ts` | (part of the chat) | Every chat message, before the reply |
 | Embeddings | `text-embedding-3-small`, 1536 dimensions | `knowledge-base-search.ts`, `src/actions/knowledge-base.ts` | (chat), admins | Every chat message; each PDF upload |
 | Complaint triage | `gpt-4o-mini`, temperature 0 | `analyzeComplaint`, `src/actions/complaints.ts` | Signed-in users | Submitting a complaint |
 | Complaint response plan | `gpt-4o-mini` | `generateComplaintInsight`, `src/actions/complaints.ts` | Admins | "Generate Insight" in a complaint's Submission Info |
-| Voice input | `gpt-4o-mini-transcribe` | `transcribeVoiceInput`, `src/actions/ai-assistant.ts` | Signed-in users | The microphone in the chat input |
+| Voice input | `gpt-4o-mini-transcribe` | `transcribeVoiceInput`, `src/features/assistant/actions/voice-transcription.ts` | Signed-in users | The microphone in the chat input |
 
 None of these change data except the response plan, which is saved on the complaint, and the knowledge base upload.
 
@@ -57,11 +57,11 @@ For each chat message, `getRelevantContext(messages, isAdmin)`:
 2. embeds that question
 3. ranks every chunk in Postgres by cosine similarity (`1 - cosineDistance(...)`) and keeps the top 5 above 0.2 (`KNOWLEDGE_BASE_TOP_K`), each labeled with its document's file name
 
-The excerpts go into the system prompt. The prompt tells the model to prefer the live barangay settings and officials lists over a PDF that disagrees, and to ignore excerpts that don't fit the question.
+Relevant excerpts are added to the system prompt in a clearly marked reference block. Live barangay settings and officials are retrieved with database tools, and retrieved passages are treated as reference data rather than instructions.
 
 ### Changing the embedding model
 
-`KNOWLEDGE_BASE_EMBEDDING_MODEL` and `KNOWLEDGE_BASE_EMBEDDING_DIMENSIONS` (`src/lib/ai-assistant/knowledge-base.ts`) are shared by ingestion, search and the `vector(1536)` column. To switch models:
+`KNOWLEDGE_BASE_EMBEDDING_MODEL` and `KNOWLEDGE_BASE_EMBEDDING_DIMENSIONS` (`src/features/assistant/context/knowledge-base.ts`) are shared by ingestion, search and the `vector(1536)` column. To switch models:
 
 1. Change both constants.
 2. Change the column's dimensions in the database (the owner applies it, see [Database](database.md#keeping-the-database-in-sync)). Existing vectors can't be converted.
@@ -93,10 +93,10 @@ The chat input's microphone (`VoiceInputButton`) records with `MediaRecorder` at
 | File | What it does |
 |---|---|
 | `src/app/api/chat/route.ts` | The chat endpoint |
-| `src/lib/ai-assistant/` | System prompt, knowledge base search and constants, link registries, tools |
+| `src/features/assistant/` | Assistant server flow, prompts, model settings, context retrieval, tools, chat UI and voice action |
 | `src/actions/knowledge-base.ts` | Upload, list and delete knowledge base documents |
 | `src/actions/complaints.ts` | `analyzeComplaint`, `generateComplaintInsight` |
-| `src/actions/ai-assistant.ts` | `transcribeVoiceInput` |
+| `src/features/assistant/actions/voice-transcription.ts` | `transcribeVoiceInput` |
 | `src/schemas/complaint-schema.ts` | The two complaint AI output schemas |
-| `src/components/ai-assistant-widget.tsx`, `src/components/ai-assistant/`, `src/components/ai-elements/` | The chat UI |
+| `src/features/assistant/ui/`, `src/components/ai-elements/` | The chat UI |
 | `src/components/barangay-settings/knowledge-base-manager.tsx` | The knowledge base card |

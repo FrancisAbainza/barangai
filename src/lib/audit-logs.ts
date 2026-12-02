@@ -1,5 +1,5 @@
 import type { AuditLog } from "@/db/schema";
-import { getSubmissionDialogHref } from "@/lib/ai-assistant/portal-dialogs";
+import { getSubmissionDialogHref } from "@/features/assistant/portal-dialogs";
 
 // What an audit log entry is about (see logAudit in src/lib/audit.ts), with its Category label.
 export const AUDIT_ENTITY_LABELS = {

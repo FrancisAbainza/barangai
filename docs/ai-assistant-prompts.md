@@ -2,7 +2,7 @@
 
 The prompts the AI assistant can handle, by role and topic: an example of each, where the answer comes from, and what the reply contains. It also lists what the assistant turns down and where its answers are known to slip. Use it to know what to expect from the assistant, and as a checklist after changing the system prompt, a tool or the model. For how the assistant works, see [AI assistant](ai-assistant.md).
 
-Users can ask in English, Filipino or Taglish, by typing or with voice input. The examples below are the kind of wording the tool descriptions and the chat's "Show example questions" list use (`RESIDENT_SUGGESTED_PROMPTS` and `ADMIN_SUGGESTED_PROMPTS` in `src/components/ai-assistant/chat-panel.tsx`).
+Users can ask in English, Filipino or Taglish, by typing or with voice input. The examples below are the kind of wording the tool descriptions and the chat's "Show example questions" list use (`RESIDENT_SUGGESTED_PROMPTS` and `ADMIN_SUGGESTED_PROMPTS` in `src/features/assistant/ui/chat-panel.tsx`).
 
 ## Kinds of prompts
 
@@ -91,7 +91,7 @@ Amounts are called budgets, even when the user asks "magkano ang ginastos", beca
 
 ### Going to a page
 
-"Go to the news page", "Open About Us", "Saan ko makikita ang notifications ko?" and the like get a link to the page. Each role can be linked to the pages it can open (`PORTAL_NAVIGATION_TARGETS` in `src/lib/ai-assistant/portal-navigation.ts`):
+"Go to the news page", "Open About Us", "Saan ko makikita ang notifications ko?" and the like get a link to the page. Each role can be linked to the pages it can open (`PORTAL_NAVIGATION_TARGETS` in `src/features/assistant/portal-navigation.ts`):
 
 | Page | Resident | Admin | Super admin |
 |---|---|---|---|
