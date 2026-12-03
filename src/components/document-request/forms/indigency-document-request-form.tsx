@@ -117,7 +117,7 @@ export default function IndigencyDocumentRequestForm({
           control={control}
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
-              <FieldLabel>Supporting Documents</FieldLabel>
+              <FieldLabel>Supporting Documents (Optional)</FieldLabel>
               <FieldDescription>
                 e.g. medical referral, proof of solo parenthood, hospital bill. Images or documents,
                 max of 5 files.
