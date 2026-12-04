@@ -21,9 +21,12 @@ export function formatDocumentRequestFee(amount: number) {
 }
 
 export function statusBadgeVariant(status: DocumentRequest["status"]) {
-  if (status === "Ready for Pickup") return "default";
-  if (status === "Claimed") return "secondary";
-  if (status === "Rejected" || status === "Expired") return "destructive";
+  if (status === "Pending") return "warning";
+  if (status === "Processing") return "processing";
+  if (status === "Ready for Pickup") return "ready";
+  if (status === "Claimed") return "success";
+  if (status === "Rejected") return "destructive";
+  if (status === "Expired") return "expired";
   return "outline";
 }
 

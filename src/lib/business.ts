@@ -3,9 +3,10 @@ import type { OperatingHours } from "@/schemas/business-schema";
 import { createReferenceNumbers } from "@/lib/reference-numbers";
 
 export function statusBadgeVariant(status: Business["status"]) {
-  if (status === "Verified") return "default";
+  if (status === "Pending") return "warning";
+  if (status === "Processing") return "processing";
+  if (status === "Verified") return "success";
   if (status === "Rejected") return "destructive";
-  if (status === "Processing") return "secondary";
   return "outline";
 }
 

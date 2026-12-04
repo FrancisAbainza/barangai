@@ -3,8 +3,10 @@ import type { PUBLIC_SAFETY_RISK_LEVELS } from "@/schemas/complaint-schema";
 import { createReferenceNumbers } from "@/lib/reference-numbers";
 
 export function statusBadgeVariant(status: Complaint["status"]) {
-  if (status === "Resolved") return "default";
-  if (status === "Dismissed") return "destructive";
+  if (status === "Pending") return "warning";
+  if (status === "In Progress") return "info";
+  if (status === "Resolved") return "success";
+  if (status === "Dismissed") return "expired";
   return "outline";
 }
 

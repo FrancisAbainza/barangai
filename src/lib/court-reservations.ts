@@ -3,7 +3,8 @@ import { createReferenceNumbers } from "@/lib/reference-numbers";
 import { getPhilippineTime, parseDateValue } from "@/lib/utils";
 
 export function statusBadgeVariant(status: CourtReservation["status"]) {
-  if (status === "Approved") return "default";
+  if (status === "Pending") return "warning";
+  if (status === "Approved") return "success";
   if (status === "Rejected") return "destructive";
   return "outline";
 }

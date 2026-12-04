@@ -16,6 +16,18 @@ const badgeVariants = cva(
           "bg-destructive/10 text-destructive focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/20",
         outline:
           "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
+        success:
+          "border-emerald-200 bg-emerald-100 text-emerald-800 [a]:hover:bg-emerald-200 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
+        warning:
+          "border-amber-200 bg-amber-100 text-amber-800 [a]:hover:bg-amber-200 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300",
+        info:
+          "border-blue-200 bg-blue-100 text-blue-800 [a]:hover:bg-blue-200 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-300",
+        processing:
+          "border-violet-200 bg-violet-100 text-violet-800 [a]:hover:bg-violet-200 dark:border-violet-800 dark:bg-violet-950 dark:text-violet-300",
+        ready:
+          "border-cyan-200 bg-cyan-100 text-cyan-800 [a]:hover:bg-cyan-200 dark:border-cyan-800 dark:bg-cyan-950 dark:text-cyan-300",
+        expired:
+          "border-slate-300 bg-slate-100 text-slate-600 [a]:hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300",
         ghost:
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",
