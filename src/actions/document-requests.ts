@@ -16,6 +16,10 @@ import {
 } from "@/lib/document-requests";
 import { getPhilippineTime } from "@/lib/utils";
 import type { MediaItem } from "@/components/file-uploader";
+import {
+  isBusinessClearancePurpose,
+  isPaidClearancePurpose,
+} from "@/schemas/clearance-document-request-schema";
 
 export type CreateDocumentRequestInput = {
   documentType: DocumentRequest["documentType"];
@@ -24,6 +28,7 @@ export type CreateDocumentRequestInput = {
   situationDescription?: string;
   paymentReceipt?: Omit<MediaItem, "file">[];
   supportingDocuments?: Omit<MediaItem, "file">[];
+  proofOfEligibility?: Omit<MediaItem, "file">[];
   eligibleForFreeCertification?: boolean;
   receiveVia: string;
   // Only stored for pickups. Forms convert their local "YYYY-MM-DDTHH:MM" to a Date in the
@@ -81,19 +86,51 @@ function validatePreferredClaimAt(receiveVia: string, preferredClaimAt?: Date | 
   }
 }
 
-export async function createDocumentRequest(data: CreateDocumentRequestInput) {
-  const { userId } = await requireSubmitter();
-
+function validateDocumentRequestAttachments(
+  data: Pick<
+    CreateDocumentRequestInput,
+    | "documentType"
+    | "purpose"
+    | "eligibleForFreeCertification"
+    | "proofOfEligibility"
+    | "supportingDocuments"
+  >
+) {
   if (
     data.eligibleForFreeCertification &&
     (
       (data.documentType !== "Barangay Clearance" &&
         data.documentType !== "Additional Transactions") ||
-      !data.supportingDocuments?.length
+      !data.proofOfEligibility?.length
     )
   ) {
-    throw new Error("Free certification eligibility requires supporting documents.");
+    throw new Error("Free certification eligibility requires proof of eligibility.");
   }
+  if (
+    data.documentType === "Barangay Clearance" &&
+    data.eligibleForFreeCertification &&
+    !isPaidClearancePurpose(data.purpose)
+  ) {
+    throw new Error("Free certification eligibility is only available for paid clearance purposes.");
+  }
+  if (
+    data.documentType === "Barangay Clearance" &&
+    isBusinessClearancePurpose(data.purpose) &&
+    (data.supportingDocuments?.length ?? 0) < 1
+  ) {
+    throw new Error("Business clearance requires a lease contract and DTI or SEC registration.");
+  }
+  if (
+    data.documentType === "Medical / Lab Assistance" &&
+    (data.supportingDocuments?.length ?? 0) < 1
+  ) {
+    throw new Error("Medical / Lab Assistance requires a Barangay Clearance and Certificate of Indigency.");
+  }
+}
+
+export async function createDocumentRequest(data: CreateDocumentRequestInput) {
+  const { userId } = await requireSubmitter();
+  validateDocumentRequestAttachments(data);
 
   const isPickup = data.receiveVia === PICKUP_DELIVERY_METHOD;
   validatePreferredClaimAt(data.receiveVia, data.preferredClaimAt);
@@ -105,6 +142,7 @@ export async function createDocumentRequest(data: CreateDocumentRequestInput) {
     situationDescription: data.situationDescription,
     paymentReceipt: data.paymentReceipt ?? [],
     supportingDocuments: data.supportingDocuments ?? [],
+    proofOfEligibility: data.eligibleForFreeCertification ? data.proofOfEligibility ?? [] : [],
     eligibleForFreeCertification: data.eligibleForFreeCertification ?? false,
     receiveVia: data.receiveVia,
     preferredClaimAt: isPickup ? data.preferredClaimAt : null,
@@ -128,14 +166,7 @@ export async function updateDocumentRequest(id: number, data: UpdateDocumentRequ
 
   if (!request) return { error: "This request can no longer be edited." };
 
-  if (
-    data.eligibleForFreeCertification &&
-    ((request.documentType !== "Barangay Clearance" &&
-      request.documentType !== "Additional Transactions") ||
-      !data.supportingDocuments?.length)
-  ) {
-    throw new Error("Free certification eligibility requires supporting documents.");
-  }
+  validateDocumentRequestAttachments({ ...data, documentType: request.documentType });
 
   const isPickup = data.receiveVia === PICKUP_DELIVERY_METHOD;
   validatePreferredClaimAt(data.receiveVia, data.preferredClaimAt);
@@ -147,6 +178,7 @@ export async function updateDocumentRequest(id: number, data: UpdateDocumentRequ
       situationDescription: data.situationDescription,
       paymentReceipt: data.paymentReceipt ?? [],
       supportingDocuments: data.supportingDocuments ?? [],
+      proofOfEligibility: data.eligibleForFreeCertification ? data.proofOfEligibility ?? [] : [],
       eligibleForFreeCertification: data.eligibleForFreeCertification ?? false,
       receiveVia: data.receiveVia,
       preferredClaimAt: isPickup ? data.preferredClaimAt : null,

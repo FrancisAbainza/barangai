@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import type { NoObjectionDocumentRequestFormValues } from "@/schemas/no-objection-document-request-schema";
 import NoObjectionDocumentRequestForm from "../forms/no-objection-document-request-form";
 import { useDialogPrefill } from "@/hooks/use-dialog-param";
+import { uploadFile } from "@/lib/storage";
 import { createDocumentRequest } from "@/actions/document-requests";
 
 interface NoObjectionDocumentRequestDialogProps {
@@ -22,10 +23,19 @@ export default function NoObjectionDocumentRequestDialog({
 
   const { mutateAsync: submitRequest } = useMutation({
     mutationFn: async (data: NoObjectionDocumentRequestFormValues) => {
+      const supportingDocuments = await Promise.all(
+        data.supportingDocuments.map(async (item) => {
+          if (!item.file) return item;
+          const key = await uploadFile(item.file, "document-requests/supporting-documents");
+          return { ...item, key, file: undefined };
+        })
+      );
+
       await createDocumentRequest({
         documentType: "Certificate of No Objection",
         purpose: data.purpose,
         otherPurpose: data.otherPurpose,
+        supportingDocuments,
         receiveVia: data.receiveVia,
         preferredClaimAt: new Date(data.preferredClaimAt),
       });

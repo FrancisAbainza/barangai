@@ -9,13 +9,13 @@ import {
   SOLO_PARENT_DELIVERY_METHODS,
 } from "@/schemas/solo-parent-document-request-schema";
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2, Send } from "lucide-react";
 import { PICKUP_DELIVERY_METHOD } from "@/lib/document-requests";
 import PreferredClaimField from "./preferred-claim-field";
-import FileUploader from "@/components/file-uploader";
+import FileUploadField from "@/components/file-upload-field";
 import {
   Select,
   SelectContent,
@@ -29,6 +29,7 @@ interface SoloParentDocumentRequestFormProps {
   onSubmit: (data: SoloParentDocumentRequestFormValues) => Promise<void>;
   onCancel?: () => void;
   submitLabel?: string;
+  submittingLabel?: string;
 }
 
 const baseDefaults: SoloParentDocumentRequestFormValues = {
@@ -45,6 +46,7 @@ export default function SoloParentDocumentRequestForm({
   onSubmit,
   onCancel,
   submitLabel = "Submit Request",
+  submittingLabel = "Submitting",
 }: SoloParentDocumentRequestFormProps) {
   const {
     register,
@@ -116,20 +118,13 @@ export default function SoloParentDocumentRequestForm({
           name="supportingDocuments"
           control={control}
           render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel>Supporting Documents (Optional)</FieldLabel>
-              <FieldDescription>
-                e.g. medical referral, proof of solo parenthood, hospital bill. Images or documents,
-                max of 5 files.
-              </FieldDescription>
-              <FileUploader
-                files={field.value}
-                onFilesChange={field.onChange}
-                maxFiles={5}
-                accept={["images", "documents"]}
-              />
-              <FieldError errors={[fieldState.error]} />
-            </Field>
+            <FileUploadField
+              label="Supporting Documents (Optional)"
+              description="Attach documents that support your request, such as proof of solo-parent status. Images or documents, up to 5 files."
+              files={field.value}
+              onFilesChange={field.onChange}
+              error={fieldState.error}
+            />
           )}
         />
 
@@ -180,7 +175,7 @@ export default function SoloParentDocumentRequestForm({
             {isSubmitting ? (
               <>
                 <Loader2 className="size-4 animate-spin" />
-                {submitLabel === "Submit Request" ? "Submitting" : "Saving"}
+                {submittingLabel}
               </>
             ) : (
               <>

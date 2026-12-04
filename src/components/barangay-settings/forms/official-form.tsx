@@ -7,7 +7,7 @@ import { officialFormSchema, OfficialFormValues } from "@/schemas/about-us-schem
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import FileUploader from "@/components/file-uploader";
+import FileUploadField from "@/components/file-upload-field";
 
 interface OfficialFormProps {
   defaultValues: OfficialFormValues;
@@ -61,16 +61,14 @@ export default function OfficialForm({
           name="photo"
           control={control}
           render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel>Photo</FieldLabel>
-              <FileUploader
-                files={field.value}
-                onFilesChange={field.onChange}
-                maxFiles={1}
-                accept={["images"]}
-              />
-              <FieldError errors={[fieldState.error]} />
-            </Field>
+            <FileUploadField
+              label="Photo"
+              files={field.value}
+              onFilesChange={field.onChange}
+              error={fieldState.error}
+              maxFiles={1}
+              accept={["images"]}
+            />
           )}
         />
 

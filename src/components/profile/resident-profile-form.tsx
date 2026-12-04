@@ -14,7 +14,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2, Save } from "lucide-react";
-import FileUploader from "@/components/file-uploader";
+import FileUploadField from "@/components/file-upload-field";
 import DatePicker from "@/components/date-picker";
 import {
   Select,
@@ -226,19 +226,19 @@ export default function ResidentProfileForm({
             name="validIdFront"
             control={control}
             render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel>
+              <FileUploadField
+                label={
+                  <>
                   Valid ID Photo (Front){" "}
                   <span className="text-muted-foreground font-normal">(max 1)</span>
-                </FieldLabel>
-                <FileUploader
-                  files={field.value}
-                  onFilesChange={field.onChange}
-                  maxFiles={1}
-                  accept={["images"]}
-                />
-                <FieldError errors={[fieldState.error]} />
-              </Field>
+                  </>
+                }
+                files={field.value}
+                onFilesChange={field.onChange}
+                error={fieldState.error}
+                maxFiles={1}
+                accept={["images"]}
+              />
             )}
           />
 
@@ -246,21 +246,21 @@ export default function ResidentProfileForm({
             name="validIdBack"
             control={control}
             render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel>
+              <FileUploadField
+                label={
+                  <>
                   Valid ID Photo (Back){" "}
                   <span className="text-muted-foreground font-normal">
                     (optional, max 1)
                   </span>
-                </FieldLabel>
-                <FileUploader
-                  files={field.value}
-                  onFilesChange={field.onChange}
-                  maxFiles={1}
-                  accept={["images"]}
-                />
-                <FieldError errors={[fieldState.error]} />
-              </Field>
+                  </>
+                }
+                files={field.value}
+                onFilesChange={field.onChange}
+                error={fieldState.error}
+                maxFiles={1}
+                accept={["images"]}
+              />
             )}
           />
         </div>

@@ -1,4 +1,5 @@
 import z from "zod";
+import type { MediaItem } from "@/components/file-uploader";
 import { checkPreferredClaimAt } from "@/schemas/preferred-claim-schema";
 
 export const RESIDENCY_REQUEST_PURPOSES = [
@@ -20,6 +21,7 @@ export const residencyDocumentRequestFormSchema = z
   .object({
     purpose: z.enum(RESIDENCY_REQUEST_PURPOSES),
     otherPurpose: z.string().optional(),
+    supportingDocuments: z.array(z.custom<MediaItem>()).max(5, "Only up to 5 files are allowed"),
     receiveVia: z.enum(RESIDENCY_DELIVERY_METHODS),
     preferredClaimAt: z.string(),
   })

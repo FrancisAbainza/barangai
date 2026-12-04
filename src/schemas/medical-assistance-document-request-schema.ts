@@ -23,7 +23,10 @@ export const medicalAssistanceDocumentRequestFormSchema = z
       .string()
       .trim()
       .min(1, "Please provide a brief description of your situation"),
-    supportingDocuments: z.array(z.custom<MediaItem>()).max(5, "Only up to 5 files are allowed"),
+    supportingDocuments: z
+      .array(z.custom<MediaItem>())
+      .min(1, "Upload at least one supporting document")
+      .max(5, "Only up to 5 files are allowed"),
     receiveVia: z.enum(MEDICAL_ASSISTANCE_DELIVERY_METHODS),
     preferredClaimAt: z.string(),
   })

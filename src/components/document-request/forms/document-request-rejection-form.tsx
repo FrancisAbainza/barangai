@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { Ban, Loader2 } from "lucide-react";
-import FileUploader from "@/components/file-uploader";
+import FileUploadField from "@/components/file-upload-field";
 
 interface DocumentRequestRejectionFormProps {
   defaultValues?: Partial<DocumentRequestRejectionFormValues>;
@@ -57,19 +57,13 @@ export default function DocumentRequestRejectionForm({
           name="attachments"
           control={control}
           render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel>Attachments (optional)</FieldLabel>
-              <FieldDescription>
-                Attach any supporting file for this rejection, if needed.
-              </FieldDescription>
-              <FileUploader
-                files={field.value}
-                onFilesChange={field.onChange}
-                maxFiles={5}
-                accept={["images", "documents"]}
-              />
-              <FieldError errors={[fieldState.error]} />
-            </Field>
+            <FileUploadField
+              label="Attachments (optional)"
+              description="Attach any supporting file for this rejection, if needed."
+              files={field.value}
+              onFilesChange={field.onChange}
+              error={fieldState.error}
+            />
           )}
         />
 

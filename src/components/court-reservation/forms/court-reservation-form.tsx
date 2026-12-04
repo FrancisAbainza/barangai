@@ -43,7 +43,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Loader2, Send } from "lucide-react";
-import FileUploader from "@/components/file-uploader";
+import FileUploadField from "@/components/file-upload-field";
 import DatePicker from "@/components/date-picker";
 import TimePicker from "@/components/time-picker";
 import { parseDateValue } from "@/lib/utils";
@@ -281,20 +281,17 @@ export default function CourtReservationForm({
             name="gcashPayment"
             control={control}
             render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel>GCash Payment</FieldLabel>
-                <FieldDescription>
-                  Send {formatFee(totalAmount)} to GCash {gcashNumber},
-                  then upload a screenshot of the receipt.
-                </FieldDescription>
-                <FileUploader
-                  files={field.value}
-                  onFilesChange={field.onChange}
-                  maxFiles={1}
-                  accept={["images"]}
-                />
-                <FieldError errors={[fieldState.error]} />
-              </Field>
+              <FileUploadField
+                label="GCash Payment"
+                description={
+                  <>Send {formatFee(totalAmount)} to GCash {gcashNumber}, then upload a screenshot of the receipt.</>
+                }
+                files={field.value}
+                onFilesChange={field.onChange}
+                error={fieldState.error}
+                maxFiles={1}
+                accept={["images"]}
+              />
             )}
           />
         )}

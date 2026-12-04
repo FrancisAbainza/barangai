@@ -35,6 +35,7 @@ export default function DeleteDocumentRequestDialog({
       const attachments = [
         ...(request.paymentReceipt as MediaItem[]),
         ...(request.supportingDocuments as MediaItem[]),
+        ...(request.proofOfEligibility as MediaItem[]),
         ...(request.pickupAttachments as MediaItem[]),
         ...(request.rejectionAttachments as MediaItem[]),
       ];

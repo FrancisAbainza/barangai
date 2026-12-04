@@ -16,6 +16,10 @@ export const DEFAULT_ADDITIONAL_TRANSACTIONS_PURPOSE_FEES: AdditionalTransaction
   "Fiber Optic Cable": 2030,
 };
 
+export function formatDocumentRequestFee(amount: number) {
+  return `₱${amount.toLocaleString("en-PH", { minimumFractionDigits: 2 })}`;
+}
+
 export function statusBadgeVariant(status: DocumentRequest["status"]) {
   if (status === "Ready for Pickup") return "default";
   if (status === "Claimed") return "secondary";

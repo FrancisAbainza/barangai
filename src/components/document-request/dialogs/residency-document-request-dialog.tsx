@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import type { ResidencyDocumentRequestFormValues } from "@/schemas/residency-document-request-schema";
 import ResidencyDocumentRequestForm from "../forms/residency-document-request-form";
 import { useDialogPrefill } from "@/hooks/use-dialog-param";
+import { uploadFile } from "@/lib/storage";
 import { createDocumentRequest } from "@/actions/document-requests";
 
 interface ResidencyDocumentRequestDialogProps {
@@ -22,10 +23,19 @@ export default function ResidencyDocumentRequestDialog({
 
   const { mutateAsync: submitRequest } = useMutation({
     mutationFn: async (data: ResidencyDocumentRequestFormValues) => {
+      const supportingDocuments = await Promise.all(
+        data.supportingDocuments.map(async (item) => {
+          if (!item.file) return item;
+          const key = await uploadFile(item.file, "document-requests/supporting-documents");
+          return { ...item, key, file: undefined };
+        })
+      );
+
       await createDocumentRequest({
         documentType: "Certificate of Residency",
         purpose: data.purpose,
         otherPurpose: data.otherPurpose,
+        supportingDocuments,
         receiveVia: data.receiveVia,
         preferredClaimAt: new Date(data.preferredClaimAt),
       });

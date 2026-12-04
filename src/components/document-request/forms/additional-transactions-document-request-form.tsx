@@ -12,6 +12,7 @@ import {
 import { DEFAULT_GCASH_NUMBER } from "@/lib/barangay-data";
 import {
   DEFAULT_ADDITIONAL_TRANSACTIONS_PURPOSE_FEES,
+  formatDocumentRequestFee,
   PICKUP_DELIVERY_METHOD,
 } from "@/lib/document-requests";
 import { getBarangaySettings } from "@/actions/settings";
@@ -19,7 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Loader2, Send } from "lucide-react";
 import PreferredClaimField from "./preferred-claim-field";
-import FileUploader from "@/components/file-uploader";
+import FileUploadField from "@/components/file-upload-field";
 import {
   Select,
   SelectContent,
@@ -33,10 +34,7 @@ interface AdditionalTransactionsDocumentRequestFormProps {
   onSubmit: (data: AdditionalTransactionsDocumentRequestFormValues) => Promise<void>;
   onCancel?: () => void;
   submitLabel?: string;
-}
-
-function formatFee(amount: number) {
-  return `₱${amount.toLocaleString("en-PH", { minimumFractionDigits: 2 })}`;
+  submittingLabel?: string;
 }
 
 const baseDefaults: AdditionalTransactionsDocumentRequestFormValues = {
@@ -44,6 +42,7 @@ const baseDefaults: AdditionalTransactionsDocumentRequestFormValues = {
   paymentReceipt: [],
   eligibleForFreeCertification: false,
   supportingDocuments: [],
+  proofOfEligibility: [],
   receiveVia: ADDITIONAL_TRANSACTIONS_DELIVERY_METHODS[0],
   preferredClaimAt: "",
 };
@@ -53,6 +52,7 @@ export default function AdditionalTransactionsDocumentRequestForm({
   onSubmit,
   onCancel,
   submitLabel = "Submit Request",
+  submittingLabel = "Submitting",
 }: AdditionalTransactionsDocumentRequestFormProps) {
   const {
     control,
@@ -81,7 +81,7 @@ export default function AdditionalTransactionsDocumentRequestForm({
 
   const feeLabel = (option: string) => {
     const fee = purposeFees[option as keyof typeof purposeFees];
-    return typeof fee === "number" ? formatFee(fee) : "Fee unavailable";
+    return typeof fee === "number" ? formatDocumentRequestFee(fee) : "Fee unavailable";
   };
 
   return (
@@ -91,7 +91,7 @@ export default function AdditionalTransactionsDocumentRequestForm({
         onSubmit({
           ...data,
           paymentReceipt: data.eligibleForFreeCertification ? [] : data.paymentReceipt,
-          supportingDocuments: data.eligibleForFreeCertification ? data.supportingDocuments : [],
+          proofOfEligibility: data.eligibleForFreeCertification ? data.proofOfEligibility : [],
         })
       )}
     >
@@ -151,27 +151,33 @@ export default function AdditionalTransactionsDocumentRequestForm({
 
         {eligibleForFreeCertification && (
           <Controller
-            name="supportingDocuments"
+            name="proofOfEligibility"
             control={control}
             render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel>Supporting Documents</FieldLabel>
-                <FieldDescription>
-                  Upload proof of your eligibility, such as a PWD ID, Senior Citizen ID, 4Ps
-                  certificate, Solo Parent ID, or proof of pregnancy. Images or documents, up to 5
-                  files.
-                </FieldDescription>
-                <FileUploader
-                  files={field.value}
-                  onFilesChange={field.onChange}
-                  maxFiles={5}
-                  accept={["images", "documents"]}
-                />
-                <FieldError errors={[fieldState.error]} />
-              </Field>
+              <FileUploadField
+                label="Proof of Eligibility (Required)"
+                description="Upload proof such as a PWD ID, Senior Citizen ID, 4Ps certificate, Solo Parent ID, or proof of pregnancy. Images or documents, up to 5 files."
+                files={field.value}
+                onFilesChange={field.onChange}
+                error={fieldState.error}
+              />
             )}
           />
         )}
+
+        <Controller
+          name="supportingDocuments"
+          control={control}
+          render={({ field, fieldState }) => (
+            <FileUploadField
+              label="Supporting Documents (Optional)"
+              description="Attach any documents that may help review your request. Images or documents, up to 5 files."
+              files={field.value}
+              onFilesChange={field.onChange}
+              error={fieldState.error}
+            />
+          )}
+        />
 
         <Controller
           name="receiveVia"
@@ -201,25 +207,22 @@ export default function AdditionalTransactionsDocumentRequestForm({
             name="paymentReceipt"
             control={control}
             render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel>
-                  Payment Receipt (GCash Only)
-                  {isPickup && (
-                    <span className="font-normal text-muted-foreground"> (optional)</span>
-                  )}
-                </FieldLabel>
-                <FieldDescription>
-                  Send payment to GCash {gcashNumber}, then upload a screenshot of the receipt.
-                  {isPickup && " For pickups, you can also pay when you claim the document."}
-                </FieldDescription>
-                <FileUploader
-                  files={field.value}
-                  onFilesChange={field.onChange}
-                  maxFiles={1}
-                  accept={["images"]}
-                />
-                <FieldError errors={[fieldState.error]} />
-              </Field>
+              <FileUploadField
+                label={
+                  <>
+                    Payment Receipt (GCash Only)
+                    {isPickup && (
+                      <span className="font-normal text-muted-foreground"> (optional)</span>
+                    )}
+                  </>
+                }
+                description={`Send payment to GCash ${gcashNumber}, then upload a screenshot of the receipt.${isPickup ? " For pickups, you can also pay when you claim the document." : ""}`}
+                files={field.value}
+                onFilesChange={field.onChange}
+                error={fieldState.error}
+                maxFiles={1}
+                accept={["images"]}
+              />
             )}
           />
         )}
@@ -248,7 +251,7 @@ export default function AdditionalTransactionsDocumentRequestForm({
             {isSubmitting ? (
               <>
                 <Loader2 className="size-4 animate-spin" />
-                {submitLabel === "Submit Request" ? "Submitting" : "Saving"}
+                {submittingLabel}
               </>
             ) : (
               <>

@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Loader2, Send } from "lucide-react";
 import { PICKUP_DELIVERY_METHOD } from "@/lib/document-requests";
 import PreferredClaimField from "./preferred-claim-field";
+import FileUploadField from "@/components/file-upload-field";
 import {
   Select,
   SelectContent,
@@ -27,11 +28,13 @@ interface ResidencyDocumentRequestFormProps {
   onSubmit: (data: ResidencyDocumentRequestFormValues) => Promise<void>;
   onCancel?: () => void;
   submitLabel?: string;
+  submittingLabel?: string;
 }
 
 const baseDefaults: ResidencyDocumentRequestFormValues = {
   purpose: RESIDENCY_REQUEST_PURPOSES[0],
   otherPurpose: "",
+  supportingDocuments: [],
   receiveVia: RESIDENCY_DELIVERY_METHODS[0],
   preferredClaimAt: "",
 };
@@ -41,6 +44,7 @@ export default function ResidencyDocumentRequestForm({
   onSubmit,
   onCancel,
   submitLabel = "Submit Request",
+  submittingLabel = "Submitting",
 }: ResidencyDocumentRequestFormProps) {
   const {
     register,
@@ -96,6 +100,20 @@ export default function ResidencyDocumentRequestForm({
         )}
 
         <Controller
+          name="supportingDocuments"
+          control={control}
+          render={({ field, fieldState }) => (
+            <FileUploadField
+              label="Supporting Documents (Optional)"
+              description="Attach any documents that may help review your request. Images or documents, up to 5 files."
+              files={field.value}
+              onFilesChange={field.onChange}
+              error={fieldState.error}
+            />
+          )}
+        />
+
+        <Controller
           name="receiveVia"
           control={control}
           render={({ field, fieldState }) => (
@@ -142,7 +160,7 @@ export default function ResidencyDocumentRequestForm({
             {isSubmitting ? (
               <>
                 <Loader2 className="size-4 animate-spin" />
-                {submitLabel === "Submit Request" ? "Submitting" : "Saving"}
+                {submittingLabel}
               </>
             ) : (
               <>

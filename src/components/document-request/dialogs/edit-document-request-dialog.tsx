@@ -36,6 +36,7 @@ type EditableDocumentRequestValues = {
   situationDescription?: string;
   paymentReceipt?: MediaItem[];
   supportingDocuments?: MediaItem[];
+  proofOfEligibility?: MediaItem[];
   eligibleForFreeCertification?: boolean;
   receiveVia: string;
   preferredClaimAt: string;
@@ -65,6 +66,7 @@ export default function EditDocumentRequestDialog({
   const queryClient = useQueryClient();
   const paymentReceipt = request.paymentReceipt as MediaItem[];
   const supportingDocuments = request.supportingDocuments as MediaItem[];
+  const proofOfEligibility = request.proofOfEligibility as MediaItem[];
   const preferredClaimAt = toPreferredClaimInput(request.preferredClaimAt);
 
   const { mutateAsync: saveRequest } = useMutation({
@@ -77,10 +79,15 @@ export default function EditDocumentRequestDialog({
         data.supportingDocuments ?? [],
         "document-requests/supporting-documents"
       );
+      const nextProofOfEligibility = await uploadAddedFiles(
+        data.proofOfEligibility ?? [],
+        "document-requests/eligibility-proofs"
+      );
       const input: UpdateDocumentRequestInput = {
         ...data,
         paymentReceipt: nextPaymentReceipt,
         supportingDocuments: nextSupportingDocuments,
+        proofOfEligibility: nextProofOfEligibility,
         preferredClaimAt:
           data.receiveVia === PICKUP_DELIVERY_METHOD && data.preferredClaimAt
             ? new Date(data.preferredClaimAt)
@@ -91,7 +98,10 @@ export default function EditDocumentRequestDialog({
 
       const cleanupResults = await Promise.all([
         deleteRemovedFiles(paymentReceipt, nextPaymentReceipt),
-        deleteRemovedFiles(supportingDocuments, nextSupportingDocuments),
+        deleteRemovedFiles(
+          [...supportingDocuments, ...proofOfEligibility],
+          [...nextSupportingDocuments, ...nextProofOfEligibility]
+        ),
       ]);
       return cleanupResults.some(Boolean);
     },
@@ -110,6 +120,7 @@ export default function EditDocumentRequestDialog({
   const commonProps = {
     onCancel: () => onOpenChange(false),
     submitLabel: "Save Changes",
+    submittingLabel: "Saving",
   };
 
   async function onSubmit(data: EditableDocumentRequestValues) {
@@ -127,6 +138,7 @@ export default function EditDocumentRequestDialog({
             paymentReceipt,
             eligibleForFreeCertification: request.eligibleForFreeCertification,
             supportingDocuments,
+            proofOfEligibility,
             receiveVia: request.receiveVia as ClearanceDocumentRequestFormValues["receiveVia"],
             preferredClaimAt,
           }}
@@ -143,6 +155,7 @@ export default function EditDocumentRequestDialog({
             paymentReceipt,
             eligibleForFreeCertification: request.eligibleForFreeCertification,
             supportingDocuments,
+            proofOfEligibility,
             receiveVia: request.receiveVia as AdditionalTransactionsDocumentRequestFormValues["receiveVia"],
             preferredClaimAt,
           }}
@@ -157,6 +170,7 @@ export default function EditDocumentRequestDialog({
           defaultValues={{
             purpose: request.purpose as ResidencyDocumentRequestFormValues["purpose"],
             otherPurpose: request.otherPurpose ?? "",
+            supportingDocuments,
             receiveVia: request.receiveVia as ResidencyDocumentRequestFormValues["receiveVia"],
             ...commonValues,
           }}
@@ -171,6 +185,7 @@ export default function EditDocumentRequestDialog({
           defaultValues={{
             purpose: request.purpose as NoObjectionDocumentRequestFormValues["purpose"],
             otherPurpose: request.otherPurpose ?? "",
+            supportingDocuments,
             receiveVia: request.receiveVia as NoObjectionDocumentRequestFormValues["receiveVia"],
             ...commonValues,
           }}

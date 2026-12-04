@@ -23,8 +23,20 @@ export const CLEARANCE_PURPOSES = [...PAID_CLEARANCE_PURPOSES, ...FREE_CLEARANCE
 
 export type ClearancePurposeFees = Record<(typeof PAID_CLEARANCE_PURPOSES)[number], number>;
 
+export function isPaidClearancePurpose(purpose: string): boolean {
+  return (PAID_CLEARANCE_PURPOSES as readonly string[]).includes(purpose);
+}
+
+export function isBusinessClearancePurpose(purpose: string): boolean {
+  return purpose.startsWith("Business Clearance - ");
+}
+
 export function isFreeClearancePurpose(purpose: string): boolean {
   return (FREE_CLEARANCE_PURPOSES as readonly string[]).includes(purpose);
+}
+
+export function isClearanceFeeWaived(purpose: string, eligibleForFreeCertification: boolean) {
+  return isFreeClearancePurpose(purpose) || eligibleForFreeCertification;
 }
 
 export const CLEARANCE_DELIVERY_METHODS = ["Pickup at Barangay Hall", "Online Soft Copy"] as const;
@@ -35,11 +47,15 @@ export const clearanceDocumentRequestFormSchema = z
     paymentReceipt: z.array(z.custom<MediaItem>()).max(1, "Only one receipt image is allowed"),
     eligibleForFreeCertification: z.boolean(),
     supportingDocuments: z.array(z.custom<MediaItem>()).max(5, "Only up to 5 files are allowed"),
+    proofOfEligibility: z.array(z.custom<MediaItem>()).max(5, "Only up to 5 files are allowed"),
     receiveVia: z.enum(CLEARANCE_DELIVERY_METHODS),
     preferredClaimAt: z.string(),
   })
   .superRefine((data, ctx) => {
-    const feeIsWaived = isFreeClearancePurpose(data.purpose) || data.eligibleForFreeCertification;
+    const feeIsWaived = isClearanceFeeWaived(
+      data.purpose,
+      data.eligibleForFreeCertification
+    );
 
     if (
       !feeIsWaived &&
@@ -53,11 +69,27 @@ export const clearanceDocumentRequestFormSchema = z
       });
     }
 
-    if (data.eligibleForFreeCertification && data.supportingDocuments.length === 0) {
+    if (data.eligibleForFreeCertification && !isPaidClearancePurpose(data.purpose)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Free certification eligibility is only available for paid clearance purposes",
+        path: ["eligibleForFreeCertification"],
+      });
+    }
+
+    if (isBusinessClearancePurpose(data.purpose) && data.supportingDocuments.length < 1) {
       ctx.addIssue({
         code: "custom",
         message: "Upload at least one supporting document",
         path: ["supportingDocuments"],
+      });
+    }
+
+    if (data.eligibleForFreeCertification && data.proofOfEligibility.length === 0) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Upload proof of your eligibility",
+        path: ["proofOfEligibility"],
       });
     }
   })
@@ -66,3 +98,20 @@ export const clearanceDocumentRequestFormSchema = z
 export type ClearanceDocumentRequestFormValues = z.infer<
   typeof clearanceDocumentRequestFormSchema
 >;
+
+export function normalizeClearanceRequestValues(
+  data: ClearanceDocumentRequestFormValues
+): ClearanceDocumentRequestFormValues {
+  const eligibleForFreeCertification =
+    isPaidClearancePurpose(data.purpose) && data.eligibleForFreeCertification;
+
+  return {
+    ...data,
+    paymentReceipt:
+      isFreeClearancePurpose(data.purpose) || eligibleForFreeCertification
+        ? []
+        : data.paymentReceipt,
+    eligibleForFreeCertification,
+    proofOfEligibility: eligibleForFreeCertification ? data.proofOfEligibility : [],
+  };
+}

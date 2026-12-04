@@ -39,12 +39,20 @@ export default function ClearanceDocumentRequestDialog({
           return { ...item, key, file: undefined };
         })
       );
+      const proofOfEligibility = await Promise.all(
+        data.proofOfEligibility.map(async (item) => {
+          if (!item.file) return item;
+          const key = await uploadFile(item.file, "document-requests/eligibility-proofs");
+          return { ...item, key, file: undefined };
+        })
+      );
 
       await createDocumentRequest({
         documentType: "Barangay Clearance",
         purpose: data.purpose,
         paymentReceipt,
         supportingDocuments,
+        proofOfEligibility,
         eligibleForFreeCertification: data.eligibleForFreeCertification,
         receiveVia: data.receiveVia,
         preferredClaimAt: new Date(data.preferredClaimAt),

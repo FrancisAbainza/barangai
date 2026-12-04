@@ -14,7 +14,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2, Store } from "lucide-react";
-import FileUploader from "@/components/file-uploader";
+import FileUploadField from "@/components/file-upload-field";
 import MapPicker from "@/components/map-picker";
 import TimePicker from "@/components/time-picker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -202,19 +202,20 @@ export default function BusinessForm({ defaultValues, onSubmit, onCancel }: Busi
         <Controller
           name="photos"
           control={control}
-          render={({ field }) => (
-            <Field>
-              <FieldLabel>
+          render={({ field, fieldState }) => (
+            <FileUploadField
+              label={
+                <>
                 Business Photos{" "}
                 <span className="text-muted-foreground font-normal">(optional, max 10)</span>
-              </FieldLabel>
-              <FileUploader
-                files={field.value}
-                onFilesChange={field.onChange}
-                maxFiles={10}
-                accept={["images"]}
-              />
-            </Field>
+                </>
+              }
+              files={field.value}
+              onFilesChange={field.onChange}
+              error={fieldState.error}
+              maxFiles={10}
+              accept={["images"]}
+            />
           )}
         />
 
@@ -222,18 +223,18 @@ export default function BusinessForm({ defaultValues, onSubmit, onCancel }: Busi
           name="permit"
           control={control}
           render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel>
+            <FileUploadField
+              label={
+                <>
                 Business Permit <span className="text-muted-foreground font-normal">(max 1)</span>
-              </FieldLabel>
-              <FileUploader
-                files={field.value}
-                onFilesChange={field.onChange}
-                maxFiles={1}
-                accept={["documents"]}
-              />
-              <FieldError errors={[fieldState.error]} />
-            </Field>
+                </>
+              }
+              files={field.value}
+              onFilesChange={field.onChange}
+              error={fieldState.error}
+              maxFiles={1}
+              accept={["documents"]}
+            />
           )}
         />
 

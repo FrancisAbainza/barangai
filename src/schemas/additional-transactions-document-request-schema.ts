@@ -24,6 +24,7 @@ export const additionalTransactionsDocumentRequestFormSchema = z
     paymentReceipt: z.array(z.custom<MediaItem>()).max(1, "Only one receipt image is allowed"),
     eligibleForFreeCertification: z.boolean(),
     supportingDocuments: z.array(z.custom<MediaItem>()).max(5, "Only up to 5 files are allowed"),
+    proofOfEligibility: z.array(z.custom<MediaItem>()).max(5, "Only up to 5 files are allowed"),
     receiveVia: z.enum(ADDITIONAL_TRANSACTIONS_DELIVERY_METHODS),
     preferredClaimAt: z.string(),
   })
@@ -40,11 +41,11 @@ export const additionalTransactionsDocumentRequestFormSchema = z
       });
     }
 
-    if (data.eligibleForFreeCertification && data.supportingDocuments.length === 0) {
+    if (data.eligibleForFreeCertification && data.proofOfEligibility.length === 0) {
       ctx.addIssue({
         code: "custom",
-        message: "Upload at least one supporting document",
-        path: ["supportingDocuments"],
+        message: "Upload proof of your eligibility",
+        path: ["proofOfEligibility"],
       });
     }
   })

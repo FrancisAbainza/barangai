@@ -330,6 +330,7 @@ export async function deleteAllUserData(userId: string) {
         .select({
           paymentReceipt: documentRequestsTable.paymentReceipt,
           supportingDocuments: documentRequestsTable.supportingDocuments,
+          proofOfEligibility: documentRequestsTable.proofOfEligibility,
           pickupAttachments: documentRequestsTable.pickupAttachments,
           rejectionAttachments: documentRequestsTable.rejectionAttachments,
         })
@@ -373,6 +374,7 @@ export async function deleteAllUserData(userId: string) {
     ...documentRequests.flatMap((row) => [
       row.paymentReceipt,
       row.supportingDocuments,
+      row.proofOfEligibility,
       row.pickupAttachments,
       row.rejectionAttachments,
     ]),

@@ -26,6 +26,7 @@ import {
 import { getResidentProfile } from "@/actions/resident-profile";
 import { claimSoftCopyDocumentRequest, type DocumentRequestWithRequester } from "@/actions/document-requests";
 import type { MediaItem } from "@/components/file-uploader";
+import { isPaidClearancePurpose } from "@/schemas/clearance-document-request-schema";
 
 interface ViewDocumentRequestDialogProps {
   request: DocumentRequestWithRequester;
@@ -56,6 +57,7 @@ export default function ViewDocumentRequestDialog({
 }: ViewDocumentRequestDialogProps) {
   const paymentReceipt = request.paymentReceipt as MediaItem[];
   const supportingDocuments = request.supportingDocuments as MediaItem[];
+  const proofOfEligibility = request.proofOfEligibility as MediaItem[];
   const pickupAttachments = request.pickupAttachments as MediaItem[];
   const rejectionAttachments = request.rejectionAttachments as MediaItem[];
 
@@ -131,7 +133,8 @@ export default function ViewDocumentRequestDialog({
               </p>
             </Field>
 
-            {(request.documentType === "Barangay Clearance" ||
+            {((request.documentType === "Barangay Clearance" &&
+              isPaidClearancePurpose(request.purpose)) ||
               request.documentType === "Additional Transactions") && (
               <Field>
                 <FieldLabel>Eligible for Free Certification</FieldLabel>
@@ -157,12 +160,15 @@ export default function ViewDocumentRequestDialog({
 
             {supportingDocuments.length > 0 && (
               <Field>
-                <FieldLabel>
-                  {request.eligibleForFreeCertification
-                    ? "Free Certification Supporting Documents"
-                    : "Supporting Documents"}
-                </FieldLabel>
+                <FieldLabel>Supporting Documents</FieldLabel>
                 <MediaPreviewList items={supportingDocuments} />
+              </Field>
+            )}
+
+            {proofOfEligibility.length > 0 && (
+              <Field>
+                <FieldLabel>Proof of Eligibility</FieldLabel>
+                <MediaPreviewList items={proofOfEligibility} />
               </Field>
             )}
 

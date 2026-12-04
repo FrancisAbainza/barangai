@@ -9,7 +9,7 @@ import { Loader2, Send } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import MapPicker from "@/components/map-picker";
-import FileUploader from "@/components/file-uploader";
+import FileUploadField from "@/components/file-upload-field";
 
 interface ComplaintFormProps {
   defaultValues?: Partial<ComplaintFormValues>;
@@ -82,16 +82,15 @@ export default function ComplaintForm({
           name="evidence"
           control={control}
           render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel>Evidence</FieldLabel>
-              <FileUploader
-                files={field.value}
-                onFilesChange={field.onChange}
-                maxFiles={5}
-                accept={["images", "videos"]}
-              />
-              <FieldError errors={[fieldState.error]} />
-            </Field>
+            <FileUploadField
+              label="Evidence"
+              description="Upload photos or videos that support your complaint."
+              files={field.value}
+              onFilesChange={field.onChange}
+              error={fieldState.error}
+              maxFiles={5}
+              accept={["images", "videos"]}
+            />
           )}
         />
 
