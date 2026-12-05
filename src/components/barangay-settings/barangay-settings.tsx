@@ -11,6 +11,7 @@ import DocumentPricingForm from "@/components/barangay-settings/forms/document-p
 import GoalMissionVisionForm from "@/components/barangay-settings/forms/goal-mission-vision-form";
 import KnowledgeBaseManager from "@/components/barangay-settings/knowledge-base-manager";
 import OfficialsList from "@/components/barangay-settings/officials-list";
+import RBIMManager from "@/components/barangay-settings/rbim-manager";
 import { getBarangaySettings, updateBarangaySettings, type BarangaySettingsValues } from "@/actions/settings";
 
 function FormSkeleton({ fields }: { fields: number }) {
@@ -176,6 +177,8 @@ export default function BarangaySettings() {
       <OfficialsList title="Barangay Officials" icon={<Landmark />} addLabel="Add Official" section="barangay" />
 
       <OfficialsList title="Sangguniang Kabataan" icon={<Users />} addLabel="Add SK" section="sk" />
+
+      <RBIMManager />
 
       <KnowledgeBaseManager />
     </div>

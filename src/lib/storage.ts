@@ -26,6 +26,7 @@ export const PRIVATE_UPLOAD_PREFIXES = [
   "community-hub/permits",
   "community-hub/rejection-attachments",
   "knowledge-base",
+  "rbim-registry",
 ] as const;
 
 export type UploadPrefix = (typeof PUBLIC_UPLOAD_PREFIXES)[number] | (typeof PRIVATE_UPLOAD_PREFIXES)[number];
@@ -39,7 +40,8 @@ export async function uploadFile(file: File, prefix: UploadPrefix): Promise<stri
   if (!response.ok) throw new Error("Failed to upload file");
 
   const { url, key } = await response.json();
-  await fetch(url, { method: "PUT", body: file });
+  const uploadResponse = await fetch(url, { method: "PUT", body: file });
+  if (!uploadResponse.ok) throw new Error("Failed to upload file");
   return key;
 }
 

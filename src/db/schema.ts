@@ -442,6 +442,15 @@ export const barangaySettingsTable = pgTable("barangay_settings", {
 
 export type BarangaySettings = typeof barangaySettingsTable.$inferSelect;
 
+// Singleton row (id is always 1) holding the current RBIM registry and its upload metadata.
+export const rbimRegistryTable = pgTable("rbim_registry", {
+  id: integer().primaryKey().default(1),
+  fileKey: varchar({ length: 512 }).notNull(),
+  fileName: varchar({ length: 255 }).notNull(),
+  uploadedBy: varchar({ length: 255 }).notNull(),
+  uploadedAt: timestamp().notNull().defaultNow(),
+});
+
 export const themePreferenceEnum = pgEnum("theme_preference", ["light", "dark"]);
 
 // Per-user portal settings keyed by Clerk userId. The theme is also kept in localStorage
