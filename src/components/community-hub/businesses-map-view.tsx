@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import ViewBusinessDialog from "@/components/community-hub/dialogs/view-business-dialog";
 import { cn } from "@/lib/utils";
+import { businessCategoryLabel } from "@/lib/business";
 import { fetchFile } from "@/lib/storage";
 import MaduyaBoundaryOverlay from "@/components/maduya-boundary-overlay";
 import CurrentLocationControl from "@/components/current-location-control";
@@ -187,7 +188,7 @@ export default function BusinessesMapView({ businesses }: { businesses: LocatedB
                 <p className="mb-1 text-sm font-semibold">{activeBusiness.name}</p>
                 <div className="mb-2">
                   <Badge className={cn("rounded-full", CATEGORY_PIN_COLORS[activeBusiness.category].badgeClassName)}>
-                    {activeBusiness.category}
+                    {businessCategoryLabel(activeBusiness.category, activeBusiness.customCategory)}
                   </Badge>
                 </div>
                 <p className="mb-2 line-clamp-3 text-xs text-muted-foreground wrap-break-word">

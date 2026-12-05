@@ -8,6 +8,8 @@ Line numbers are as of November 4, 2026. If they've shifted, search for the quot
 
 The resident has saved their Resident Credentials. On `/portal/community-hub`, they tap **Add Business** and fill in "Aling Nena's Karinderya": a description, the Food & Beverage category, a contact number, the days and hours they're open, two photos, their business permit and a pin on the map. Then they submit.
 
+If they choose **Others**, the form asks for a custom category. The custom label is shown on the business, while its stored category remains **Others** for filtering.
+
 ### In the browser
 
 **1.** [create-business-dialog.tsx:19](../../src/components/community-hub/dialogs/create-business-dialog.tsx#L19)

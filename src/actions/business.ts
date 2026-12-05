@@ -25,6 +25,7 @@ export async function createBusiness(data: CreateBusinessInput) {
     name: data.name,
     description: data.description,
     category: data.category,
+    customCategory: data.category === "Others" ? data.customCategory?.trim() || null : null,
     contactNumber: data.contactNumber,
     socialMediaLink: data.socialMediaLink || null,
     operatingHours: data.operatingHours,
@@ -307,6 +308,7 @@ const BUSINESS_AUDIT_LABELS = {
   name: "Name",
   description: "Description",
   category: "Category",
+  customCategory: "Custom Category",
   contactNumber: "Contact Number",
   socialMediaLink: "Social Media Link",
 };
@@ -332,6 +334,7 @@ export async function updateBusiness(id: number, data: CreateBusinessInput) {
       name: data.name,
       description: data.description,
       category: data.category,
+      customCategory: data.category === "Others" ? data.customCategory?.trim() || null : null,
       contactNumber: data.contactNumber,
       socialMediaLink: data.socialMediaLink || null,
       operatingHours: data.operatingHours,
@@ -359,7 +362,14 @@ export async function updateBusiness(id: number, data: CreateBusinessInput) {
       entityType: "business",
       entityId: id,
       summary: `Edited ${formatReferenceNumber(id)} "${data.name}"`,
-      changes: getAuditChanges(business, data, BUSINESS_AUDIT_LABELS),
+      changes: getAuditChanges(
+        business,
+        {
+          ...data,
+          customCategory: data.category === "Others" ? data.customCategory?.trim() || null : null,
+        },
+        BUSINESS_AUDIT_LABELS
+      ),
     });
   }
 }

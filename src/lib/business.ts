@@ -16,6 +16,10 @@ export function handlerLabel(status: Business["status"]) {
   return "Being processed by";
 }
 
+export function businessCategoryLabel(category: Business["category"], customCategory?: string | null) {
+  return category === "Others" && customCategory?.trim() ? customCategory.trim() : category;
+}
+
 // `?business=<id>` on the Community Hub opens that business's details, the dialog its card opens
 // (LinkedBusinessDialog). The AI assistant's business buttons link to it.
 export const BUSINESS_SEARCH_PARAM = "business";

@@ -16,7 +16,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import MediaLightbox from "@/components/media-lightbox";
 import MapView from "@/components/map-view";
 import { fetchFile } from "@/lib/storage";
-import { formatOperatingHours } from "@/lib/business";
+import { businessCategoryLabel, formatOperatingHours } from "@/lib/business";
 import type { BusinessWithOwner } from "@/actions/business";
 import type { MediaItem } from "@/components/file-uploader";
 
@@ -78,7 +78,7 @@ export default function ViewBusinessDialog({
           <DialogHeader className="gap-1.5">
             <DialogTitle className="text-2xl font-bold">{business.name}</DialogTitle>
             <div>
-              <Badge variant="outline">{business.category}</Badge>
+              <Badge variant="outline">{businessCategoryLabel(business.category, business.customCategory)}</Badge>
             </div>
           </DialogHeader>
 

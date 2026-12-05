@@ -87,6 +87,7 @@ export default function EditBusinessDialog({ business, open, onOpenChange }: Edi
             name: business.name,
             description: business.description,
             category: business.category,
+            customCategory: business.customCategory ?? "",
             contactNumber: business.contactNumber,
             socialMediaLink: business.socialMediaLink ?? "",
             operatingHours: business.operatingHours,

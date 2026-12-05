@@ -283,6 +283,7 @@ export const businessesTable = pgTable("businesses", {
   name: varchar({ length: 255 }).notNull(),
   description: text().notNull(),
   category: businessCategoryEnum().notNull(),
+  customCategory: varchar({ length: 80 }),
   contactNumber: varchar({ length: 20 }).notNull(),
   socialMediaLink: varchar({ length: 255 }),
   operatingHours: json().$type<OperatingHours>().notNull(),

@@ -15,6 +15,7 @@ import MediaPreviewList from "@/components/media-preview-list";
 import MapView from "@/components/map-view";
 import { fetchFile } from "@/lib/storage";
 import {
+  businessCategoryLabel,
   statusBadgeVariant,
   handlerLabel,
   formatDate,
@@ -124,7 +125,7 @@ export default function ViewSubmissionDialog({
 
             <Field>
               <FieldLabel>Category</FieldLabel>
-              <p className="text-sm">{business.category}</p>
+              <p className="text-sm">{businessCategoryLabel(business.category, business.customCategory)}</p>
             </Field>
 
             <Field>

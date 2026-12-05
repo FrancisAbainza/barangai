@@ -1,6 +1,6 @@
 "use client";
 
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   BUSINESS_CATEGORIES,
@@ -29,6 +29,7 @@ const baseDefaults: BusinessFormValues = {
   name: "",
   description: "",
   category: "Food & Beverage",
+  customCategory: "",
   contactNumber: "",
   socialMediaLink: "",
   operatingHours: { days: [], opens: "", closes: "" },
@@ -47,6 +48,7 @@ export default function BusinessForm({ defaultValues, onSubmit, onCancel }: Busi
     resolver: zodResolver(businessFormSchema),
     defaultValues: { ...baseDefaults, ...defaultValues },
   });
+  const selectedCategory = useWatch({ control, name: "category" });
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
@@ -96,6 +98,20 @@ export default function BusinessForm({ defaultValues, onSubmit, onCancel }: Busi
             </Field>
           )}
         />
+
+        {selectedCategory === "Others" && (
+          <Field data-invalid={!!errors.customCategory}>
+            <FieldLabel htmlFor="customCategory">Custom Category</FieldLabel>
+            <Input
+              {...register("customCategory")}
+              id="customCategory"
+              placeholder="Enter a category"
+              maxLength={80}
+              aria-invalid={!!errors.customCategory}
+            />
+            <FieldError errors={[errors.customCategory]} />
+          </Field>
+        )}
 
         <Controller
           name="contactNumber"

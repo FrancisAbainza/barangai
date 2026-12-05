@@ -9,7 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import BusinessActionsMenu from "@/components/community-hub/business-actions-menu";
 import ViewBusinessDialog from "@/components/community-hub/dialogs/view-business-dialog";
 import { fetchFile } from "@/lib/storage";
-import { formatOperatingHours, statusBadgeVariant } from "@/lib/business";
+import { businessCategoryLabel, formatOperatingHours, statusBadgeVariant } from "@/lib/business";
 import { isAdminRole } from "@/lib/roles";
 import type { BusinessWithOwner } from "@/actions/business";
 import type { MediaItem } from "@/components/file-uploader";
@@ -57,7 +57,7 @@ export default function BusinessCard({ business }: { business: BusinessWithOwner
             <div className="min-w-0">
               <p className="truncate font-semibold leading-tight">{business.name}</p>
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                <Badge variant="outline">{business.category}</Badge>
+                <Badge variant="outline">{businessCategoryLabel(business.category, business.customCategory)}</Badge>
                 {showStatus && (
                   <Badge variant={statusBadgeVariant(business.status)}>{business.status}</Badge>
                 )}

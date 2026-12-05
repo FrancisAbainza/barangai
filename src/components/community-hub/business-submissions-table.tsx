@@ -14,7 +14,7 @@ import {
 import EmptyState from "@/components/empty-state";
 import LoadMoreTrigger from "@/components/load-more-trigger";
 import BusinessActionsMenu from "@/components/community-hub/business-actions-menu";
-import { statusBadgeVariant, formatDate, formatReferenceNumber } from "@/lib/business";
+import { businessCategoryLabel, statusBadgeVariant, formatDate, formatReferenceNumber } from "@/lib/business";
 import type { BusinessWithOwner } from "@/actions/business";
 
 const COLUMN_COUNT = 7;
@@ -112,7 +112,7 @@ export default function BusinessSubmissionsTable({
                     <p className="font-medium truncate">{business.name}</p>
                     <p className="text-xs text-muted-foreground truncate">{business.ownerName}</p>
                   </TableCell>
-                  <TableCell>{business.category}</TableCell>
+                  <TableCell>{businessCategoryLabel(business.category, business.customCategory)}</TableCell>
                   <TableCell className="text-muted-foreground">{business.contactNumber}</TableCell>
                   <TableCell className="text-muted-foreground">{formatDate(business.createdAt)}</TableCell>
                   <TableCell>

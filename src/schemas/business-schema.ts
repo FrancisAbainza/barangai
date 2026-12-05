@@ -31,6 +31,7 @@ export const businessFormSchema = z.object({
   name: z.string().min(3, "Name must be at least 3 characters"),
   description: z.string().min(10, "Description must be at least 10 characters"),
   category: z.enum(BUSINESS_CATEGORIES),
+  customCategory: z.string().trim().max(80, "Custom category must be 80 characters or less").optional(),
   // 10 to 12 digits, with an optional leading + for numbers like +639171234567.
   contactNumber: z.string().regex(/^\+?\d{10,12}$/, "Enter a valid contact number"),
   socialMediaLink: z.string().url("Enter a valid URL").optional().or(z.literal("")),
@@ -41,6 +42,14 @@ export const businessFormSchema = z.object({
     .min(1, "Upload your business permit")
     .max(1, "Only one file is allowed"),
   location: z.custom<LocationValue>().optional(),
+}).superRefine((data, context) => {
+  if (data.category === "Others" && !data.customCategory?.trim()) {
+    context.addIssue({
+      code: "custom",
+      path: ["customCategory"],
+      message: "Enter a custom category",
+    });
+  }
 });
 
 export type BusinessFormValues = z.infer<typeof businessFormSchema>;
