@@ -451,6 +451,21 @@ export const rbimRegistryTable = pgTable("rbim_registry", {
   uploadedAt: timestamp().notNull().defaultNow(),
 });
 
+export const rbimRecordsTable = pgTable("rbim_records", {
+  email: text("email").notNull(),
+  firstName: text("first_name"),
+  middleName: text("middle_name"),
+  lastName: text("last_name"),
+  nameSuffix: text("name_suffix"),
+  residentialAddress: text("residential_address"),
+  dateOfBirth: date("date_of_birth"),
+  sex: text("sex"),
+  civilStatus: text("civil_status"),
+  sectorCode: text("sector_code"),
+});
+
+export type NewRBIMRecord = typeof rbimRecordsTable.$inferInsert;
+
 export const themePreferenceEnum = pgEnum("theme_preference", ["light", "dark"]);
 
 // Per-user portal settings keyed by Clerk userId. The theme is also kept in localStorage

@@ -11,7 +11,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Spinner } from "@/components/ui/spinner";
 import { formatFileSize } from "@/components/file-uploader";
 import { fetchFile, uploadFile } from "@/lib/storage";
-import { getRBIMDocument, replaceRBIMDocument } from "@/actions/rbim";
+import { extractRows } from "@/lib/excel/extractRows";
+import { formatRbimRows } from "@/lib/excel/rbim";
+import { getRBIMDocument, replaceRBIMDocument, saveRBIMRecords } from "@/actions/rbim";
 
 const RBIM_QUERY_KEY = ["rbim-document"];
 const MAX_RBIM_FILE_SIZE = 15 * 1024 * 1024;
@@ -30,12 +32,20 @@ export default function RBIMManager() {
 
   const { mutate: uploadDocument, isPending } = useMutation({
     mutationFn: async (file: File) => {
+      const extractedRows = await extractRows(file, { sheetName: "Sheet1", headerRow: 1 });
+      const records = formatRbimRows(extractedRows);
+      if (records.length === 0) {
+        throw new Error("No RBIM records were found in the spreadsheet.");
+      }
+
       const key = await uploadFile(file, "rbim-registry");
+      const { inserted } = await saveRBIMRecords(records);
       await replaceRBIMDocument({ key, fileName: file.name });
+      return inserted;
     },
-    onSuccess: () => {
+    onSuccess: (inserted) => {
       queryClient.invalidateQueries({ queryKey: RBIM_QUERY_KEY });
-      toast.success("RBIM registry uploaded.");
+      toast.success(`RBIM registry uploaded. ${inserted} record${inserted === 1 ? "" : "s"} imported.`);
     },
     onError: (error) => {
       toast.error(error instanceof Error ? error.message : "Failed to upload the RBIM registry. Please try again.");
@@ -82,8 +92,8 @@ export default function RBIMManager() {
         <div>
           <CardTitle className="text-lg">Registry of Barangay Inhabitants and Migrants (RBIM)</CardTitle>
           <CardDescription>
-            Upload the current RBIM spreadsheet. It is private and accessible only to barangay admins; uploading a
-            replacement removes the previous registry.
+            Upload an RBIM spreadsheet to replace the existing records and stored workbook. The workbook is private to
+            barangay admins.
           </CardDescription>
         </div>
       </CardHeader>
@@ -126,7 +136,7 @@ export default function RBIMManager() {
           {isPending ? (
             <>
               <Spinner className="size-6" />
-              <p className="text-sm">Uploading registry…</p>
+              <p className="text-sm">Importing and uploading registry…</p>
             </>
           ) : (
             <>

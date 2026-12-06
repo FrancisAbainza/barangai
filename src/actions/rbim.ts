@@ -3,11 +3,27 @@
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { eq } from "drizzle-orm";
 import { db } from "@/db/config";
-import { rbimRegistryTable } from "@/db/schema";
+import { rbimRecordsTable, rbimRegistryTable, type NewRBIMRecord } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
 import { getUserDisplayInfo } from "@/lib/clerk-users";
 import { logAudit } from "@/lib/audit";
 import { bucket, r2 } from "@/lib/r2";
+import { z } from "zod";
+
+const rbimRecordInputSchema = z.object({
+  email: z.string().trim().min(1),
+  firstName: z.string().nullable(),
+  middleName: z.string().nullable(),
+  lastName: z.string().nullable(),
+  nameSuffix: z.string().nullable(),
+  residentialAddress: z.string().nullable(),
+  dateOfBirth: z.iso.date().nullable(),
+  sex: z.string().nullable(),
+  civilStatus: z.string().nullable(),
+  sectorCode: z.string().nullable(),
+});
+
+const RBIM_INSERT_CHUNK_SIZE = 5_000;
 
 export type RBIMDocumentInfo = {
   fileKey: string;
@@ -15,6 +31,25 @@ export type RBIMDocumentInfo = {
   uploadedByName: string;
   uploadedAt: Date;
 };
+
+export async function saveRBIMRecords(records: NewRBIMRecord[]) {
+  await requireAdmin();
+
+  const validatedRecords = z.array(rbimRecordInputSchema).parse(records);
+  if (validatedRecords.length === 0) throw new Error("No RBIM records to import.");
+
+  const insertStatements = [];
+  for (let i = 0; i < validatedRecords.length; i += RBIM_INSERT_CHUNK_SIZE) {
+    insertStatements.push(
+      db
+        .insert(rbimRecordsTable)
+        .values(validatedRecords.slice(i, i + RBIM_INSERT_CHUNK_SIZE)),
+    );
+  }
+
+  await db.batch([db.delete(rbimRecordsTable), ...insertStatements]);
+  return { inserted: validatedRecords.length };
+}
 
 export async function getRBIMDocument(): Promise<RBIMDocumentInfo | null> {
   await requireAdmin();
