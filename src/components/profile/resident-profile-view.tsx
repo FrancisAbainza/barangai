@@ -1,96 +1,50 @@
-"use client";
-
-import Image from "next/image";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Field, FieldLabel } from "@/components/ui/field";
-import MediaLightbox from "@/components/media-lightbox";
-import { fetchFile } from "@/lib/storage";
+import { UserX } from "lucide-react";
+import type { User } from "@clerk/nextjs/server";
+import ProfileHeader from "@/components/profile/profile-header";
+import ProfileTabs from "@/components/profile/profile-tabs";
+import ResidentCredentialsMissing from "@/components/profile/resident-credentials-missing";
+import ResidentCredentialsView from "@/components/profile/resident-credentials-view";
 import type { ResidentProfile } from "@/db/schema";
-import type { MediaItem } from "@/components/file-uploader";
 
-function ValidIdPreview({ label, item }: { label: string; item: MediaItem | undefined }) {
-  if (!item?.key) return null;
-  const url = fetchFile(item.key);
-
-  return (
-    <Field>
-      <FieldLabel>{label}</FieldLabel>
-      <MediaLightbox src={url} alt={label} className="w-full">
-        <div className="relative aspect-video w-full overflow-hidden rounded-md border">
-          <Image src={url} alt={label} fill sizes="240px" className="object-cover" unoptimized />
-        </div>
-      </MediaLightbox>
-    </Field>
-  );
+interface ResidentProfileViewProps {
+  profileUser: User | null;
+  currentUserId: string;
+  residentProfile: ResidentProfile | null;
+  profileUserId: string;
 }
 
-export default function ResidentProfileView({ profile }: { profile: ResidentProfile }) {
-  const validIdFront = (profile.validIdFront as MediaItem[])[0];
-  const validIdBack = (profile.validIdBack as MediaItem[])[0];
-
+export default function ResidentProfileView({
+  profileUser,
+  currentUserId,
+  residentProfile,
+  profileUserId,
+}: ResidentProfileViewProps) {
+  const isOwnProfile = currentUserId === profileUserId;
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Resident Credentials</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Field>
-            <FieldLabel>First Name</FieldLabel>
-            <p className="text-sm">{profile.firstName}</p>
-          </Field>
-          <Field>
-            <FieldLabel>Middle Name</FieldLabel>
-            <p className="text-sm">{profile.middleName || "—"}</p>
-          </Field>
-          <Field>
-            <FieldLabel>Last Name</FieldLabel>
-            <p className="text-sm">{profile.lastName}</p>
-          </Field>
+    <div className="mx-auto w-full max-w-7xl space-y-6">
+      {profileUser ? (
+        <ProfileHeader profileUser={profileUser} showActions={!isOwnProfile} />
+      ) : (
+        <div className="flex items-center gap-4 border-b border-border pb-6">
+          <div className="flex size-20 shrink-0 items-center justify-center rounded-full bg-muted ring-4 ring-border">
+            <UserX className="size-8 text-muted-foreground" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-muted-foreground sm:text-3xl">
+              Deleted User
+            </h1>
+            <p className="text-sm text-muted-foreground mt-1">
+              This account has been deleted. Their records are still shown below.
+            </p>
+          </div>
         </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field>
-            <FieldLabel>Birthdate</FieldLabel>
-            <p className="text-sm">{profile.birthdate}</p>
-          </Field>
-          <Field>
-            <FieldLabel>Sex</FieldLabel>
-            <p className="text-sm">{profile.sex}</p>
-          </Field>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field>
-            <FieldLabel>Civil Status</FieldLabel>
-            <p className="text-sm">{profile.civilStatus}</p>
-          </Field>
-          <Field>
-            <FieldLabel>Contact Number</FieldLabel>
-            <p className="text-sm">{profile.contactNumber}</p>
-          </Field>
-        </div>
-
-        <Field>
-          <FieldLabel>Complete Address</FieldLabel>
-          <p className="text-sm">{profile.address}</p>
-        </Field>
-
-        <Field>
-          <FieldLabel>Valid ID Type</FieldLabel>
-          <p className="text-sm">{profile.validIdType}</p>
-        </Field>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <ValidIdPreview label="Valid ID Photo (Front)" item={validIdFront} />
-          <ValidIdPreview label="Valid ID Photo (Back)" item={validIdBack} />
-        </div>
-      </CardContent>
-    </Card>
+      )}
+      {residentProfile ? (
+        <ResidentCredentialsView profile={residentProfile} />
+      ) : (
+        <ResidentCredentialsMissing />
+      )}
+      <ProfileTabs userId={profileUserId} />
+    </div>
   );
 }
