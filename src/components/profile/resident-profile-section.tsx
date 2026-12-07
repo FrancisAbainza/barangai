@@ -60,6 +60,7 @@ export default function ResidentProfileSection({
         ...data,
         validIdFront: uploadedValidIdFront,
         validIdBack: uploadedValidIdBack,
+        status: "Verified",
       });
     },
     onSuccess: () => {

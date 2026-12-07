@@ -15,6 +15,7 @@ import type { MediaItem } from "@/components/file-uploader";
 type SaveResidentProfileInput = Omit<ResidentProfileFormValues, "validIdFront" | "validIdBack"> & {
   validIdFront: Omit<MediaItem, "file">[];
   validIdBack: Omit<MediaItem, "file">[];
+  status: ResidentProfile["status"];
 };
 
 // A profile holds the resident's contact details and valid ID, so only they and admins can read it.
@@ -36,12 +37,17 @@ export async function saveResidentProfile(data: SaveResidentProfileInput) {
   if (!userId) throw new Error("Unauthorized");
 
   const client = await clerkClient();
+  const clerkUser = await client.users.getUser(userId);
   await client.users.updateUser(userId, {
     firstName: data.firstName,
     lastName: data.lastName,
   });
 
   const values = {
+    email:
+      clerkUser.emailAddresses.find((email) => email.id === clerkUser.primaryEmailAddressId)
+        ?.emailAddress ?? null,
+    status: data.status,
     firstName: data.firstName,
     middleName: data.middleName || null,
     lastName: data.lastName,

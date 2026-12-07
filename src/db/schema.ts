@@ -90,9 +90,15 @@ export type NewsComment = typeof newsCommentsTable.$inferSelect;
 export const residentSexEnum = pgEnum("resident_sex", SEX_OPTIONS);
 export const residentCivilStatusEnum = pgEnum("resident_civil_status", CIVIL_STATUS_OPTIONS);
 export const residentValidIdTypeEnum = pgEnum("resident_valid_id_type", VALID_ID_TYPES);
+export const residentProfileStatusEnum = pgEnum("resident_profile_status", [
+  "Verified",
+  "Unverified",
+  "Deleted",
+]);
 
 export const residentProfilesTable = pgTable("resident_profiles", {
   userId: varchar({ length: 255 }).primaryKey(),
+  email: varchar({ length: 255 }),
   firstName: varchar({ length: 255 }).notNull(),
   middleName: varchar({ length: 255 }),
   lastName: varchar({ length: 255 }).notNull(),
@@ -102,6 +108,7 @@ export const residentProfilesTable = pgTable("resident_profiles", {
   contactNumber: varchar({ length: 20 }).notNull(),
   address: text().notNull(),
   validIdType: residentValidIdTypeEnum().notNull(),
+  status: residentProfileStatusEnum().notNull().default("Unverified"),
   validIdFront: json().$type<Omit<MediaItem, "file">[]>().notNull().default([]),
   validIdBack: json().$type<Omit<MediaItem, "file">[]>().notNull().default([]),
   createdAt: timestamp().notNull().defaultNow(),
