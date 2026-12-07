@@ -26,7 +26,7 @@ export default async function VerificationPage() {
   ]);
 
   if (residentProfile?.status === "Verified") {
-    redirect(`/portal/profile/${userId}`);
+    redirect(`/portal`);
   }
 
   const hasExistingProfile = !!residentProfile;

@@ -1,9 +1,14 @@
 "use server";
 
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
-import { eq } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { db } from "@/db/config";
-import { rbimRecordsTable, rbimRegistryTable, type NewRBIMRecord } from "@/db/schema";
+import {
+  rbimRecordsTable,
+  rbimRegistryTable,
+  residentProfilesTable,
+  type NewRBIMRecord,
+} from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
 import { getUserDisplayInfo } from "@/lib/clerk-users";
 import { logAudit } from "@/lib/audit";
@@ -24,6 +29,16 @@ const rbimRecordInputSchema = z.object({
 });
 
 const RBIM_INSERT_CHUNK_SIZE = 5_000;
+
+const residentMatchesRBIM = sql`EXISTS (
+  SELECT 1
+  FROM ${rbimRecordsTable}
+  WHERE lower(trim(${rbimRecordsTable.email})) = lower(trim(${residentProfilesTable.email}))
+    AND lower(regexp_replace(trim(coalesce(${rbimRecordsTable.firstName}, '')), '[[:space:]]+', ' ', 'g'))
+      = lower(regexp_replace(trim(${residentProfilesTable.firstName}), '[[:space:]]+', ' ', 'g'))
+    AND lower(regexp_replace(trim(coalesce(${rbimRecordsTable.lastName}, '')), '[[:space:]]+', ' ', 'g'))
+      = lower(regexp_replace(trim(${residentProfilesTable.lastName}), '[[:space:]]+', ' ', 'g'))
+)`;
 
 export type RBIMDocumentInfo = {
   fileKey: string;
@@ -48,6 +63,28 @@ export async function saveRBIMRecords(records: NewRBIMRecord[]) {
   }
 
   await db.batch([db.delete(rbimRecordsTable), ...insertStatements]);
+
+  await db
+    .update(residentProfilesTable)
+    .set({ status: "Verified", updatedAt: new Date() })
+    .where(
+      and(
+        ne(residentProfilesTable.status, "Deleted"),
+        ne(residentProfilesTable.status, "Verified"),
+        residentMatchesRBIM,
+      ),
+    );
+
+  await db
+    .update(residentProfilesTable)
+    .set({ status: "Unverified", updatedAt: new Date() })
+    .where(
+      and(
+        eq(residentProfilesTable.status, "Verified"),
+        sql`NOT (${residentMatchesRBIM})`,
+      ),
+    );
+
   return { inserted: validatedRecords.length };
 }
 
