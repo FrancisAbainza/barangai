@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import ResidentProfileForm from "@/components/profile/resident-profile-form";
 import {
   Card,
@@ -11,7 +12,10 @@ import {
 import type { ResidentProfileFormValues } from "@/schemas/resident-profile-schema";
 import type { MediaItem } from "@/components/file-uploader";
 import { uploadFile, deleteFile } from "@/lib/storage";
-import { saveResidentProfile } from "@/actions/resident-profile";
+import {
+  checkResidentCredentialsInRBIM,
+  saveResidentProfile,
+} from "@/actions/resident-profile";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -27,6 +31,9 @@ export default function ResidentProfileSection({
 }: ResidentProfileSectionProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const [verificationFailure, setVerificationFailure] = useState<
+    "email_not_found" | "name_mismatch" | null
+  >(null);
 
   const syncMedia = async (items: MediaItem[], original: MediaItem[]) => {
     const uploaded: MediaItem[] = await Promise.all(
@@ -47,6 +54,10 @@ export default function ResidentProfileSection({
 
   const { mutateAsync: submitProfile } = useMutation({
     mutationFn: async (data: ResidentProfileFormValues) => {
+      setVerificationFailure(null);
+      const verification = await checkResidentCredentialsInRBIM(data);
+      if (verification.status !== "verified") return verification;
+
       const uploadedValidIdFront = await syncMedia(
         data.validIdFront,
         (defaultValues?.validIdFront as MediaItem[]) ?? []
@@ -56,17 +67,21 @@ export default function ResidentProfileSection({
         (defaultValues?.validIdBack as MediaItem[]) ?? []
       );
 
-      await saveResidentProfile({
+      return saveResidentProfile({
         ...data,
         validIdFront: uploadedValidIdFront,
         validIdBack: uploadedValidIdBack,
-        status: "Verified",
       });
     },
-    onSuccess: () => {
-      toast.success("Profile updated successfully.");
+    onSuccess: (result) => {
+      if (result.status !== "verified") {
+        setVerificationFailure(result.status);
+        return;
+      }
+
+      toast.success("Your resident identity was verified.");
+      router.replace("/portal");
       queryClient.invalidateQueries({ queryKey: ["resident-profile", userId] });
-      router.refresh();
     },
     onError: () => {
       toast.error("Failed to update profile. Please try again.");
@@ -78,11 +93,27 @@ export default function ResidentProfileSection({
       <CardHeader>
         <CardTitle>Resident Credentials</CardTitle>
         <CardDescription>
-          Keep this information up to date. It will be used to verify your
-          identity when you request documents.
+          Submit these details for verification. Portal access is available after your credentials are verified.
         </CardDescription>
       </CardHeader>
       <CardContent>
+        {verificationFailure && (
+          <div
+            role="alert"
+            className="mb-4 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+          >
+            <p className="font-semibold">
+              {verificationFailure === "email_not_found"
+                ? "Your primary email was not found in the RBIM."
+                : "Your credentials do not match the RBIM record."}
+            </p>
+            <p className="mt-1 leading-relaxed">
+              {verificationFailure === "email_not_found"
+                ? "Click your avatar, select Manage account, and change your primary email to an email listed in the RBIM. Contact the barangay if you think this is a mistake."
+                : "The first and last names you provided do not match the record for your primary email. Review your credentials and contact the barangay if you think this is a mistake."}
+            </p>
+          </div>
+        )}
         <ResidentProfileForm onSubmit={submitProfile} defaultValues={defaultValues} />
       </CardContent>
     </Card>

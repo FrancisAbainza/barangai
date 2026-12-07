@@ -3,7 +3,7 @@ import type { UserJSON } from "@clerk/backend";
 import type { NextRequest } from "next/server";
 import { eq, isNull } from "drizzle-orm";
 import { db } from "@/db/config";
-import { pushSubscriptionsTable, userSnapshotsTable } from "@/db/schema";
+import { pushSubscriptionsTable, residentProfilesTable, userSnapshotsTable } from "@/db/schema";
 
 function extractFullName(user: Pick<UserJSON, "first_name" | "last_name" | "username">) {
   return [user.first_name, user.last_name].filter(Boolean).join(" ") || user.username || "Unknown";
@@ -58,6 +58,11 @@ export async function POST(req: NextRequest) {
           set: { deletedAt: now, updatedAt: now },
           setWhere: isNull(userSnapshotsTable.deletedAt),
         });
+
+      await db
+        .update(residentProfilesTable)
+        .set({ status: "Deleted", updatedAt: now })
+        .where(eq(residentProfilesTable.userId, userId));
 
       // Their submissions outlive the account, so a later status change would still reach their phones.
       await db.delete(pushSubscriptionsTable).where(eq(pushSubscriptionsTable.userId, userId));

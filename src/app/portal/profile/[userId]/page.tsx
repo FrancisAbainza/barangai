@@ -45,6 +45,10 @@ export default async function ProfilePage({
   }
 
   return (
-    <OwnProfileView profileUser={profileUser} residentProfile={residentProfile} isAdmin={isProfileAdmin} />
+    <OwnProfileView
+      profileUser={profileUser}
+      residentProfile={residentProfile}
+      isAdmin={isProfileAdmin}
+    />
   );
 }

@@ -45,7 +45,7 @@ export default function RootLayout({
           // Modal sign-in/up otherwise returns to the current page. A fallback (not force)
           // still lets a redirect_url from auth.protect() send deep links back where they started.
           signInFallbackRedirectUrl="/portal"
-          signUpFallbackRedirectUrl="/portal"
+          signUpFallbackRedirectUrl="/verification"
           appearance={{
             // Footer links on Clerk's components. The sign-up consent checkbox's links are set in the Clerk Dashboard.
             options: {

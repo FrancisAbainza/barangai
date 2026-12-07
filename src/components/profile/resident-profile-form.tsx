@@ -26,7 +26,7 @@ import {
 
 interface ResidentProfileFormProps {
   defaultValues?: Partial<ResidentProfileFormValues>;
-  onSubmit: (data: ResidentProfileFormValues) => Promise<void>;
+  onSubmit: (data: ResidentProfileFormValues) => Promise<unknown>;
   onCancel?: () => void;
 }
 
@@ -280,7 +280,7 @@ export default function ResidentProfileForm({
             ) : (
               <>
                 <Save className="size-4" />
-                Save Changes
+                Submit Credentials
               </>
             )}
           </Button>

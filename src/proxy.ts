@@ -2,7 +2,7 @@ import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
 import { NextResponse } from 'next/server'
 import { isAdminRole, isSuperAdminRole } from '@/lib/roles'
 
-const isProtectedRoute = createRouteMatcher(['/portal(.*)'])
+const isProtectedRoute = createRouteMatcher(['/portal(.*)', '/verification(.*)'])
 const isAdminRoute = createRouteMatcher([
   "/portal/analytics(.*)",
   "/portal/user-management(.*)",
