@@ -6,7 +6,7 @@ import { openai } from "@ai-sdk/openai";
 import { and, asc, count, desc, eq, gte, ilike, inArray, like, lte, ne, notInArray, or, sql } from "drizzle-orm";
 import { getAuthRole, requireAdmin, requireSubmitter } from "@/lib/auth";
 import { deleteNotificationsFor, notifyDeletion, notifyStatusChange } from "@/lib/notify";
-import { DELETED_USER_DISPLAY_INFO, getUserDisplayInfo, getUserDisplayInfoMap } from "@/lib/clerk-users";
+import { getUserDisplayInfo, getUserDisplayInfoMap } from "@/lib/clerk-users";
 import { logAudit } from "@/lib/audit";
 import { formatReferenceNumber, referenceNumberSearchPattern } from "@/lib/complaints";
 import { distanceInMeters } from "@/lib/geolocation";
@@ -203,7 +203,7 @@ async function fetchComplaintsPage(
   return {
     items: complaints.map((complaint) => {
       const handlerName = complaint.handlerId
-        ? (displayMap.get(complaint.handlerId)?.fullName ?? DELETED_USER_DISPLAY_INFO.fullName)
+        ? displayMap.get(complaint.handlerId)!.fullName
         : null;
       const followerCount = followerCountMap.get(complaint.id) ?? 0;
 
@@ -220,7 +220,7 @@ async function fetchComplaintsPage(
         };
       }
 
-      const info = displayMap.get(complaint.complainantId) ?? DELETED_USER_DISPLAY_INFO;
+      const info = displayMap.get(complaint.complainantId)!;
       return {
         ...complaint,
         complainantName: info.fullName,

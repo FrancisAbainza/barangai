@@ -1,9 +1,9 @@
 // Server-only — never import in Client Components.
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { and, eq, gte, ilike, inArray, lte, or } from "drizzle-orm";
-import { DELETED_USER_DISPLAY_INFO, getUserDisplayInfoMap } from "@/lib/clerk-users";
+import { getUserDisplayInfoMap } from "@/lib/clerk-users";
 import { db } from "@/db/config";
-import { auditLogsTable, userSnapshotsTable, type AuditLog } from "@/db/schema";
+import { auditLogsTable, type AuditLog } from "@/db/schema";
 import type { AuditAction, AuditChange, AuditEntityType } from "@/lib/audit-logs";
 
 export type AuditLogWithActor = AuditLog & {
@@ -81,33 +81,20 @@ export async function getAuditLogsWhere({
   return conditions.length > 0 ? and(...conditions) : undefined;
 }
 
-// Who did each action. Actor display info lives in Clerk. An admin deleted since then falls back to
-// their last snapshot (see the Clerk webhook), so their past actions still show who did them. Has
-// every ID in `actorIds`.
+// Who did each action. Deleted users use their last-known snapshot from the Clerk webhook.
+// Has every ID in `actorIds`.
 export async function getAuditActors(actorIds: string[]) {
   const uniqueIds = [...new Set(actorIds)];
   const displayMap = await getUserDisplayInfoMap(uniqueIds);
-  const deletedActorIds = uniqueIds.filter((id) => !displayMap.has(id));
-  const snapshots =
-    deletedActorIds.length > 0
-      ? await db
-          .select()
-          .from(userSnapshotsTable)
-          .where(inArray(userSnapshotsTable.userId, deletedActorIds))
-      : [];
-  const snapshotMap = new Map(snapshots.map((snapshot) => [snapshot.userId, snapshot]));
 
   return new Map(
     uniqueIds.map((id) => {
-      const info = displayMap.get(id);
-      const snapshot = snapshotMap.get(id);
+      const info = displayMap.get(id)!;
       return [
         id,
         {
-          actorName:
-            info?.fullName ??
-            (snapshot ? `${snapshot.fullName} (deleted)` : DELETED_USER_DISPLAY_INFO.fullName),
-          actorEmail: info?.email ?? snapshot?.email ?? DELETED_USER_DISPLAY_INFO.email,
+          actorName: info.fullName,
+          actorEmail: info.email,
         },
       ];
     })

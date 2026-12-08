@@ -3,7 +3,7 @@
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { getAuthRole, requireAdmin, requireSubmitter } from "@/lib/auth";
 import { notifyDeletion, notifyStatusChange } from "@/lib/notify";
-import { DELETED_USER_DISPLAY_INFO, getUserDisplayInfo, getUserDisplayInfoMap } from "@/lib/clerk-users";
+import { getUserDisplayInfo, getUserDisplayInfoMap } from "@/lib/clerk-users";
 import { logAudit } from "@/lib/audit";
 import { db } from "@/db/config";
 import { courtReservationsTable, type CourtReservation } from "@/db/schema";
@@ -235,9 +235,9 @@ async function fetchCourtReservationsPage(
 
   return {
     items: reservations.map((reservation) => {
-      const info = displayMap.get(reservation.requesterId) ?? DELETED_USER_DISPLAY_INFO;
+      const info = displayMap.get(reservation.requesterId)!;
       const handlerName = reservation.handlerId
-        ? (displayMap.get(reservation.handlerId)?.fullName ?? DELETED_USER_DISPLAY_INFO.fullName)
+        ? displayMap.get(reservation.handlerId)!.fullName
         : null;
       return {
         ...reservation,

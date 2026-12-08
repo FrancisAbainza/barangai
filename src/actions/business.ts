@@ -4,7 +4,7 @@ import { auth } from "@clerk/nextjs/server";
 import { and, asc, count, desc, eq, gte, ilike, inArray, like, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import { getAuthRole, requireAdmin } from "@/lib/auth";
 import { notifyDeletion, notifyStatusChange } from "@/lib/notify";
-import { DELETED_USER_DISPLAY_INFO, getUserDisplayInfo, getUserDisplayInfoMap } from "@/lib/clerk-users";
+import { getUserDisplayInfo, getUserDisplayInfoMap } from "@/lib/clerk-users";
 import { getAuditChanges, logAudit } from "@/lib/audit";
 import { formatReferenceNumber, referenceNumberSearchPattern } from "@/lib/business";
 import { db } from "@/db/config";
@@ -78,9 +78,9 @@ async function fetchBusinessesPage(
 
   return {
     items: businesses.map((business) => {
-      const info = displayMap.get(business.ownerId) ?? DELETED_USER_DISPLAY_INFO;
+      const info = displayMap.get(business.ownerId)!;
       const handlerName = business.handlerId
-        ? (displayMap.get(business.handlerId)?.fullName ?? DELETED_USER_DISPLAY_INFO.fullName)
+        ? displayMap.get(business.handlerId)!.fullName
         : null;
       return {
         ...business,

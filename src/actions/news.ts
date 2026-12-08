@@ -3,7 +3,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { getAuthRole, requireAdmin } from "@/lib/auth";
 import { getAuditChanges, logAudit } from "@/lib/audit";
-import { DELETED_USER_DISPLAY_INFO, getUserDisplayInfo, getUserDisplayInfoMap } from "@/lib/clerk-users";
+import { getUserDisplayInfo, getUserDisplayInfoMap } from "@/lib/clerk-users";
 import { db } from "@/db/config";
 import { newsCommentsTable, newsReactionsTable, newsTable, type News, type NewsComment } from "@/db/schema";
 import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
@@ -190,7 +190,7 @@ export async function getNews({
 
   return {
     items: news.map((item) => {
-      const info = displayMap.get(item.authorId) ?? DELETED_USER_DISPLAY_INFO;
+      const info = displayMap.get(item.authorId)!;
       return {
         ...item,
         authorName: info.fullName,
@@ -306,7 +306,7 @@ export async function getNewsComments(newsId: number): Promise<NewsCommentWithAu
   const displayMap = await getUserDisplayInfoMap(uniqueAuthorIds);
 
   return comments.map((comment) => {
-    const info = displayMap.get(comment.userId) ?? DELETED_USER_DISPLAY_INFO;
+    const info = displayMap.get(comment.userId)!;
     return {
       ...comment,
       authorName: info.fullName,

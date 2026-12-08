@@ -7,7 +7,7 @@ import { desc, eq } from "drizzle-orm";
 import { extractText } from "unpdf";
 import { requireAdmin } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
-import { DELETED_USER_DISPLAY_INFO, getUserDisplayInfo, getUserDisplayInfoMap } from "@/lib/clerk-users";
+import { getUserDisplayInfo, getUserDisplayInfoMap } from "@/lib/clerk-users";
 import { db } from "@/db/config";
 import { knowledgeBaseChunksTable, knowledgeBaseDocumentsTable } from "@/db/schema";
 import { bucket, r2 } from "@/lib/r2";
@@ -33,7 +33,7 @@ export async function getKnowledgeBaseDocuments(): Promise<KnowledgeBaseDocument
     fileName: doc.fileName,
     fileKey: doc.fileKey,
     chunkCount: doc.chunkCount,
-    uploadedByName: (uploaders.get(doc.uploadedBy) ?? DELETED_USER_DISPLAY_INFO).fullName,
+    uploadedByName: uploaders.get(doc.uploadedBy)!.fullName,
     createdAt: doc.createdAt,
   }));
 }

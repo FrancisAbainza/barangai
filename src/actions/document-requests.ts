@@ -2,7 +2,7 @@
 
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { getAuthRole, requireAdmin, requireSubmitter } from "@/lib/auth";
-import { DELETED_USER_DISPLAY_INFO, getUserDisplayInfo, getUserDisplayInfoMap } from "@/lib/clerk-users";
+import { getUserDisplayInfo, getUserDisplayInfoMap } from "@/lib/clerk-users";
 import { db } from "@/db/config";
 import { documentRequestsTable, type DocumentRequest } from "@/db/schema";
 import { and, asc, count, desc, eq, gte, inArray, like, lte, or, sql } from "drizzle-orm";
@@ -242,9 +242,9 @@ async function fetchDocumentRequestsPage(
 
   return {
     items: requests.map((request) => {
-      const info = displayMap.get(request.requesterId) ?? DELETED_USER_DISPLAY_INFO;
+      const info = displayMap.get(request.requesterId)!;
       const handlerName = request.handlerId
-        ? (displayMap.get(request.handlerId)?.fullName ?? DELETED_USER_DISPLAY_INFO.fullName)
+        ? displayMap.get(request.handlerId)!.fullName
         : null;
       return {
         ...request,

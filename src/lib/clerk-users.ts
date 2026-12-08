@@ -1,22 +1,15 @@
 // Server-only — never import in Client Components.
 import { clerkClient } from "@clerk/nextjs/server";
 import type { User } from "@clerk/nextjs/server";
+import { and, inArray, isNotNull } from "drizzle-orm";
+import { db } from "@/db/config";
+import { userSnapshotsTable } from "@/db/schema";
 
 export type UserDisplayInfo = {
   fullName: string;
   email: string;
   imageUrl: string;
   role: string;
-};
-
-// Returned when a userId has no matching Clerk user at all (i.e. the account was
-// since deleted), as opposed to `toDisplayInfo`'s "Unknown" fallback below, which
-// only covers an existing user with no name data set.
-export const DELETED_USER_DISPLAY_INFO: UserDisplayInfo = {
-  fullName: "Deleted User",
-  email: "—",
-  imageUrl: "",
-  role: "resident",
 };
 
 function toDisplayInfo(user: User): UserDisplayInfo {
@@ -41,10 +34,41 @@ export async function getUserDisplayInfoMap(userIds: string[]): Promise<Map<stri
   const client = await clerkClient();
   const { data: users } = await client.users.getUserList({ userId: uniqueIds, limit: 100 });
 
-  return new Map(users.map((user) => [user.id, toDisplayInfo(user)]));
+  const map = new Map(users.map((user) => [user.id, toDisplayInfo(user)]));
+  const missingIds = uniqueIds.filter((userId) => !map.has(userId));
+
+  if (missingIds.length > 0) {
+    const snapshots = await db
+      .select({
+        userId: userSnapshotsTable.userId,
+        fullName: userSnapshotsTable.fullName,
+        email: userSnapshotsTable.email,
+        role: userSnapshotsTable.role,
+      })
+      .from(userSnapshotsTable)
+      .where(and(inArray(userSnapshotsTable.userId, missingIds), isNotNull(userSnapshotsTable.deletedAt)));
+    const snapshotMap = new Map(snapshots.map((snapshot) => [snapshot.userId, snapshot]));
+
+    for (const userId of missingIds) {
+      const snapshot = snapshotMap.get(userId);
+      map.set(
+        userId,
+        snapshot
+          ? {
+              fullName: `${snapshot.fullName} (Deleted)`,
+              email: snapshot.email,
+              imageUrl: "",
+              role: snapshot.role ?? "unknown",
+            }
+          : { fullName: "Unknown", email: "—", imageUrl: "", role: "unknown" }
+      );
+    }
+  }
+
+  return map;
 }
 
 export async function getUserDisplayInfo(userId: string): Promise<UserDisplayInfo> {
   const map = await getUserDisplayInfoMap([userId]);
-  return map.get(userId) ?? DELETED_USER_DISPLAY_INFO;
+  return map.get(userId)!;
 }

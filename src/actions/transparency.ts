@@ -4,7 +4,7 @@ import { auth } from "@clerk/nextjs/server";
 import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { getAuthRole, requireAdmin } from "@/lib/auth";
 import { getAuditChanges, logAudit } from "@/lib/audit";
-import { DELETED_USER_DISPLAY_INFO, getUserDisplayInfo, getUserDisplayInfoMap } from "@/lib/clerk-users";
+import { getUserDisplayInfo, getUserDisplayInfoMap } from "@/lib/clerk-users";
 import { db } from "@/db/config";
 import {
   transparencyProjectCommentsTable,
@@ -226,7 +226,7 @@ export async function getTransparencyProjects({
 
   return {
     items: projects.map((item) => {
-      const info = displayMap.get(item.authorId) ?? DELETED_USER_DISPLAY_INFO;
+      const info = displayMap.get(item.authorId)!;
       return {
         ...item,
         authorName: info.fullName,
@@ -338,7 +338,7 @@ export async function getTransparencyProjectComments(
   const displayMap = await getUserDisplayInfoMap(uniqueAuthorIds);
 
   return comments.map((comment) => {
-    const info = displayMap.get(comment.userId) ?? DELETED_USER_DISPLAY_INFO;
+    const info = displayMap.get(comment.userId)!;
     return {
       ...comment,
       authorName: info.fullName,
