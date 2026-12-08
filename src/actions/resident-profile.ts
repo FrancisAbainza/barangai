@@ -39,7 +39,7 @@ function normalizeName(value: string | null | undefined) {
   return value?.trim().replace(/\s+/g, " ").toLowerCase() ?? "";
 }
 
-async function verifyResidentIdentityAgainstRBIM({
+export async function verifyResidentIdentityAgainstRBIM({
   email,
   firstName,
   lastName,

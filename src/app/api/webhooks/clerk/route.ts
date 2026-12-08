@@ -1,20 +1,20 @@
 import { verifyWebhook } from "@clerk/nextjs/webhooks";
 import type { UserJSON } from "@clerk/backend";
 import type { NextRequest } from "next/server";
-import { eq, isNull } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { db } from "@/db/config";
 import { pushSubscriptionsTable, residentProfilesTable, userSnapshotsTable } from "@/db/schema";
+import { verifyResidentIdentityAgainstRBIM } from "@/actions/resident-profile";
+import { isAdminRole } from "@/lib/roles";
 
 function extractFullName(user: Pick<UserJSON, "first_name" | "last_name" | "username">) {
   return [user.first_name, user.last_name].filter(Boolean).join(" ") || user.username || "Unknown";
 }
 
-function extractEmail(user: Pick<UserJSON, "email_addresses" | "primary_email_address_id">) {
-  return (
-    user.email_addresses.find((e) => e.id === user.primary_email_address_id)?.email_address ??
-    user.email_addresses[0]?.email_address ??
-    "—"
-  );
+function extractEmail(
+  user: Pick<UserJSON, "email_addresses" | "primary_email_address_id">,
+): string | null {
+  return user.email_addresses.find((e) => e.id === user.primary_email_address_id)?.email_address ?? null;
 }
 
 export async function POST(req: NextRequest) {
@@ -28,10 +28,12 @@ export async function POST(req: NextRequest) {
 
   if (event.type === "user.created" || event.type === "user.updated") {
     const user = event.data;
+    const role = (user.public_metadata?.role as string | undefined) ?? null;
+    const email = extractEmail(user);
     const values = {
       fullName: extractFullName(user),
-      email: extractEmail(user),
-      role: (user.public_metadata?.role as string | undefined) ?? null,
+      email: email ?? "—",
+      role,
       joinedAt: new Date(user.created_at),
       updatedAt: new Date(),
     };
@@ -40,6 +42,34 @@ export async function POST(req: NextRequest) {
       .insert(userSnapshotsTable)
       .values({ userId: user.id, ...values })
       .onConflictDoUpdate({ target: userSnapshotsTable.userId, set: values });
+
+    if (event.type === "user.updated" && !isAdminRole(role)) {
+      const verification = await verifyResidentIdentityAgainstRBIM({
+        email,
+        firstName: user.first_name?.trim() ?? "",
+        lastName: user.last_name?.trim() ?? "",
+      });
+      const status =
+        verification.status === "verified"
+          ? ("Verified" as const)
+          : ("Unverified" as const);
+
+      await db
+        .update(residentProfilesTable)
+        .set({
+          email,
+          firstName: user.first_name?.trim() ?? "",
+          lastName: user.last_name?.trim() ?? "",
+          status,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(residentProfilesTable.userId, user.id),
+            ne(residentProfilesTable.status, "Deleted"),
+          ),
+        );
+    }
   }
 
   if (event.type === "user.deleted") {
@@ -47,17 +77,10 @@ export async function POST(req: NextRequest) {
     if (userId) {
       const now = new Date();
 
-      // Placeholder values only apply to users with no snapshot (created before the
-      // webhook existed and never backfilled). `setWhere` keeps the original deletion
-      // time if Clerk redelivers the event.
       await db
-        .insert(userSnapshotsTable)
-        .values({ userId, fullName: "Unknown", email: "—", role: null, joinedAt: now, deletedAt: now })
-        .onConflictDoUpdate({
-          target: userSnapshotsTable.userId,
-          set: { deletedAt: now, updatedAt: now },
-          setWhere: isNull(userSnapshotsTable.deletedAt),
-        });
+        .update(userSnapshotsTable)
+        .set({ deletedAt: now })
+        .where(eq(userSnapshotsTable.userId, userId));
 
       await db
         .update(residentProfilesTable)
