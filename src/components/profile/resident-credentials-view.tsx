@@ -12,6 +12,7 @@ import MediaLightbox from "@/components/media-lightbox";
 import { fetchFile } from "@/lib/storage";
 import type { ResidentProfile } from "@/db/schema";
 import type { MediaItem } from "@/components/file-uploader";
+import UpdateResidentIdDialog from "@/components/profile/dialogs/update-resident-id-dialog";
 
 function ValidIdPreview({ label, item }: { label: string; item: MediaItem | undefined }) {
   if (!item?.key) return null;
@@ -103,6 +104,10 @@ export default function ResidentCredentialsView({ profile }: { profile: Resident
         <div className="grid gap-4 sm:grid-cols-2">
           <ValidIdPreview label="Valid ID Photo (Front)" item={validIdFront} />
           <ValidIdPreview label="Valid ID Photo (Back)" item={validIdBack} />
+        </div>
+
+        <div className="flex justify-start">
+          <UpdateResidentIdDialog profile={profile} />
         </div>
       </CardContent>
     </Card>

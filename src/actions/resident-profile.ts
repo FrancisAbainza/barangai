@@ -11,6 +11,8 @@ import { getAuthRole } from "@/lib/auth";
 import {
   residentProfileFormSchema,
   type ResidentProfileFormValues,
+  residentIdUpdateSchema,
+  type ResidentIdUpdateFormValues,
 } from "@/schemas/resident-profile-schema";
 import {
   adminProfileFormSchema,
@@ -24,6 +26,11 @@ import {
 } from "@/lib/rbim-identity";
 
 type SaveResidentProfileInput = Omit<ResidentProfileFormValues, "validIdFront" | "validIdBack"> & {
+  validIdFront: Omit<MediaItem, "file">[];
+  validIdBack: Omit<MediaItem, "file">[];
+};
+
+type UpdateResidentIdInput = Omit<ResidentIdUpdateFormValues, "validIdFront" | "validIdBack"> & {
   validIdFront: Omit<MediaItem, "file">[];
   validIdBack: Omit<MediaItem, "file">[];
 };
@@ -93,6 +100,25 @@ export async function saveResidentProfile(data: SaveResidentProfileInput) {
     .onConflictDoUpdate({ target: residentProfilesTable.userId, set: values });
 
   return { status: verification.status };
+}
+
+export async function updateResidentId(data: UpdateResidentIdInput) {
+  const { userId } = await auth();
+  if (!userId) throw new Error("Unauthorized");
+
+  const validatedData = residentIdUpdateSchema.parse(data);
+  const [updatedProfile] = await db
+    .update(residentProfilesTable)
+    .set({
+      validIdType: validatedData.validIdType,
+      validIdFront: validatedData.validIdFront,
+      validIdBack: validatedData.validIdBack ?? [],
+      updatedAt: new Date(),
+    })
+    .where(eq(residentProfilesTable.userId, userId))
+    .returning({ userId: residentProfilesTable.userId });
+
+  if (!updatedProfile) throw new Error("Resident profile not found");
 }
 
 export async function updateAdminProfile(data: AdminProfileFormValues) {

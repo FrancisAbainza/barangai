@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import ResidentProfileForm from "@/components/profile/resident-profile-form";
+import ResidentProfileForm from "@/components/verification/resident-profile-form";
 import {
   Card,
   CardContent,

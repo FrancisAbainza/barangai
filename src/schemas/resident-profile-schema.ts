@@ -23,4 +23,11 @@ export const residentProfileFormSchema = z.object({
     .optional(),
 });
 
+export const residentIdUpdateSchema = residentProfileFormSchema.pick({
+  validIdType: true,
+  validIdFront: true,
+  validIdBack: true,
+});
+
 export type ResidentProfileFormValues = z.infer<typeof residentProfileFormSchema>;
+export type ResidentIdUpdateFormValues = z.infer<typeof residentIdUpdateSchema>;

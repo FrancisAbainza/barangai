@@ -217,6 +217,22 @@ export default function ViewSubmissionDialog({
                     <p className="text-sm">{business.ownerEmail}</p>
                   </Field>
                   <Field>
+                    <FieldLabel>Profile Status</FieldLabel>
+                    <div>
+                      <Badge
+                        variant={
+                          profile.status === "Verified"
+                            ? "success"
+                            : profile.status === "Deleted"
+                              ? "destructive"
+                              : "warning"
+                        }
+                      >
+                        {profile.status}
+                      </Badge>
+                    </div>
+                  </Field>
+                  <Field>
                     <FieldLabel>Birthdate</FieldLabel>
                     <p className="text-sm">
                       {profile.dateOfBirth ? formatDate(profile.dateOfBirth) : "—"}

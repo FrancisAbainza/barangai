@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import Image from "next/image";
 import { AlertCircle, BadgeCheck, ShieldCheck } from "lucide-react";
 import { UserButton } from "@clerk/nextjs";
-import ResidentProfileSection from "@/components/profile/resident-profile-section";
+import ResidentProfileSection from "@/components/verification/resident-profile-section";
 import PageHeader from "@/components/page-header";
 import { barangayCity, barangayLogoSrc, barangayName } from "@/lib/barangay-data";
 import type { MediaItem } from "@/components/file-uploader";
@@ -11,7 +11,6 @@ import { getResidentProfile } from "@/actions/resident-profile";
 import { getAuthRole } from "@/lib/auth";
 import { VALID_ID_TYPES } from "@/schemas/resident-profile-schema";
 import { LanguageToggle } from "@/components/language-toggle";
-import { ThemeToggle } from "@/components/theme-toggle";
 
 export default async function VerificationPage() {
   const { userId, isAdmin } = await getAuthRole();
