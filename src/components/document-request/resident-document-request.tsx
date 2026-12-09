@@ -1,6 +1,5 @@
 "use client";
 
-import { useUser } from "@clerk/nextjs";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -14,7 +13,6 @@ import {
 } from "@/components/ui/table";
 import EmptyState from "@/components/empty-state";
 import LoadMoreTrigger from "@/components/load-more-trigger";
-import ResidentCredentialsBanner from "@/components/resident-credentials-banner";
 import { ShortcutTileContent, shortcutTileClassName } from "@/components/shortcut-tile";
 import DocumentRequestActionsMenu from "@/components/document-request/document-request-actions-menu";
 import ClearanceDocumentRequestDialog from "@/components/document-request/dialogs/clearance-document-request-dialog";
@@ -26,7 +24,6 @@ import MedicalAssistanceDocumentRequestDialog from "@/components/document-reques
 import AdditionalTransactionsDocumentRequestDialog from "@/components/document-request/dialogs/additional-transactions-document-request-dialog";
 import ViewDocumentRequestDialog from "@/components/document-request/dialogs/view-document-request-dialog";
 import { getDocumentRequestById, getMyDocumentRequests } from "@/actions/document-requests";
-import { getResidentProfile } from "@/actions/resident-profile";
 import { useDialogParam } from "@/hooks/use-dialog-param";
 import { useViewParam } from "@/hooks/use-view-param";
 import { formatReferenceNumber, statusBadgeVariant } from "@/lib/document-requests";
@@ -138,63 +135,45 @@ export default function ResidentDocumentRequest() {
   // A clicked row is already loaded, so its dialog opens without waiting on that fetch.
   const viewedRequest = myRequests.find((request) => request.id === viewId) ?? fetchedRequest;
 
-  const { user } = useUser();
-  const { data: residentProfile, isLoading: isResidentProfileLoading } = useQuery({
-    queryKey: ["resident-profile", user?.id],
-    queryFn: () => getResidentProfile(user!.id),
-    enabled: !!user?.id,
-  });
-
-  const hasResidentProfile = !!residentProfile;
-
   return (
     <>
-      {isResidentProfileLoading ? (
-        <Skeleton className="h-24 w-full rounded-xl" />
-      ) : !hasResidentProfile ? (
-        <ResidentCredentialsBanner
-          userId={user?.id}
-          description="You need to fill up your Resident Credentials form before you can request any document."
-        />
-      ) : (
-        <div className="space-y-4">
-          {[documentTypes.slice(0, 4), documentTypes.slice(4)].map((row, rowIndex) => (
-            <div
-              key={rowIndex}
-              className={
-                rowIndex === 0
-                  ? "grid grid-cols-2 gap-4 sm:grid-cols-4"
-                  : "grid grid-cols-2 gap-4 sm:mx-auto sm:w-3/4 sm:grid-cols-3"
-              }
-            >
-              {row.map(({ name, description, icon }, itemIndex) => (
-                <button
-                  key={name}
-                  type="button"
-                  onClick={() => {
-                    if (name === CLEARANCE_DOCUMENT_NAME) setIsClearanceDialogOpen(true);
-                    else if (name === RESIDENCY_DOCUMENT_NAME) setIsResidencyDialogOpen(true);
-                    else if (name === NO_OBJECTION_DOCUMENT_NAME) setIsNoObjectionDialogOpen(true);
-                    else if (name === INDIGENCY_DOCUMENT_NAME) setIsIndigencyDialogOpen(true);
-                    else if (name === SOLO_PARENT_DOCUMENT_NAME) setIsSoloParentDialogOpen(true);
-                    else if (name === MEDICAL_ASSISTANCE_DOCUMENT_NAME)
-                      setIsMedicalAssistanceDialogOpen(true);
-                    else if (name === ADDITIONAL_TRANSACTIONS_DOCUMENT_NAME)
-                      setIsAdditionalTransactionsDialogOpen(true);
-                  }}
-                  className={`${shortcutTileClassName} ${
-                    rowIndex === 1 && itemIndex === row.length - 1
-                      ? "col-span-2 w-1/2 justify-self-center sm:col-span-1 sm:w-full"
-                      : ""
-                  }`}
-                >
-                  <ShortcutTileContent icon={icon} title={name} description={description} />
-                </button>
-              ))}
-            </div>
-          ))}
-        </div>
-      )}
+      <div className="space-y-4">
+        {[documentTypes.slice(0, 4), documentTypes.slice(4)].map((row, rowIndex) => (
+          <div
+            key={rowIndex}
+            className={
+              rowIndex === 0
+                ? "grid grid-cols-2 gap-4 sm:grid-cols-4"
+                : "grid grid-cols-2 gap-4 sm:mx-auto sm:w-3/4 sm:grid-cols-3"
+            }
+          >
+            {row.map(({ name, description, icon }, itemIndex) => (
+              <button
+                key={name}
+                type="button"
+                onClick={() => {
+                  if (name === CLEARANCE_DOCUMENT_NAME) setIsClearanceDialogOpen(true);
+                  else if (name === RESIDENCY_DOCUMENT_NAME) setIsResidencyDialogOpen(true);
+                  else if (name === NO_OBJECTION_DOCUMENT_NAME) setIsNoObjectionDialogOpen(true);
+                  else if (name === INDIGENCY_DOCUMENT_NAME) setIsIndigencyDialogOpen(true);
+                  else if (name === SOLO_PARENT_DOCUMENT_NAME) setIsSoloParentDialogOpen(true);
+                  else if (name === MEDICAL_ASSISTANCE_DOCUMENT_NAME)
+                    setIsMedicalAssistanceDialogOpen(true);
+                  else if (name === ADDITIONAL_TRANSACTIONS_DOCUMENT_NAME)
+                    setIsAdditionalTransactionsDialogOpen(true);
+                }}
+                className={`${shortcutTileClassName} ${
+                  rowIndex === 1 && itemIndex === row.length - 1
+                    ? "col-span-2 w-1/2 justify-self-center sm:col-span-1 sm:w-full"
+                    : ""
+                }`}
+              >
+                <ShortcutTileContent icon={icon} title={name} description={description} />
+              </button>
+            ))}
+          </div>
+        ))}
+      </div>
 
       <div className="space-y-3">
         <h2 className="text-lg font-semibold">My Requests</h2>
@@ -264,38 +243,38 @@ export default function ResidentDocumentRequest() {
       </div>
 
       <ResidencyDocumentRequestDialog
-        open={isResidencyDialogOpen && hasResidentProfile}
+        open={isResidencyDialogOpen}
         onOpenChange={setIsResidencyDialogOpen}
       />
 
       <NoObjectionDocumentRequestDialog
-        open={isNoObjectionDialogOpen && hasResidentProfile}
+        open={isNoObjectionDialogOpen}
         onOpenChange={setIsNoObjectionDialogOpen}
       />
 
       <ClearanceDocumentRequestDialog
         documentName={CLEARANCE_DOCUMENT_NAME}
-        open={isClearanceDialogOpen && hasResidentProfile}
+        open={isClearanceDialogOpen}
         onOpenChange={setIsClearanceDialogOpen}
       />
 
       <IndigencyDocumentRequestDialog
-        open={isIndigencyDialogOpen && hasResidentProfile}
+        open={isIndigencyDialogOpen}
         onOpenChange={setIsIndigencyDialogOpen}
       />
 
       <SoloParentDocumentRequestDialog
-        open={isSoloParentDialogOpen && hasResidentProfile}
+        open={isSoloParentDialogOpen}
         onOpenChange={setIsSoloParentDialogOpen}
       />
 
       <MedicalAssistanceDocumentRequestDialog
-        open={isMedicalAssistanceDialogOpen && hasResidentProfile}
+        open={isMedicalAssistanceDialogOpen}
         onOpenChange={setIsMedicalAssistanceDialogOpen}
       />
 
       <AdditionalTransactionsDocumentRequestDialog
-        open={isAdditionalTransactionsDialogOpen && hasResidentProfile}
+        open={isAdditionalTransactionsDialogOpen}
         onOpenChange={setIsAdditionalTransactionsDialogOpen}
       />
 

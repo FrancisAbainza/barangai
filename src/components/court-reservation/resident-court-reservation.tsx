@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useUser } from "@clerk/nextjs";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,12 +15,10 @@ import {
 } from "@/components/ui/table";
 import EmptyState from "@/components/empty-state";
 import LoadMoreTrigger from "@/components/load-more-trigger";
-import ResidentCredentialsBanner from "@/components/resident-credentials-banner";
 import CourtReservationActionsMenu from "@/components/court-reservation/court-reservation-actions-menu";
 import CourtReservationDialog from "@/components/court-reservation/dialogs/court-reservation-dialog";
 import CourtAvailabilityDialog from "@/components/court-reservation/dialogs/court-availability-dialog";
 import ViewCourtReservationDialog from "@/components/court-reservation/dialogs/view-court-reservation-dialog";
-import { getResidentProfile } from "@/actions/resident-profile";
 import { useDialogParam } from "@/hooks/use-dialog-param";
 import { useViewParam } from "@/hooks/use-view-param";
 import { getCourtReservationById, getMyCourtReservations } from "@/actions/court-reservations";
@@ -49,15 +46,6 @@ export default function ResidentCourtReservation() {
     enabled: viewId !== null,
   });
 
-  const { user } = useUser();
-  const { data: residentProfile, isLoading: isResidentProfileLoading } = useQuery({
-    queryKey: ["resident-profile", user?.id],
-    queryFn: () => getResidentProfile(user!.id),
-    enabled: !!user?.id,
-  });
-
-  const hasResidentProfile = !!residentProfile;
-
   const {
     data,
     isLoading: isReservationsLoading,
@@ -77,38 +65,29 @@ export default function ResidentCourtReservation() {
 
   return (
     <>
-      {isResidentProfileLoading ? (
-        <Skeleton className="h-24 w-full rounded-xl" />
-      ) : !hasResidentProfile ? (
-        <ResidentCredentialsBanner
-          userId={user?.id}
-          description="You need to fill up your Resident Credentials form before you can reserve the court."
-        />
-      ) : (
-        <div className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-card p-6 shadow-sm sm:flex-row md:items-center">
-          <div className="flex items-center gap-4">
-            <div className="flex size-12 shrink-0 items-center justify-center self-center rounded-xl bg-primary/10 text-primary">
-              <CalendarCheck className="size-6" />
-            </div>
-            <div>
-              <p className="font-semibold leading-tight">Want to use the barangay court?</p>
-              <p className="text-sm text-muted-foreground">
-                Reserve the court for your sports activities or events.
-              </p>
-            </div>
+      <div className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-card p-6 shadow-sm sm:flex-row md:items-center">
+        <div className="flex items-center gap-4">
+          <div className="flex size-12 shrink-0 items-center justify-center self-center rounded-xl bg-primary/10 text-primary">
+            <CalendarCheck className="size-6" />
           </div>
-          <div className="flex gap-2">
-            <Button variant="outline" className="flex-1 gap-2" onClick={() => setIsAvailabilityDialogOpen(true)}>
-              <Clock className="size-4" />
-              Availability
-            </Button>
-            <Button className="flex-1 gap-2" onClick={() => setIsReserveDialogOpen(true)}>
-              <CalendarCheck className="size-4" />
-              Reserve Court
-            </Button>
+          <div>
+            <p className="font-semibold leading-tight">Want to use the barangay court?</p>
+            <p className="text-sm text-muted-foreground">
+              Reserve the court for your sports activities or events.
+            </p>
           </div>
         </div>
-      )}
+        <div className="flex gap-2">
+          <Button variant="outline" className="flex-1 gap-2" onClick={() => setIsAvailabilityDialogOpen(true)}>
+            <Clock className="size-4" />
+            Availability
+          </Button>
+          <Button className="flex-1 gap-2" onClick={() => setIsReserveDialogOpen(true)}>
+            <CalendarCheck className="size-4" />
+            Reserve Court
+          </Button>
+        </div>
+      </div>
 
       <div className="space-y-3">
         <h2 className="text-lg font-semibold">My Reservations</h2>
@@ -187,7 +166,7 @@ export default function ResidentCourtReservation() {
         )}
       </div>
 
-      <CourtReservationDialog open={isReserveDialogOpen && hasResidentProfile} onOpenChange={setIsReserveDialogOpen} />
+      <CourtReservationDialog open={isReserveDialogOpen} onOpenChange={setIsReserveDialogOpen} />
       <CourtAvailabilityDialog open={isAvailabilityDialogOpen} onOpenChange={setIsAvailabilityDialogOpen} />
 
       {viewedReservation && viewId !== null && (
