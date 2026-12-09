@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getUserStats } from "@/actions/user-management";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import StatCard from "@/components/stat-card";
-import ActiveUsersTable from "@/components/user-management/active-users-table";
+import { ManagedUsersTable } from "@/components/user-management/active-users-table";
 import DeletedUsersTable from "@/components/user-management/deleted-users-table";
 
 export default function UserManagementTable() {
@@ -37,11 +37,16 @@ export default function UserManagementTable() {
       <Tabs defaultValue="active">
         <TabsList>
           <TabsTrigger value="active">Active Users</TabsTrigger>
+          <TabsTrigger value="banned">Banned Users</TabsTrigger>
           <TabsTrigger value="deleted">Deleted Users</TabsTrigger>
         </TabsList>
 
         <TabsContent value="active" className="space-y-4 pt-2">
-          <ActiveUsersTable />
+          <ManagedUsersTable banned={false} />
+        </TabsContent>
+
+        <TabsContent value="banned" className="space-y-4 pt-2">
+          <ManagedUsersTable banned />
         </TabsContent>
 
         <TabsContent value="deleted" className="pt-2">

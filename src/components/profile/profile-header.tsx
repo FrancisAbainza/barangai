@@ -2,11 +2,13 @@ import Image from "next/image";
 import { UserX } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import UserActionsMenu from "@/components/user-management/user-actions-menu";
+import type { ResidentProfile } from "@/db/schema";
 import type { ProfileHeaderUser } from "@/lib/pages/profile";
 import { roleLabel } from "@/lib/roles";
 
 interface ProfileHeaderProps {
   user: ProfileHeaderUser;
+  residentProfileStatus: ResidentProfile["status"] | null;
 }
 
 function getRoleBadgeVariant(role: string): "default" | "secondary" {
@@ -14,7 +16,26 @@ function getRoleBadgeVariant(role: string): "default" | "secondary" {
   return "secondary";
 }
 
-export default function ProfileHeader({ user }: ProfileHeaderProps) {
+function ResidentProfileStatusBadge({
+  status,
+}: {
+  status: ResidentProfile["status"] | null;
+}) {
+  const profileStatus = status ?? "Unverified";
+  const variant =
+    profileStatus === "Verified"
+      ? "success"
+      : profileStatus === "Deleted"
+        ? "destructive"
+        : "warning";
+
+  return <Badge variant={variant}>{profileStatus}</Badge>;
+}
+
+export default function ProfileHeader({
+  user,
+  residentProfileStatus,
+}: ProfileHeaderProps) {
   if (user.kind === "clerk") {
     const profileUser = user.user;
     const fullName =
@@ -45,6 +66,9 @@ export default function ProfileHeader({ user }: ProfileHeaderProps) {
             >
               {roleLabel(profileRole)}
             </Badge>
+            {profileRole === "resident" && (
+              <ResidentProfileStatusBadge status={residentProfileStatus} />
+            )}
             {profileUser.banned && <Badge variant="destructive">Banned</Badge>}
           </div>
         </div>
@@ -79,6 +103,9 @@ export default function ProfileHeader({ user }: ProfileHeaderProps) {
             >
               {roleLabel(profileRole)}
             </Badge>
+            {profileRole === "resident" && (
+              <ResidentProfileStatusBadge status={residentProfileStatus} />
+            )}
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
             This account has been deleted. Their records are still shown below.

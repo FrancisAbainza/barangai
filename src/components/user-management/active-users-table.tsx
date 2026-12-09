@@ -51,6 +51,14 @@ function roleBadgeVariant(role: string) {
   return "outline";
 }
 
+function residentProfileStatusBadgeVariant(
+  status: "Verified" | "Unverified" | "Deleted"
+): "success" | "warning" | "destructive" {
+  if (status === "Verified") return "success";
+  if (status === "Deleted") return "destructive";
+  return "warning";
+}
+
 function formatLastSignIn(timestamp: number | null) {
   if (!timestamp) return "Never";
 
@@ -86,7 +94,7 @@ function UserRowSkeleton() {
         <Skeleton className="h-5 w-16 rounded-full" />
       </TableCell>
       <TableCell>
-        <Skeleton className="h-5 w-14 rounded-full" />
+        <Skeleton className="h-5 w-24 rounded-full" />
       </TableCell>
       <TableCell>
         <Skeleton className="h-4 w-20" />
@@ -132,7 +140,7 @@ function LoadMoreTrigger({
   );
 }
 
-export default function ActiveUsersTable() {
+export function ManagedUsersTable({ banned }: { banned: boolean }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [role, setRole] = useState("all");
@@ -140,9 +148,9 @@ export default function ActiveUsersTable() {
 
   const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useInfiniteQuery({
-      queryKey: ["users", { search: debouncedSearch, role }],
+      queryKey: ["users", { search: debouncedSearch, role, banned }],
       queryFn: ({ pageParam }) =>
-        getUsers({ offset: pageParam, search: debouncedSearch, role }),
+        getUsers({ offset: pageParam, search: debouncedSearch, role, banned }),
       initialPageParam: 0,
       getNextPageParam: (lastPage) => lastPage.nextOffset,
     });
@@ -181,7 +189,7 @@ export default function ActiveUsersTable() {
             <TableRow>
               <TableHead>User</TableHead>
               <TableHead>Role</TableHead>
-              <TableHead>Status</TableHead>
+              <TableHead>Resident Profile Status</TableHead>
               <TableHead>Joined</TableHead>
               <TableHead>Last Sign In</TableHead>
               <TableHead className="text-right">Actions</TableHead>
@@ -197,7 +205,7 @@ export default function ActiveUsersTable() {
             ) : users.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="text-center text-muted-foreground py-6">
-                  No users found.
+                  No {banned ? "banned" : "active"} users found.
                 </TableCell>
               </TableRow>
             ) : (
@@ -231,15 +239,14 @@ export default function ActiveUsersTable() {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      {user.banned ? (
-                        <Badge variant="destructive">Banned</Badge>
-                      ) : (
+                      {user.role === "resident" && user.residentProfileStatus ? (
                         <Badge
-                          variant="outline"
-                          className="text-emerald-600 border-emerald-600/30 dark:text-emerald-400"
+                          variant={residentProfileStatusBadgeVariant(user.residentProfileStatus)}
                         >
-                          Active
+                          {user.residentProfileStatus}
                         </Badge>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
                       )}
                     </TableCell>
                     <TableCell className="text-muted-foreground">

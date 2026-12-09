@@ -30,6 +30,7 @@ export default async function ProfilePage({
     <div className="mx-auto w-full max-w-7xl space-y-6">
       <ProfileHeader
         user={profileHeaderUser}
+        residentProfileStatus={residentProfile?.status ?? null}
       />
       {isProfileAdmin && profileUser ? (
         <AdminProfileView

@@ -17,6 +17,7 @@ import {
   notificationsTable,
   pushSubscriptionsTable,
   residentProfilesTable,
+  type ResidentProfile,
   transparencyProjectCommentsTable,
   transparencyProjectReactionsTable,
   transparencyProjectsTable,
@@ -41,6 +42,7 @@ export type ManagedUser = {
   email: string;
   imageUrl: string;
   role: string;
+  residentProfileStatus: ResidentProfile["status"] | null;
   banned: boolean;
   createdAt: number;
   lastSignInAt: number | null;
@@ -51,7 +53,21 @@ export type UsersPage = {
   nextOffset: number | null;
 };
 
-function toManagedUser(user: User): ManagedUser {
+async function getResidentProfileStatusById(
+  userId: string
+): Promise<ResidentProfile["status"]> {
+  const [profile] = await db
+    .select({ status: residentProfilesTable.status })
+    .from(residentProfilesTable)
+    .where(eq(residentProfilesTable.userId, userId))
+    .limit(1);
+
+  return profile?.status ?? "Unverified";
+}
+
+async function toManagedUser(user: User): Promise<ManagedUser> {
+  const role = (user.publicMetadata?.role as string | undefined) ?? "resident";
+
   return {
     id: user.id,
     fullName:
@@ -64,7 +80,9 @@ function toManagedUser(user: User): ManagedUser {
       user.emailAddresses[0]?.emailAddress ??
       "—",
     imageUrl: user.imageUrl,
-    role: (user.publicMetadata?.role as string | undefined) ?? "resident",
+    role,
+    residentProfileStatus:
+      role === "resident" ? await getResidentProfileStatusById(user.id) : null,
     banned: user.banned,
     createdAt: user.createdAt,
     lastSignInAt: user.lastSignInAt,
@@ -75,16 +93,18 @@ export async function getUsers({
   offset = 0,
   search,
   role,
+  banned,
 }: {
   offset?: number;
   search?: string;
   role?: string;
+  banned?: boolean;
 } = {}): Promise<UsersPage> {
   await requireAdmin();
   const client = await clerkClient();
   const query = search?.trim() || undefined;
 
-  if (!role || role === "all") {
+  if ((!role || role === "all") && banned === undefined) {
     const { data: users, totalCount } = await client.users.getUserList({
       limit: USERS_PAGE_SIZE,
       offset,
@@ -93,17 +113,16 @@ export async function getUsers({
     });
 
     return {
-      items: users.map(toManagedUser),
+      items: await Promise.all(users.map(toManagedUser)),
       nextOffset: offset + users.length < totalCount ? offset + users.length : null,
     };
   }
 
-  // Scan raw pages (Clerk still applies `query` server-side) and filter by role in
-  // memory, since Clerk can't filter on publicMetadata directly.
-  const items: ManagedUser[] = [];
+  // Scan raw pages because Clerk can't filter by publicMetadata or ban status.
+  const matchingUsers: User[] = [];
   let cursor = offset;
 
-  while (items.length < USERS_PAGE_SIZE) {
+  while (true) {
     const { data: users, totalCount } = await client.users.getUserList({
       limit: ROLE_SCAN_BATCH_SIZE,
       offset: cursor,
@@ -111,18 +130,28 @@ export async function getUsers({
       query,
     });
 
-    cursor += users.length;
-    for (const user of users) {
+    for (const [index, user] of users.entries()) {
       const userRole = (user.publicMetadata?.role as string | undefined) ?? "resident";
-      if (userRole === role) items.push(toManagedUser(user));
+      if (
+        (!role || role === "all" || userRole === role) &&
+        (banned === undefined || user.banned === banned)
+      ) {
+        matchingUsers.push(user);
+        if (matchingUsers.length === USERS_PAGE_SIZE) {
+          const nextOffset = cursor + index + 1;
+          return {
+            items: await Promise.all(matchingUsers.map(toManagedUser)),
+            nextOffset: nextOffset < totalCount ? nextOffset : null,
+          };
+        }
+      }
     }
 
+    cursor += users.length;
     if (users.length === 0 || cursor >= totalCount) {
-      return { items, nextOffset: null };
+      return { items: await Promise.all(matchingUsers.map(toManagedUser)), nextOffset: null };
     }
   }
-
-  return { items, nextOffset: cursor };
 }
 
 // Clerk's Backend API caps list requests at 500 per page, so counting by role
