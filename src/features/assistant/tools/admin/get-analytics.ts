@@ -1,8 +1,8 @@
 import { tool } from "ai";
 import z from "zod";
 import { type BreakdownItem, getAnalyticsFirstMonth, getMonthlyAnalytics, type MonthlyCounts } from "@/actions/analytics";
-import { formatMonth, getCurrentMonth, shiftMonth } from "@/lib/analytics";
-import { formatFee } from "@/lib/court-reservations";
+import { formatMonth, getCurrentMonth, shiftMonth } from "@/lib/pages/analytics";
+import { formatFee } from "@/lib/pages/court-reservations";
 
 type CountKey = keyof Omit<MonthlyCounts, "month">;
 

@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import ViewBusinessDialog from "@/components/community-hub/dialogs/view-business-dialog";
 import { cn } from "@/lib/utils";
-import { businessCategoryLabel } from "@/lib/business";
+import { businessCategoryLabel } from "@/lib/pages/business";
 import { fetchFile } from "@/lib/storage";
 import MaduyaBoundaryOverlay from "@/components/maduya-boundary-overlay";
 import CurrentLocationControl from "@/components/current-location-control";

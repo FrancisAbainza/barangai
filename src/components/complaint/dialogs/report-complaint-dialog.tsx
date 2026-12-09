@@ -16,7 +16,7 @@ import {
   type SimilarComplaint,
 } from "@/actions/complaints";
 import { uploadFile } from "@/lib/storage";
-import { formatDate, statusBadgeVariant } from "@/lib/complaints";
+import { formatDate, statusBadgeVariant } from "@/lib/pages/complaints";
 import { useDialogPrefill } from "@/hooks/use-dialog-param";
 import ComplaintForm from "../forms/complaint-form";
 

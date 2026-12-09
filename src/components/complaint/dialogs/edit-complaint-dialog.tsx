@@ -17,7 +17,7 @@ import {
   type SimilarComplaint,
 } from "@/actions/complaints";
 import { deleteRemovedFiles, uploadAddedFiles } from "@/lib/storage";
-import { formatDate, statusBadgeVariant } from "@/lib/complaints";
+import { formatDate, statusBadgeVariant } from "@/lib/pages/complaints";
 import type { MediaItem } from "@/components/file-uploader";
 import ComplaintForm from "../forms/complaint-form";
 

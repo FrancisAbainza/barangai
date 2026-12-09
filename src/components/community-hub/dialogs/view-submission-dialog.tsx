@@ -21,7 +21,7 @@ import {
   formatDate,
   formatOperatingHours,
   formatReferenceNumber,
-} from "@/lib/business";
+} from "@/lib/pages/business";
 import { getResidentProfile } from "@/actions/resident-profile";
 import type { BusinessWithOwner } from "@/actions/business";
 import type { MediaItem } from "@/components/file-uploader";

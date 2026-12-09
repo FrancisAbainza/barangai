@@ -35,7 +35,7 @@ import {
   formatDate,
   formatReferenceNumber,
   otherResidentsLabel,
-} from "@/lib/complaints";
+} from "@/lib/pages/complaints";
 import { getResidentProfile } from "@/actions/resident-profile";
 import { generateComplaintInsight, type ComplaintWithComplainant } from "@/actions/complaints";
 import type { MediaItem } from "@/components/file-uploader";

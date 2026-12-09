@@ -5,7 +5,7 @@ import { db } from "@/db/config";
 import { transparencyProjectsTable } from "@/db/schema";
 import { PORTAL_NAVIGATION_TARGETS } from "@/features/assistant/portal-navigation";
 import { markdownLink } from "@/features/assistant/tools/shared/links";
-import { formatFee } from "@/lib/court-reservations";
+import { formatFee } from "@/lib/pages/court-reservations";
 import { formatPhilippineDate } from "@/lib/utils";
 import { TRANSPARENCY_CATEGORIES } from "@/schemas/transparency-schema";
 

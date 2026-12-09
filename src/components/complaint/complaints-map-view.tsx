@@ -7,7 +7,7 @@ import { APIProvider, AdvancedMarker, InfoWindow, Map, Pin } from "@vis.gl/react
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import ViewComplaintDialog from "@/components/complaint/dialogs/view-complaint-dialog";
-import { statusBadgeVariant, priorityBadgeVariant, formatDate } from "@/lib/complaints";
+import { statusBadgeVariant, priorityBadgeVariant, formatDate } from "@/lib/pages/complaints";
 import { fetchFile } from "@/lib/storage";
 import MaduyaBoundaryOverlay from "@/components/maduya-boundary-overlay";
 import CurrentLocationControl from "@/components/current-location-control";

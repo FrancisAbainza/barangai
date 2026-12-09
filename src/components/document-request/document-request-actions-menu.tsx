@@ -19,7 +19,7 @@ import {
 import { setDocumentRequestStatus, type DocumentRequestWithRequester } from "@/actions/document-requests";
 import { documentRequestStatusEnum, type DocumentRequest } from "@/db/schema";
 import { isAdminRole, isSuperAdminRole } from "@/lib/roles";
-import { PICKUP_DELIVERY_METHOD } from "@/lib/document-requests";
+import { PICKUP_DELIVERY_METHOD } from "@/lib/pages/document-requests";
 import { deleteFile } from "@/lib/storage";
 import type { MediaItem } from "@/components/file-uploader";
 import ViewDocumentRequestDialog from "@/components/document-request/dialogs/view-document-request-dialog";

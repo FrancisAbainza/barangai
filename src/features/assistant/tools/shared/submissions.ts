@@ -2,15 +2,15 @@ import type { Business, Complaint, CourtReservation, DocumentRequest } from "@/d
 import { getSubmissionDialogHref } from "@/features/assistant/portal-dialogs";
 import type { PortalNavigationTargetId } from "@/features/assistant/portal-navigation";
 import { markdownLink } from "@/features/assistant/tools/shared/links";
-import { formatReferenceNumber as formatBusinessReference } from "@/lib/business";
-import { formatReferenceNumber as formatComplaintReference } from "@/lib/complaints";
+import { formatReferenceNumber as formatBusinessReference } from "@/lib/pages/business";
+import { formatReferenceNumber as formatComplaintReference } from "@/lib/pages/complaints";
 import {
   formatReferenceNumber as formatCourtReservationReference,
   formatFee,
   formatReservationDate,
   formatReservationTime,
-} from "@/lib/court-reservations";
-import { formatReferenceNumber as formatDocumentRequestReference } from "@/lib/document-requests";
+} from "@/lib/pages/court-reservations";
+import { formatReferenceNumber as formatDocumentRequestReference } from "@/lib/pages/document-requests";
 import { formatPhilippineDate } from "@/lib/utils";
 
 // What the residents' getMySubmissions (resident/) and the admins' getHandledSubmissions (admin/)

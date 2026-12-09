@@ -9,7 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import BusinessActionsMenu from "@/components/community-hub/business-actions-menu";
 import ViewBusinessDialog from "@/components/community-hub/dialogs/view-business-dialog";
 import { fetchFile } from "@/lib/storage";
-import { businessCategoryLabel, formatOperatingHours, statusBadgeVariant } from "@/lib/business";
+import { businessCategoryLabel, formatOperatingHours, statusBadgeVariant } from "@/lib/pages/business";
 import { isAdminRole } from "@/lib/roles";
 import type { BusinessWithOwner } from "@/actions/business";
 import type { MediaItem } from "@/components/file-uploader";

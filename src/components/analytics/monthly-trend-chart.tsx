@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { MonthlyCounts } from "@/actions/analytics";
-import { formatMonth } from "@/lib/analytics";
+import { formatMonth } from "@/lib/pages/analytics";
 
 // Lines are drawn in this order, which is the order the --chart-* colors are meant to be used in.
 const chartConfig = {

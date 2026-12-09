@@ -1,7 +1,7 @@
 import z from "zod";
 import { checkPreferredClaimAt } from "@/schemas/preferred-claim-schema";
 import type { MediaItem } from "@/components/file-uploader";
-import { ONLINE_SOFT_COPY_DELIVERY_METHOD } from "@/lib/document-requests";
+import { ONLINE_SOFT_COPY_DELIVERY_METHOD } from "@/lib/pages/document-requests";
 
 // Paid purposes have admin-editable fees in barangay_settings; free purposes are always ₱0.
 export const PAID_CLEARANCE_PURPOSES = [

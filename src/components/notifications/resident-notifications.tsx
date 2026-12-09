@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import NotificationListItem from "@/components/notifications/notification-list-item";
 import { getMyNotifications, getUnreadNotificationCount, markAllNotificationsRead } from "@/actions/notifications";
-import { NOTIFICATION_TYPE_CONFIG, NOTIFICATION_TYPES } from "@/lib/notifications";
+import { NOTIFICATION_TYPE_CONFIG, NOTIFICATION_TYPES } from "@/lib/pages/notifications";
 import type { Notification } from "@/db/schema";
 
 const TYPE_FILTERS = [

@@ -30,7 +30,13 @@ function ValidIdPreview({ label, item }: { label: string; item: MediaItem | unde
   );
 }
 
-export default function ResidentCredentialsView({ profile }: { profile: ResidentProfile }) {
+export default function ResidentCredentialsView({
+  profile,
+  isOwnProfile,
+}: {
+  profile: ResidentProfile;
+  isOwnProfile: boolean;
+}) {
   const validIdFront = (profile.validIdFront as MediaItem[])[0];
   const validIdBack = (profile.validIdBack as MediaItem[])[0];
 
@@ -106,9 +112,11 @@ export default function ResidentCredentialsView({ profile }: { profile: Resident
           <ValidIdPreview label="Valid ID Photo (Back)" item={validIdBack} />
         </div>
 
-        <div className="flex justify-start">
-          <UpdateResidentIdDialog profile={profile} />
-        </div>
+        {isOwnProfile && (
+          <div className="flex justify-start">
+            <UpdateResidentIdDialog profile={profile} />
+          </div>
+        )}
       </CardContent>
     </Card>
   );

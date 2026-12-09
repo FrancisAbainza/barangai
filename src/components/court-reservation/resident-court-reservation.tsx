@@ -22,7 +22,7 @@ import ViewCourtReservationDialog from "@/components/court-reservation/dialogs/v
 import { useDialogParam } from "@/hooks/use-dialog-param";
 import { useViewParam } from "@/hooks/use-view-param";
 import { getCourtReservationById, getMyCourtReservations } from "@/actions/court-reservations";
-import { statusBadgeVariant, formatReferenceNumber, formatReservationTime, formatFee } from "@/lib/court-reservations";
+import { statusBadgeVariant, formatReferenceNumber, formatReservationTime, formatFee } from "@/lib/pages/court-reservations";
 import { CalendarCheck, Clock, SportShoe } from "lucide-react";
 
 function formatReservationDate(date: string) {

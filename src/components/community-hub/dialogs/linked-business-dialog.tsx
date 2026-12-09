@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import ViewBusinessDialog from "@/components/community-hub/dialogs/view-business-dialog";
 import { useViewParam } from "@/hooks/use-view-param";
 import { getVerifiedBusinessById } from "@/actions/business";
-import { BUSINESS_SEARCH_PARAM } from "@/lib/business";
+import { BUSINESS_SEARCH_PARAM } from "@/lib/pages/business";
 
 // `?business=<id>` (e.g. from the AI assistant's business buttons) opens that business's details,
 // the same dialog as clicking its card. It's fetched by id since it may not be in the loaded list.

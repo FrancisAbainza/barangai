@@ -3,7 +3,7 @@
 import PageHeader from "@/components/page-header";
 import PushNotificationToggle from "@/components/notifications/push-notification-toggle";
 import ResidentNotifications from "@/components/notifications/resident-notifications";
-import { READ_NOTIFICATION_RETENTION_DAYS } from "@/lib/notifications";
+import { READ_NOTIFICATION_RETENTION_DAYS } from "@/lib/pages/notifications";
 import { Bell } from "lucide-react";
 
 // Resident-only: admins are redirected away in src/proxy.ts (`isResidentOnlyRoute`).

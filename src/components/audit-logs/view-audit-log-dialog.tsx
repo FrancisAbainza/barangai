@@ -18,7 +18,7 @@ import {
   AUDIT_ENTITY_LABELS,
   auditActionBadgeVariant,
   getAuditLogHref,
-} from "@/lib/audit-logs";
+} from "@/lib/pages/audit-logs";
 import { roleLabel } from "@/lib/roles";
 import { formatDateTime } from "@/lib/utils";
 import type { AuditLogWithActor } from "@/lib/audit";

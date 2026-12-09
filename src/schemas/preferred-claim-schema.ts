@@ -1,5 +1,5 @@
 import z from "zod";
-import { PICKUP_DELIVERY_METHOD } from "@/lib/document-requests";
+import { PICKUP_DELIVERY_METHOD } from "@/lib/pages/document-requests";
 
 // Shared by every document request form via `.superRefine()`. `PreferredClaimField` only offers
 // valid claim days and times, so this just makes pickups pick one. Other delivery methods skip it,

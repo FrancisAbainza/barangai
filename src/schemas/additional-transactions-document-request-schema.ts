@@ -1,6 +1,6 @@
 import z from "zod";
 import type { MediaItem } from "@/components/file-uploader";
-import { ONLINE_SOFT_COPY_DELIVERY_METHOD } from "@/lib/document-requests";
+import { ONLINE_SOFT_COPY_DELIVERY_METHOD } from "@/lib/pages/document-requests";
 import { checkPreferredClaimAt } from "@/schemas/preferred-claim-schema";
 
 export const ADDITIONAL_TRANSACTION_PURPOSES = [

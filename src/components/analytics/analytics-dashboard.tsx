@@ -21,8 +21,8 @@ import BreakdownCard from "@/components/analytics/breakdown-card";
 import MonthlyTrendChart from "@/components/analytics/monthly-trend-chart";
 import SplitBar from "@/components/analytics/split-bar";
 import { getAnalyticsFirstMonth, getMonthlyAnalytics, type MonthlyCounts } from "@/actions/analytics";
-import { formatMonth, getCurrentMonth, shiftMonth } from "@/lib/analytics";
-import { formatFee } from "@/lib/court-reservations";
+import { formatMonth, getCurrentMonth, shiftMonth } from "@/lib/pages/analytics";
+import { formatFee } from "@/lib/pages/court-reservations";
 import { cn } from "@/lib/utils";
 
 const SUMMARY_TILES: { key: keyof Omit<MonthlyCounts, "month">; label: string; icon: LucideIcon }[] = [

@@ -13,7 +13,7 @@ import {
   ONLINE_SOFT_COPY_DELIVERY_METHOD,
   PICKUP_DELIVERY_METHOD,
   referenceNumberSearchPattern,
-} from "@/lib/document-requests";
+} from "@/lib/pages/document-requests";
 import { getPhilippineTime } from "@/lib/utils";
 import type { MediaItem } from "@/components/file-uploader";
 import {

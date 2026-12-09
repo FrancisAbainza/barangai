@@ -18,7 +18,7 @@ import {
   rangesOverlap,
   toTimeInput,
   type CourtTimeRange,
-} from "@/lib/court-reservations";
+} from "@/lib/pages/court-reservations";
 import { getPhilippineTime, parseDateValue, toDateValue } from "@/lib/utils";
 
 // Enough for "this week" or "Saturday or Sunday" in one call. More are ignored.

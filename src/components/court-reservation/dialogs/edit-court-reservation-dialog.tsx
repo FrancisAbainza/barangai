@@ -9,7 +9,7 @@ import {
   type CourtReservationWithRequester,
 } from "@/actions/court-reservations";
 import { deleteRemovedFiles, uploadAddedFiles } from "@/lib/storage";
-import { parseTimeInput, toTimeInput } from "@/lib/court-reservations";
+import { parseTimeInput, toTimeInput } from "@/lib/pages/court-reservations";
 import type { MediaItem } from "@/components/file-uploader";
 import CourtReservationForm from "../forms/court-reservation-form";
 

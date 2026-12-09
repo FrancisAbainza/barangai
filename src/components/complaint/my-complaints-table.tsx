@@ -27,7 +27,7 @@ import {
   formatDate,
   formatReferenceNumber,
   otherResidentsLabel,
-} from "@/lib/complaints";
+} from "@/lib/pages/complaints";
 
 export default function MyComplaintsTable() {
   const [view, setView] = useState<"table" | "map">("table");

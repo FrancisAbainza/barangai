@@ -22,7 +22,7 @@ import {
   rangesOverlap,
   referenceNumberSearchPattern,
   type CourtTimeRange,
-} from "@/lib/court-reservations";
+} from "@/lib/pages/court-reservations";
 import { getBarangaySettings } from "@/actions/settings";
 
 // Time ranges (minutes after midnight) already held by approved reservations on `date`.

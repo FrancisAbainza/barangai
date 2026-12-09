@@ -16,7 +16,7 @@ import EmptyState from "@/components/empty-state";
 import LoadMoreTrigger from "@/components/load-more-trigger";
 import DocumentRequestActionsMenu from "@/components/document-request/document-request-actions-menu";
 import { getDocumentRequestsByUser } from "@/actions/document-requests";
-import { statusBadgeVariant, formatDate, formatReferenceNumber } from "@/lib/document-requests";
+import { statusBadgeVariant, formatDate, formatReferenceNumber } from "@/lib/pages/document-requests";
 
 export default function UserDocumentRequestsTable({ userId }: { userId: string }) {
   const {

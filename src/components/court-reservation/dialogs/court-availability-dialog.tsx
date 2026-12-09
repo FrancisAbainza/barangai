@@ -15,7 +15,7 @@ import {
   COURT_CLOSE,
   COURT_OPEN_START,
   type CourtTimeRange,
-} from "@/lib/court-reservations";
+} from "@/lib/pages/court-reservations";
 
 interface CourtAvailabilityDialogProps {
   open: boolean;

@@ -24,7 +24,7 @@ import {
   formatFee,
   formatReservationDate,
   formatSubmissionDate,
-} from "@/lib/court-reservations";
+} from "@/lib/pages/court-reservations";
 
 interface ViewCourtReservationDialogProps {
   reservation: CourtReservationWithRequester;

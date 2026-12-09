@@ -6,7 +6,7 @@ import { getAuthRole, requireAdmin } from "@/lib/auth";
 import { notifyDeletion, notifyStatusChange } from "@/lib/notify";
 import { getUserDisplayInfo, getUserDisplayInfoMap } from "@/lib/clerk-users";
 import { getAuditChanges, logAudit } from "@/lib/audit";
-import { formatReferenceNumber, referenceNumberSearchPattern } from "@/lib/business";
+import { formatReferenceNumber, referenceNumberSearchPattern } from "@/lib/pages/business";
 import { db } from "@/db/config";
 import { businessesTable, type Business } from "@/db/schema";
 import type { BusinessFormValues } from "@/schemas/business-schema";

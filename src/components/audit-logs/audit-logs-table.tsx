@@ -44,7 +44,7 @@ import {
   auditActionBadgeVariant,
   type AuditAction,
   type AuditEntityType,
-} from "@/lib/audit-logs";
+} from "@/lib/pages/audit-logs";
 import { roleLabel } from "@/lib/roles";
 
 const CATEGORY_FILTERS = [

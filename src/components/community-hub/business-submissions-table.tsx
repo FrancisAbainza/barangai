@@ -14,7 +14,7 @@ import {
 import EmptyState from "@/components/empty-state";
 import LoadMoreTrigger from "@/components/load-more-trigger";
 import BusinessActionsMenu from "@/components/community-hub/business-actions-menu";
-import { businessCategoryLabel, statusBadgeVariant, formatDate, formatReferenceNumber } from "@/lib/business";
+import { businessCategoryLabel, statusBadgeVariant, formatDate, formatReferenceNumber } from "@/lib/pages/business";
 import type { BusinessWithOwner } from "@/actions/business";
 
 const COLUMN_COUNT = 7;

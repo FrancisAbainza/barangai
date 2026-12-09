@@ -1,4 +1,4 @@
-import { formatTimeRange, COURT_CLOSE, COURT_OPEN_START, type CourtTimeRange } from "@/lib/court-reservations";
+import { formatTimeRange, COURT_CLOSE, COURT_OPEN_START, type CourtTimeRange } from "@/lib/pages/court-reservations";
 
 interface CourtAvailabilityGraphProps {
   bookedRanges: CourtTimeRange[];

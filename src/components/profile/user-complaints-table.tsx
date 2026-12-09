@@ -16,7 +16,7 @@ import EmptyState from "@/components/empty-state";
 import LoadMoreTrigger from "@/components/load-more-trigger";
 import ComplaintActionsMenu from "@/components/complaint/complaint-actions-menu";
 import { getComplaintsByUser } from "@/actions/complaints";
-import { statusBadgeVariant, priorityBadgeVariant, formatDate, formatReferenceNumber } from "@/lib/complaints";
+import { statusBadgeVariant, priorityBadgeVariant, formatDate, formatReferenceNumber } from "@/lib/pages/complaints";
 
 export default function UserComplaintsTable({ userId }: { userId: string }) {
   const {

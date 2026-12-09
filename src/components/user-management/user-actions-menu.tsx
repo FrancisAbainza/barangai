@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
@@ -17,7 +18,6 @@ import {
   UserRound,
 } from "lucide-react";
 import { updateUserRole } from "@/actions/user-management";
-import { isAdminRole, isSuperAdminRole } from "@/lib/roles";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -30,8 +30,26 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import BanUserDialog from "@/components/user-management/ban-user-dialog";
-import DeleteUserDialog from "@/components/user-management/delete-user-dialog";
+import { isAdminRole, isSuperAdminRole } from "@/lib/roles";
+
+const BanUserDialog = dynamic(() => import("@/components/user-management/ban-user-dialog"));
+const DeleteUserDialog = dynamic(() => import("@/components/user-management/delete-user-dialog"));
+
+const ROLE_OPTIONS: {
+  value: "admin" | "superadmin" | "resident";
+  label: string;
+  icon: typeof ShieldCheck;
+}[] = [
+  { value: "admin", label: "Set as Admin", icon: ShieldCheck },
+  { value: "superadmin", label: "Set as Super Admin", icon: ShieldPlus },
+  { value: "resident", label: "Set as Resident", icon: ShieldMinus },
+];
+
+const ROLE_LABEL: Record<(typeof ROLE_OPTIONS)[number]["value"], string> = {
+  admin: "an Admin",
+  superadmin: "a Super Admin",
+  resident: "a Resident",
+};
 
 interface UserActionsMenuProps {
   userId: string;
@@ -41,7 +59,7 @@ interface UserActionsMenuProps {
   showViewProfile?: boolean;
 }
 
-export default function UserActionsMenu({
+function UserActionsMenu({
   userId,
   userName,
   role,
@@ -53,31 +71,31 @@ export default function UserActionsMenu({
   const queryClient = useQueryClient();
   const router = useRouter();
   const { user } = useUser();
-  const isSuperAdmin = isSuperAdminRole(user?.publicMetadata?.role as string | undefined);
-  const isSelf = user?.id === userId;
-  // Only a super admin can ban (or unban) admins and super admins, and no one can
-  // ban or delete their own account.
-  const canBan = !isSelf && (isSuperAdmin || !isAdminRole(role));
-  const canDelete = !isSelf && isSuperAdmin;
 
   const { mutate: changeRole, isPending: isChangingRole } = useMutation({
-    mutationFn: (newRole: "admin" | "superadmin" | null) => updateUserRole(userId, newRole),
+    mutationFn: (newRole: (typeof ROLE_OPTIONS)[number]["value"]) =>
+      updateUserRole(userId, newRole === "resident" ? null : newRole),
     onSuccess: (_data, newRole) => {
       queryClient.invalidateQueries({ queryKey: ["users"] });
-      // Making someone an admin clears their Resident Credentials.
       queryClient.invalidateQueries({ queryKey: ["resident-profile", userId] });
       router.refresh();
-      const label =
-        newRole === "admin" ? "an Admin" : newRole === "superadmin" ? "a Super Admin" : "a Resident";
-      toast.success(`${userName} is now ${label}.`);
+      toast.success(`${userName} is now ${ROLE_LABEL[newRole]}.`);
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Something went wrong. Please try again.");
+      toast.error(
+        error instanceof Error ? error.message : "Something went wrong. Please try again.",
+      );
     },
   });
 
-  // e.g. a plain admin viewing another admin's profile has nothing they can do.
-  if (!showViewProfile && !isSuperAdmin && !canBan && !canDelete) return null;
+  const actorRole = user?.publicMetadata?.role as string | undefined;
+  const actorIsSuperAdmin = isSuperAdminRole(actorRole);
+  const isSelf = user?.id === userId;
+  const canChangeRole = actorIsSuperAdmin && !isSelf;
+  const canBan = !isSelf && (actorIsSuperAdmin || !isAdminRole(role));
+  const canDelete = !isSelf && actorIsSuperAdmin;
+
+  if (!showViewProfile && !canChangeRole && !canBan && !canDelete) return null;
 
   return (
     <>
@@ -97,7 +115,8 @@ export default function UserActionsMenu({
               </Link>
             </DropdownMenuItem>
           )}
-          {isSuperAdmin && (
+
+          {canChangeRole && (
             <>
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>
@@ -106,33 +125,23 @@ export default function UserActionsMenu({
                 </DropdownMenuSubTrigger>
                 <DropdownMenuPortal>
                   <DropdownMenuSubContent>
-                    <DropdownMenuItem
-                      disabled={role === "admin" || isChangingRole}
-                      onSelect={() => changeRole("admin")}
-                    >
-                      <ShieldCheck />
-                      Set as Admin
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      disabled={role === "superadmin" || isChangingRole}
-                      onSelect={() => changeRole("superadmin")}
-                    >
-                      <ShieldPlus />
-                      Set as Super Admin
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      disabled={role === "resident" || isChangingRole}
-                      onSelect={() => changeRole(null)}
-                    >
-                      <ShieldMinus />
-                      Set as Resident
-                    </DropdownMenuItem>
+                    {ROLE_OPTIONS.map(({ value, label, icon: Icon }) => (
+                      <DropdownMenuItem
+                        key={value}
+                        disabled={role === value || isChangingRole}
+                        onSelect={() => changeRole(value)}
+                      >
+                        <Icon />
+                        {label}
+                      </DropdownMenuItem>
+                    ))}
                   </DropdownMenuSubContent>
                 </DropdownMenuPortal>
               </DropdownMenuSub>
               {(canBan || canDelete) && <DropdownMenuSeparator />}
             </>
           )}
+
           {canBan && (
             <DropdownMenuItem
               variant="destructive"
@@ -160,19 +169,25 @@ export default function UserActionsMenu({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <BanUserDialog
-        userId={userId}
-        userName={userName}
-        isBanned={isBanned}
-        open={banDialogOpen}
-        onOpenChange={setBanDialogOpen}
-      />
-      <DeleteUserDialog
-        userId={userId}
-        userName={userName}
-        open={deleteDialogOpen}
-        onOpenChange={setDeleteDialogOpen}
-      />
+      {banDialogOpen && (
+        <BanUserDialog
+          userId={userId}
+          userName={userName}
+          isBanned={isBanned}
+          open={banDialogOpen}
+          onOpenChange={setBanDialogOpen}
+        />
+      )}
+      {deleteDialogOpen && (
+        <DeleteUserDialog
+          userId={userId}
+          userName={userName}
+          open={deleteDialogOpen}
+          onOpenChange={setDeleteDialogOpen}
+        />
+      )}
     </>
   );
 }
+
+export default UserActionsMenu;

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db/config";
 import { documentRequestsTable } from "@/db/schema";
-import { PICKUP_DELIVERY_METHOD } from "@/lib/document-requests";
+import { PICKUP_DELIVERY_METHOD } from "@/lib/pages/document-requests";
 
 const PICKUP_EXPIRATION_MS = 7 * 24 * 60 * 60 * 1000;
 

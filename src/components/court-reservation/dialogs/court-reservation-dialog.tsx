@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import type { CourtReservationFormValues } from "@/schemas/court-reservation-schema";
 import { createCourtReservation } from "@/actions/court-reservations";
 import { uploadFile } from "@/lib/storage";
-import { parseTimeInput } from "@/lib/court-reservations";
+import { parseTimeInput } from "@/lib/pages/court-reservations";
 import { useDialogPrefill } from "@/hooks/use-dialog-param";
 import CourtReservationForm from "../forms/court-reservation-form";
 

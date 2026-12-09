@@ -22,7 +22,7 @@ import {
   formatDateTime,
   formatReferenceNumber,
   ONLINE_SOFT_COPY_DELIVERY_METHOD,
-} from "@/lib/document-requests";
+} from "@/lib/pages/document-requests";
 import { getResidentProfile } from "@/actions/resident-profile";
 import { claimSoftCopyDocumentRequest, type DocumentRequestWithRequester } from "@/actions/document-requests";
 import type { MediaItem } from "@/components/file-uploader";

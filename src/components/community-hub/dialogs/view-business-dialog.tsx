@@ -16,7 +16,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import MediaLightbox from "@/components/media-lightbox";
 import MapView from "@/components/map-view";
 import { fetchFile } from "@/lib/storage";
-import { businessCategoryLabel, formatOperatingHours } from "@/lib/business";
+import { businessCategoryLabel, formatOperatingHours } from "@/lib/pages/business";
 import type { BusinessWithOwner } from "@/actions/business";
 import type { MediaItem } from "@/components/file-uploader";
 

@@ -8,7 +8,7 @@ import {
   COURT_LAST_START,
   COURT_OPEN_START,
   parseTimeInput,
-} from "@/lib/court-reservations";
+} from "@/lib/pages/court-reservations";
 
 export const COURT_RESERVATION_STATUSES = ["Pending", "Approved", "Rejected"] as const;
 

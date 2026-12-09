@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatMonth } from "@/lib/analytics";
+import { formatMonth } from "@/lib/pages/analytics";
 
 type BreakdownCardProps = {
   icon: LucideIcon;

@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db/config";
 import { notificationsTable, type Notification } from "@/db/schema";
 import { getUserDisplayInfoMap } from "@/lib/clerk-users";
-import { DELETED_NOTIFICATION_STATUS, getNotificationHref } from "@/lib/notifications";
+import { DELETED_NOTIFICATION_STATUS, getNotificationHref } from "@/lib/pages/notifications";
 import { sendPushNotifications } from "@/lib/push";
 import { isAdminRole } from "@/lib/roles";
 

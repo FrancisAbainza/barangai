@@ -17,10 +17,10 @@ import {
 import { PORTAL_NAVIGATION_TARGETS, type PortalNavigationTargetId } from "@/features/assistant/portal-navigation";
 import { markdownLink } from "@/features/assistant/tools/shared/links";
 import { submissionLink } from "@/features/assistant/tools/shared/submissions";
-import { formatReferenceNumber as formatBusinessReference } from "@/lib/business";
-import { formatReferenceNumber as formatComplaintReference } from "@/lib/complaints";
-import { formatReferenceNumber as formatCourtReservationReference } from "@/lib/court-reservations";
-import { formatReferenceNumber as formatDocumentRequestReference } from "@/lib/document-requests";
+import { formatReferenceNumber as formatBusinessReference } from "@/lib/pages/business";
+import { formatReferenceNumber as formatComplaintReference } from "@/lib/pages/complaints";
+import { formatReferenceNumber as formatCourtReservationReference } from "@/lib/pages/court-reservations";
+import { formatReferenceNumber as formatDocumentRequestReference } from "@/lib/pages/document-requests";
 import { formatPhilippineDate } from "@/lib/utils";
 
 const NEEDS_ATTENTION_KINDS = {

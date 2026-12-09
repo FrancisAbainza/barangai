@@ -4,7 +4,7 @@ import { and, eq, gte, ilike, inArray, lte, or } from "drizzle-orm";
 import { getUserDisplayInfoMap } from "@/lib/clerk-users";
 import { db } from "@/db/config";
 import { auditLogsTable, type AuditLog } from "@/db/schema";
-import type { AuditAction, AuditChange, AuditEntityType } from "@/lib/audit-logs";
+import type { AuditAction, AuditChange, AuditEntityType } from "@/lib/pages/audit-logs";
 
 export type AuditLogWithActor = AuditLog & {
   actorName: string;

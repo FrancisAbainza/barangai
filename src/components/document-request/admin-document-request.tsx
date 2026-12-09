@@ -47,7 +47,7 @@ import {
   ONLINE_SOFT_COPY_DELIVERY_METHOD,
   PICKUP_DELIVERY_METHOD,
   statusBadgeVariant,
-} from "@/lib/document-requests";
+} from "@/lib/pages/document-requests";
 import { documentRequestStatusEnum, documentRequestTypeEnum, type DocumentRequest } from "@/db/schema";
 
 const DOCUMENT_TYPE_FILTERS = [

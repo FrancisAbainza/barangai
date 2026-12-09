@@ -13,7 +13,7 @@ import type { MedicalAssistanceDocumentRequestFormValues } from "@/schemas/medic
 import type { NoObjectionDocumentRequestFormValues } from "@/schemas/no-objection-document-request-schema";
 import type { ResidencyDocumentRequestFormValues } from "@/schemas/residency-document-request-schema";
 import type { SoloParentDocumentRequestFormValues } from "@/schemas/solo-parent-document-request-schema";
-import { PICKUP_DELIVERY_METHOD } from "@/lib/document-requests";
+import { PICKUP_DELIVERY_METHOD } from "@/lib/pages/document-requests";
 import { deleteRemovedFiles, uploadAddedFiles } from "@/lib/storage";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import AdditionalTransactionsDocumentRequestForm from "../forms/additional-transactions-document-request-form";

@@ -11,7 +11,7 @@ import {
   COURT_OPEN_START,
   MINUTES_PER_DAY,
   parseTimeInput,
-} from "@/lib/court-reservations";
+} from "@/lib/pages/court-reservations";
 
 // "HH:MM" (or "H:MM") → minutes after midnight. Midnight, the latest a reservation can end,
 // may come as "24:00" or "00:00". Also used by checkCourtAvailability.

@@ -4,7 +4,7 @@ import { auth } from "@clerk/nextjs/server";
 import { and, count, desc, eq, isNull, lt } from "drizzle-orm";
 import { db } from "@/db/config";
 import { notificationsTable, type Notification } from "@/db/schema";
-import { READ_NOTIFICATION_RETENTION_DAYS } from "@/lib/notifications";
+import { READ_NOTIFICATION_RETENTION_DAYS } from "@/lib/pages/notifications";
 
 const NOTIFICATIONS_PAGE_SIZE = 20;
 

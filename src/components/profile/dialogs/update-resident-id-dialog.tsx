@@ -59,7 +59,7 @@ export default function UpdateResidentIdDialog({
     mutationFn: async (data: ResidentIdUpdateFormValues) => {
       const validIdFrontItems = await uploadAddedFiles(data.validIdFront, "profile/valid-id");
       const validIdBackItems = await uploadAddedFiles(data.validIdBack ?? [], "profile/valid-id");
-      await updateResidentId({
+      await updateResidentId(profile.userId, {
         validIdType: data.validIdType,
         validIdFront: validIdFrontItems,
         validIdBack: validIdBackItems,

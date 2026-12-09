@@ -22,7 +22,7 @@ import {
   formatReservationTime,
   formatFee,
   formatReservationDate,
-} from "@/lib/court-reservations";
+} from "@/lib/pages/court-reservations";
 
 export default function UserCourtReservationsTable({ userId }: { userId: string }) {
   const {

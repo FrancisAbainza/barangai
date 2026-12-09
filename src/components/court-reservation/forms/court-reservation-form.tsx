@@ -27,7 +27,7 @@ import {
   maxDurationHours,
   parseTimeInput,
   rangesOverlap,
-} from "@/lib/court-reservations";
+} from "@/lib/pages/court-reservations";
 import { cn } from "@/lib/utils";
 import { isAdminRole } from "@/lib/roles";
 import { getTakenTimeRanges } from "@/actions/court-reservations";

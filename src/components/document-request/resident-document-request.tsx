@@ -26,7 +26,7 @@ import ViewDocumentRequestDialog from "@/components/document-request/dialogs/vie
 import { getDocumentRequestById, getMyDocumentRequests } from "@/actions/document-requests";
 import { useDialogParam } from "@/hooks/use-dialog-param";
 import { useViewParam } from "@/hooks/use-view-param";
-import { formatReferenceNumber, statusBadgeVariant } from "@/lib/document-requests";
+import { formatReferenceNumber, statusBadgeVariant } from "@/lib/pages/document-requests";
 import {
   Cable,
   FileText,

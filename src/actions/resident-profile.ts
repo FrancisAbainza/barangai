@@ -102,9 +102,10 @@ export async function saveResidentProfile(data: SaveResidentProfileInput) {
   return { status: verification.status };
 }
 
-export async function updateResidentId(data: UpdateResidentIdInput) {
-  const { userId } = await auth();
-  if (!userId) throw new Error("Unauthorized");
+export async function updateResidentId(targetUserId: string, data: UpdateResidentIdInput) {
+  const { userId: authUserId } = await auth();
+  if (!authUserId) throw new Error("Unauthorized");
+  if (authUserId !== targetUserId) throw new Error("Forbidden");
 
   const validatedData = residentIdUpdateSchema.parse(data);
   const [updatedProfile] = await db
@@ -115,7 +116,7 @@ export async function updateResidentId(data: UpdateResidentIdInput) {
       validIdBack: validatedData.validIdBack ?? [],
       updatedAt: new Date(),
     })
-    .where(eq(residentProfilesTable.userId, userId))
+    .where(eq(residentProfilesTable.userId, targetUserId))
     .returning({ userId: residentProfilesTable.userId });
 
   if (!updatedProfile) throw new Error("Resident profile not found");

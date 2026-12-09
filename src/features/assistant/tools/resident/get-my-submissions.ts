@@ -19,7 +19,7 @@ import {
   LIST_DESCRIPTIONS,
   MAX_PER_KIND,
 } from "@/features/assistant/tools/shared/submissions";
-import { ONLINE_SOFT_COPY_DELIVERY_METHOD, PICKUP_DELIVERY_METHOD } from "@/lib/document-requests";
+import { ONLINE_SOFT_COPY_DELIVERY_METHOD, PICKUP_DELIVERY_METHOD } from "@/lib/pages/document-requests";
 import { formatPhilippineDate } from "@/lib/utils";
 
 // `userId` comes from the signed-in session, never from the model, so it only ever returns the

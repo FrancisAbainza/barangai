@@ -10,11 +10,11 @@ import {
   formatRelativeTime,
   getNotificationHref,
   NOTIFICATION_TYPE_CONFIG,
-} from "@/lib/notifications";
-import { statusBadgeVariant as documentRequestBadgeVariant } from "@/lib/document-requests";
-import { statusBadgeVariant as businessBadgeVariant } from "@/lib/business";
-import { statusBadgeVariant as courtReservationBadgeVariant } from "@/lib/court-reservations";
-import { statusBadgeVariant as complaintBadgeVariant } from "@/lib/complaints";
+} from "@/lib/pages/notifications";
+import { statusBadgeVariant as documentRequestBadgeVariant } from "@/lib/pages/document-requests";
+import { statusBadgeVariant as businessBadgeVariant } from "@/lib/pages/business";
+import { statusBadgeVariant as courtReservationBadgeVariant } from "@/lib/pages/court-reservations";
+import { statusBadgeVariant as complaintBadgeVariant } from "@/lib/pages/complaints";
 import { cn } from "@/lib/utils";
 import type { Business, Complaint, CourtReservation, DocumentRequest, Notification } from "@/db/schema";
 

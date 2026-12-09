@@ -165,7 +165,8 @@ export async function getUserStats(): Promise<UserStats> {
 }
 
 export async function updateUserRole(userId: string, role: "admin" | "superadmin" | null) {
-  await requireSuperAdmin();
+  const authUserId = await requireSuperAdmin();
+  if (authUserId === userId) throw new Error("You cannot change your own role.");
 
   const target = await getUserDisplayInfo(userId);
   const client = await clerkClient();

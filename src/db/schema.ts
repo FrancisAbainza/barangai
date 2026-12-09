@@ -38,7 +38,7 @@ import {
 import type { ClearancePurposeFees } from "@/schemas/clearance-document-request-schema";
 import type { AdditionalTransactionsPurposeFees } from "@/schemas/additional-transactions-document-request-schema";
 import { KNOWLEDGE_BASE_EMBEDDING_DIMENSIONS } from "@/features/assistant/context/knowledge-base";
-import type { AuditAction, AuditChange, AuditEntityType } from "@/lib/audit-logs";
+import type { AuditAction, AuditChange, AuditEntityType } from "@/lib/pages/audit-logs";
 
 export const newsCategoryEnum = pgEnum("news_category", ["Announcement", "Event", "Emergency"]);
 export const newsReactionTypeEnum = pgEnum("news_reaction_type", ["like", "dislike"]);

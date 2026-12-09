@@ -8,7 +8,7 @@ import { getAuthRole, requireAdmin, requireSubmitter } from "@/lib/auth";
 import { deleteNotificationsFor, notifyDeletion, notifyStatusChange } from "@/lib/notify";
 import { getUserDisplayInfo, getUserDisplayInfoMap } from "@/lib/clerk-users";
 import { logAudit } from "@/lib/audit";
-import { formatReferenceNumber, referenceNumberSearchPattern } from "@/lib/complaints";
+import { formatReferenceNumber, referenceNumberSearchPattern } from "@/lib/pages/complaints";
 import { distanceInMeters } from "@/lib/geolocation";
 import { db } from "@/db/config";
 import { complaintFollowersTable, complaintsTable, type Complaint } from "@/db/schema";

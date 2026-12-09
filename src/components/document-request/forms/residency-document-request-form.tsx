@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Loader2, Send } from "lucide-react";
-import { PICKUP_DELIVERY_METHOD } from "@/lib/document-requests";
+import { PICKUP_DELIVERY_METHOD } from "@/lib/pages/document-requests";
 import PreferredClaimField from "./preferred-claim-field";
 import FileUploadField from "@/components/file-upload-field";
 import {

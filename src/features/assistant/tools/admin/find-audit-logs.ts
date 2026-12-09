@@ -6,7 +6,7 @@ import { db } from "@/db/config";
 import { auditLogsTable } from "@/db/schema";
 import type { AssistantToolContext } from "@/features/assistant/tools";
 import { getAuditActors, getAuditLogsWhere } from "@/lib/audit";
-import { AUDIT_ACTION_LABELS, AUDIT_ENTITY_LABELS, type AuditAction, type AuditEntityType } from "@/lib/audit-logs";
+import { AUDIT_ACTION_LABELS, AUDIT_ENTITY_LABELS, type AuditAction, type AuditEntityType } from "@/lib/pages/audit-logs";
 import { roleLabel } from "@/lib/roles";
 import { formatPhilippineDate, getPhilippineTime, parseDateValue, toDateValue } from "@/lib/utils";
 

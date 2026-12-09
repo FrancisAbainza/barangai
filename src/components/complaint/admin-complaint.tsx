@@ -60,7 +60,7 @@ import {
   formatDate,
   formatReferenceNumber,
   otherResidentsLabel,
-} from "@/lib/complaints";
+} from "@/lib/pages/complaints";
 import { complaintCategoryEnum, complaintPriorityEnum, complaintStatusEnum, type Complaint } from "@/db/schema";
 
 const CATEGORY_FILTERS = [

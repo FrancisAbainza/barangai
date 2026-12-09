@@ -19,7 +19,7 @@ import {
   newsTable,
   userSnapshotsTable,
 } from "@/db/schema";
-import { getCurrentMonth, getMonthStart, shiftMonth, toPhilippineMonth } from "@/lib/analytics";
+import { getCurrentMonth, getMonthStart, shiftMonth, toPhilippineMonth } from "@/lib/pages/analytics";
 
 const TREND_MONTHS = 12;
 

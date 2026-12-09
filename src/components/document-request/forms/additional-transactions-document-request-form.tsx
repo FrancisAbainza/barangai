@@ -14,7 +14,7 @@ import {
   DEFAULT_ADDITIONAL_TRANSACTIONS_PURPOSE_FEES,
   formatDocumentRequestFee,
   PICKUP_DELIVERY_METHOD,
-} from "@/lib/document-requests";
+} from "@/lib/pages/document-requests";
 import { getBarangaySettings } from "@/actions/settings";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";

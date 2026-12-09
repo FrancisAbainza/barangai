@@ -50,7 +50,7 @@ import {
   formatReferenceNumber,
   formatReservationTime,
   formatReservationDate,
-} from "@/lib/court-reservations";
+} from "@/lib/pages/court-reservations";
 import { courtReservationStatusEnum, type CourtReservation } from "@/db/schema";
 
 const STATUS_FILTERS = [

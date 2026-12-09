@@ -19,8 +19,8 @@ import {
 import {
   DEFAULT_ADDITIONAL_TRANSACTIONS_PURPOSE_FEES,
   DEFAULT_CLEARANCE_PURPOSE_FEES,
-} from "@/lib/document-requests";
-import { DEFAULT_COURT_DAY_RATE, DEFAULT_COURT_NIGHT_RATE } from "@/lib/court-reservations";
+} from "@/lib/pages/document-requests";
+import { DEFAULT_COURT_DAY_RATE, DEFAULT_COURT_NIGHT_RATE } from "@/lib/pages/court-reservations";
 import { PAID_CLEARANCE_PURPOSES, type ClearancePurposeFees } from "@/schemas/clearance-document-request-schema";
 import type { AdditionalTransactionsPurposeFees } from "@/schemas/additional-transactions-document-request-schema";
 
