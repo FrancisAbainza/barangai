@@ -16,7 +16,7 @@ import {
 } from "drizzle-orm/pg-core";
 import type { MediaItem } from "@/components/file-uploader";
 import type { LocationValue } from "@/components/map-picker";
-import { CIVIL_STATUS_OPTIONS, SEX_OPTIONS, VALID_ID_TYPES } from "@/schemas/resident-profile-schema";
+import { VALID_ID_TYPES } from "@/schemas/resident-profile-schema";
 import {
   COMPLAINT_CATEGORIES,
   COMPLAINT_PRIORITIES,
@@ -87,8 +87,6 @@ export const newsCommentsTable = pgTable("news_comments", {
 
 export type NewsComment = typeof newsCommentsTable.$inferSelect;
 
-export const residentSexEnum = pgEnum("resident_sex", SEX_OPTIONS);
-export const residentCivilStatusEnum = pgEnum("resident_civil_status", CIVIL_STATUS_OPTIONS);
 export const residentValidIdTypeEnum = pgEnum("resident_valid_id_type", VALID_ID_TYPES);
 export const residentProfileStatusEnum = pgEnum("resident_profile_status", [
   "Verified",
@@ -98,15 +96,16 @@ export const residentProfileStatusEnum = pgEnum("resident_profile_status", [
 
 export const residentProfilesTable = pgTable("resident_profiles", {
   userId: varchar({ length: 255 }).primaryKey(),
-  email: varchar({ length: 255 }),
-  firstName: varchar({ length: 255 }).notNull(),
-  middleName: varchar({ length: 255 }),
-  lastName: varchar({ length: 255 }).notNull(),
-  birthdate: date().notNull(),
-  sex: residentSexEnum().notNull(),
-  civilStatus: residentCivilStatusEnum().notNull(),
-  contactNumber: varchar({ length: 20 }).notNull(),
-  address: text().notNull(),
+  email: text("email").notNull(),
+  firstName: text("first_name"),
+  middleName: text("middle_name"),
+  lastName: text("last_name"),
+  nameSuffix: text("name_suffix"),
+  residentialAddress: text("residential_address"),
+  dateOfBirth: date("date_of_birth"),
+  sex: text("sex"),
+  civilStatus: text("civil_status"),
+  sectorCode: text("sector_code"),
   validIdType: residentValidIdTypeEnum().notNull(),
   status: residentProfileStatusEnum().notNull().default("Unverified"),
   validIdFront: json().$type<Omit<MediaItem, "file">[]>().notNull().default([]),

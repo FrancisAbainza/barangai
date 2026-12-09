@@ -39,10 +39,10 @@ export default function ResidentCredentialsView({ profile }: { profile: Resident
         <CardTitle>Resident Credentials</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-4">
           <Field>
             <FieldLabel>First Name</FieldLabel>
-            <p className="text-sm">{profile.firstName}</p>
+            <p className="text-sm">{profile.firstName || "—"}</p>
           </Field>
           <Field>
             <FieldLabel>Middle Name</FieldLabel>
@@ -50,7 +50,11 @@ export default function ResidentCredentialsView({ profile }: { profile: Resident
           </Field>
           <Field>
             <FieldLabel>Last Name</FieldLabel>
-            <p className="text-sm">{profile.lastName}</p>
+            <p className="text-sm">{profile.lastName || "—"}</p>
+          </Field>
+          <Field>
+            <FieldLabel>Name Suffix</FieldLabel>
+            <p className="text-sm">{profile.nameSuffix || "—"}</p>
           </Field>
         </div>
 
@@ -67,28 +71,28 @@ export default function ResidentCredentialsView({ profile }: { profile: Resident
         <div className="grid gap-4 sm:grid-cols-2">
           <Field>
             <FieldLabel>Birthdate</FieldLabel>
-            <p className="text-sm">{profile.birthdate}</p>
+            <p className="text-sm">{profile.dateOfBirth || "—"}</p>
           </Field>
           <Field>
             <FieldLabel>Sex</FieldLabel>
-            <p className="text-sm">{profile.sex}</p>
+            <p className="text-sm">{profile.sex || "—"}</p>
           </Field>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field>
             <FieldLabel>Civil Status</FieldLabel>
-            <p className="text-sm">{profile.civilStatus}</p>
+            <p className="text-sm">{profile.civilStatus || "—"}</p>
           </Field>
           <Field>
-            <FieldLabel>Contact Number</FieldLabel>
-            <p className="text-sm">{profile.contactNumber}</p>
+            <FieldLabel>Sector Code</FieldLabel>
+            <p className="text-sm">{profile.sectorCode || "—"}</p>
           </Field>
         </div>
 
         <Field>
-          <FieldLabel>Complete Address</FieldLabel>
-          <p className="text-sm">{profile.address}</p>
+          <FieldLabel>Residential Address</FieldLabel>
+          <p className="text-sm">{profile.residentialAddress || "—"}</p>
         </Field>
 
         <Field>

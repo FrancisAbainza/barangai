@@ -1,10 +1,8 @@
 "use client";
 
-import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
-  CIVIL_STATUS_OPTIONS,
   residentProfileFormSchema,
   ResidentProfileFormValues,
   VALID_ID_TYPES,
@@ -12,10 +10,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Loader2, Save } from "lucide-react";
 import FileUploadField from "@/components/file-upload-field";
-import DatePicker from "@/components/date-picker";
 import {
   Select,
   SelectContent,
@@ -32,27 +28,17 @@ interface ResidentProfileFormProps {
 
 const baseDefaults: ResidentProfileFormValues = {
   firstName: "",
-  middleName: "",
   lastName: "",
-  birthdate: "",
-  sex: "Male",
-  civilStatus: "Single",
-  contactNumber: "",
-  address: "",
   validIdType: VALID_ID_TYPES[0],
   validIdFront: [],
   validIdBack: [],
 };
-
-// The earliest month the birthdate calendar's year dropdown goes back to.
-const BIRTHDATE_START_MONTH = new Date(1900, 0);
 
 export default function ResidentProfileForm({
   defaultValues,
   onSubmit,
   onCancel,
 }: ResidentProfileFormProps) {
-  const [today] = useState(() => new Date());
   const {
     register,
     control,
@@ -66,7 +52,7 @@ export default function ResidentProfileForm({
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
       <fieldset disabled={isSubmitting} className="space-y-4">
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field data-invalid={!!errors.firstName}>
             <FieldLabel htmlFor="firstName">First Name</FieldLabel>
             <Input
@@ -76,20 +62,6 @@ export default function ResidentProfileForm({
               aria-invalid={!!errors.firstName}
             />
             <FieldError errors={[errors.firstName]} />
-          </Field>
-
-          <Field data-invalid={!!errors.middleName}>
-            <FieldLabel htmlFor="middleName">
-              Middle Name{" "}
-              <span className="text-muted-foreground font-normal">(optional)</span>
-            </FieldLabel>
-            <Input
-              {...register("middleName")}
-              id="middleName"
-              placeholder="Santos"
-              aria-invalid={!!errors.middleName}
-            />
-            <FieldError errors={[errors.middleName]} />
           </Field>
 
           <Field data-invalid={!!errors.lastName}>
@@ -103,100 +75,6 @@ export default function ResidentProfileForm({
             <FieldError errors={[errors.lastName]} />
           </Field>
         </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Controller
-            name="birthdate"
-            control={control}
-            render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="birthdate">Birthdate</FieldLabel>
-                <DatePicker
-                  id="birthdate"
-                  value={field.value}
-                  onChange={field.onChange}
-                  required
-                  captionLayout="dropdown"
-                  disabledDays={{ after: today }}
-                  startMonth={BIRTHDATE_START_MONTH}
-                  endMonth={today}
-                  aria-invalid={fieldState.invalid}
-                />
-                <FieldError errors={[fieldState.error]} />
-              </Field>
-            )}
-          />
-
-          <Controller
-            name="sex"
-            control={control}
-            render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel>Sex</FieldLabel>
-                <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger aria-invalid={fieldState.invalid}>
-                    <SelectValue placeholder="Select sex" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Male">Male</SelectItem>
-                    <SelectItem value="Female">Female</SelectItem>
-                  </SelectContent>
-                </Select>
-                <FieldError errors={[fieldState.error]} />
-              </Field>
-            )}
-          />
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Controller
-            name="civilStatus"
-            control={control}
-            render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel>Civil Status</FieldLabel>
-                <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger aria-invalid={fieldState.invalid}>
-                    <SelectValue placeholder="Select civil status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {CIVIL_STATUS_OPTIONS.map((status) => (
-                      <SelectItem key={status} value={status}>
-                        {status}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FieldError errors={[fieldState.error]} />
-              </Field>
-            )}
-          />
-
-          <Field data-invalid={!!errors.contactNumber}>
-            <FieldLabel htmlFor="contactNumber">Contact Number</FieldLabel>
-            <Input
-              {...register("contactNumber")}
-              id="contactNumber"
-              inputMode="numeric"
-              maxLength={11}
-              placeholder="09XXXXXXXXX"
-              aria-invalid={!!errors.contactNumber}
-            />
-            <FieldError errors={[errors.contactNumber]} />
-          </Field>
-        </div>
-
-        <Field data-invalid={!!errors.address}>
-          <FieldLabel htmlFor="address">Complete Address</FieldLabel>
-          <Textarea
-            {...register("address")}
-            id="address"
-            placeholder="House/Unit No., Street, Purok, Barangay Maduya"
-            className="min-h-20 resize-none"
-            aria-invalid={!!errors.address}
-          />
-          <FieldError errors={[errors.address]} />
-        </Field>
 
         <Controller
           name="validIdType"

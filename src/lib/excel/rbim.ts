@@ -1,4 +1,5 @@
 import type { NewRBIMRecord } from "@/db/schema";
+import { normalizeEmail } from "@/lib/normalization";
 import type { ExcelCellValue, ExcelRow } from "./extractRows";
 
 // Edit these source headers when the real RBIM workbook is available.
@@ -53,12 +54,11 @@ function toDate(value: ExcelCellValue | undefined): string | null {
 }
 
 export function formatRbimRows(rows: ExcelRow[]): NewRBIMRecord[] {
-  return rows.map((row, index) => {
+  return rows.map((row) => {
     const email = toText(getValue(row, RBIM_EXCEL_COLUMNS.email));
-    if (!email) throw new Error(`RBIM data row ${index + 1} is missing an email address.`);
 
     return {
-      email: email.toLowerCase(),
+      email: normalizeEmail(email),
       firstName: toText(getValue(row, RBIM_EXCEL_COLUMNS.firstName)),
       middleName: toText(getValue(row, RBIM_EXCEL_COLUMNS.middleName)),
       lastName: toText(getValue(row, RBIM_EXCEL_COLUMNS.lastName)),

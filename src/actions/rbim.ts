@@ -1,8 +1,9 @@
 "use server";
 
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
-import { and, eq, ne, sql } from "drizzle-orm";
+import { eq, ne, sql } from "drizzle-orm";
 import { db } from "@/db/config";
+import { verifyResidentIdentityAgainstRBIM } from "@/actions/resident-profile";
 import {
   rbimRecordsTable,
   rbimRegistryTable,
@@ -12,11 +13,12 @@ import {
 import { requireAdmin } from "@/lib/auth";
 import { getUserDisplayInfo } from "@/lib/clerk-users";
 import { logAudit } from "@/lib/audit";
+import { normalizeEmail, normalizeName } from "@/lib/normalization";
 import { bucket, r2 } from "@/lib/r2";
 import { z } from "zod";
 
 const rbimRecordInputSchema = z.object({
-  email: z.string().trim().min(1),
+  email: z.string().trim(),
   firstName: z.string().nullable(),
   middleName: z.string().nullable(),
   lastName: z.string().nullable(),
@@ -29,16 +31,6 @@ const rbimRecordInputSchema = z.object({
 });
 
 const RBIM_INSERT_CHUNK_SIZE = 5_000;
-
-const residentMatchesRBIM = sql`EXISTS (
-  SELECT 1
-  FROM ${rbimRecordsTable}
-  WHERE lower(trim(${rbimRecordsTable.email})) = lower(trim(${residentProfilesTable.email}))
-    AND lower(regexp_replace(trim(coalesce(${rbimRecordsTable.firstName}, '')), '[[:space:]]+', ' ', 'g'))
-      = lower(regexp_replace(trim(${residentProfilesTable.firstName}), '[[:space:]]+', ' ', 'g'))
-    AND lower(regexp_replace(trim(coalesce(${rbimRecordsTable.lastName}, '')), '[[:space:]]+', ' ', 'g'))
-      = lower(regexp_replace(trim(${residentProfilesTable.lastName}), '[[:space:]]+', ' ', 'g'))
-)`;
 
 export type RBIMDocumentInfo = {
   fileKey: string;
@@ -64,26 +56,49 @@ export async function saveRBIMRecords(records: NewRBIMRecord[]) {
 
   await db.batch([db.delete(rbimRecordsTable), ...insertStatements]);
 
-  await db
-    .update(residentProfilesTable)
-    .set({ status: "Verified", updatedAt: new Date() })
-    .where(
-      and(
-        ne(residentProfilesTable.status, "Deleted"),
-        ne(residentProfilesTable.status, "Verified"),
-        residentMatchesRBIM,
-      ),
-    );
+  const residentProfiles = await db
+    .select()
+    .from(residentProfilesTable)
+    .where(ne(residentProfilesTable.status, "Deleted"));
+  for (const profile of residentProfiles) {
+    const verification = await verifyResidentIdentityAgainstRBIM({
+      email: profile.email,
+      firstName: profile.firstName ?? "",
+      lastName: profile.lastName ?? "",
+    });
 
-  await db
-    .update(residentProfilesTable)
-    .set({ status: "Unverified", updatedAt: new Date() })
-    .where(
-      and(
-        eq(residentProfilesTable.status, "Verified"),
-        sql`NOT (${residentMatchesRBIM})`,
-      ),
-    );
+    if (verification.status === "verified") {
+      const records = await db
+        .select()
+        .from(rbimRecordsTable)
+        .where(
+          eq(
+            sql`lower(trim(${rbimRecordsTable.email}))`,
+            normalizeEmail(profile.email),
+          ),
+        );
+      const matchingRecords = records.filter(
+        (record) =>
+          normalizeName(record.firstName) === normalizeName(profile.firstName) &&
+          normalizeName(record.lastName) === normalizeName(profile.lastName),
+      );
+
+      if (matchingRecords.length === 1) {
+        await db
+          .update(residentProfilesTable)
+          .set({ ...matchingRecords[0], status: "Verified", updatedAt: new Date() })
+          .where(eq(residentProfilesTable.userId, profile.userId));
+        continue;
+      }
+    }
+
+    if (profile.status !== "Unverified") {
+      await db
+        .update(residentProfilesTable)
+        .set({ status: "Unverified", updatedAt: new Date() })
+        .where(eq(residentProfilesTable.userId, profile.userId));
+    }
+  }
 
   return { inserted: validatedRecords.length };
 }

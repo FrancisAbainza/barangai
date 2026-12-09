@@ -2,7 +2,11 @@
 
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { db } from "@/db/config";
-import { rbimRecordsTable, residentProfilesTable, type ResidentProfile } from "@/db/schema";
+import {
+  rbimRecordsTable,
+  residentProfilesTable,
+  type ResidentProfile,
+} from "@/db/schema";
 import { eq, sql } from "drizzle-orm";
 import { getAuthRole } from "@/lib/auth";
 import {
@@ -14,6 +18,7 @@ import {
   type AdminProfileFormValues,
 } from "@/schemas/admin-profile-schema";
 import type { MediaItem } from "@/components/file-uploader";
+import { normalizeEmail, normalizeName } from "@/lib/normalization";
 
 type SaveResidentProfileInput = Omit<ResidentProfileFormValues, "validIdFront" | "validIdBack"> & {
   validIdFront: Omit<MediaItem, "file">[];
@@ -25,6 +30,10 @@ type ResidentIdentityCheckResult =
   | { status: "email_not_found" }
   | { status: "name_mismatch" };
 
+type ResidentIdentityLookupResult =
+  | { status: "verified"; record: typeof rbimRecordsTable.$inferSelect }
+  | Exclude<ResidentIdentityCheckResult, { status: "verified" }>;
+
 async function getPrimaryEmail(userId: string) {
   const client = await clerkClient();
   const clerkUser = await client.users.getUser(userId);
@@ -35,8 +44,37 @@ async function getPrimaryEmail(userId: string) {
   return { client, email };
 }
 
-function normalizeName(value: string | null | undefined) {
-  return value?.trim().replace(/\s+/g, " ").toLowerCase() ?? "";
+async function findResidentRecordInRBIM({
+  email,
+  firstName,
+  lastName,
+}: {
+  email: string | null;
+  firstName: string;
+  lastName: string;
+}): Promise<ResidentIdentityLookupResult> {
+  if (!email) return { status: "email_not_found" };
+
+  const normalizedFirstName = normalizeName(firstName);
+  const normalizedLastName = normalizeName(lastName);
+  if (!normalizedFirstName || !normalizedLastName) {
+    return { status: "name_mismatch" };
+  }
+
+  const records = await db
+    .select()
+    .from(rbimRecordsTable)
+    .where(eq(sql`lower(trim(${rbimRecordsTable.email}))`, normalizeEmail(email)));
+
+  if (records.length === 0) return { status: "email_not_found" };
+
+  const record = records.find(
+    (record) =>
+      normalizeName(record.firstName) === normalizedFirstName &&
+      normalizeName(record.lastName) === normalizedLastName,
+  );
+
+  return record ? { status: "verified", record } : { status: "name_mismatch" };
 }
 
 export async function verifyResidentIdentityAgainstRBIM({
@@ -48,25 +86,8 @@ export async function verifyResidentIdentityAgainstRBIM({
   firstName: string;
   lastName: string;
 }): Promise<ResidentIdentityCheckResult> {
-  if (!email) return { status: "email_not_found" };
-
-  const records = await db
-    .select({
-      firstName: rbimRecordsTable.firstName,
-      lastName: rbimRecordsTable.lastName,
-    })
-    .from(rbimRecordsTable)
-    .where(sql`lower(trim(${rbimRecordsTable.email})) = ${email.toLowerCase()}`);
-
-  if (records.length === 0) return { status: "email_not_found" };
-
-  const nameMatches = records.some(
-    (record) =>
-      normalizeName(record.firstName) === normalizeName(firstName) &&
-      normalizeName(record.lastName) === normalizeName(lastName),
-  );
-
-  return nameMatches ? { status: "verified" } : { status: "name_mismatch" };
+  const result = await findResidentRecordInRBIM({ email, firstName, lastName });
+  return { status: result.status };
 }
 
 export async function checkResidentCredentialsInRBIM(
@@ -85,7 +106,7 @@ export async function checkResidentCredentialsInRBIM(
   });
 }
 
-// A profile holds the resident's contact details and valid ID, so only they and admins can read it.
+// A profile holds the resident's RBIM data and valid ID, so only they and admins can read it.
 export async function getResidentProfile(userId: string): Promise<ResidentProfile | null> {
   const { userId: authUserId, isAdmin } = await getAuthRole();
   if (!authUserId) throw new Error("Unauthorized");
@@ -105,7 +126,7 @@ export async function saveResidentProfile(data: SaveResidentProfileInput) {
 
   const validatedData = residentProfileFormSchema.parse(data);
   const { client, email } = await getPrimaryEmail(userId);
-  const verification = await verifyResidentIdentityAgainstRBIM({
+  const verification = await findResidentRecordInRBIM({
     email,
     firstName: validatedData.firstName,
     lastName: validatedData.lastName,
@@ -118,16 +139,8 @@ export async function saveResidentProfile(data: SaveResidentProfileInput) {
   });
 
   const values = {
-    email,
+    ...verification.record,
     status: "Verified" as const,
-    firstName: validatedData.firstName,
-    middleName: validatedData.middleName || null,
-    lastName: validatedData.lastName,
-    birthdate: validatedData.birthdate,
-    sex: validatedData.sex,
-    civilStatus: validatedData.civilStatus,
-    contactNumber: validatedData.contactNumber,
-    address: validatedData.address,
     validIdType: validatedData.validIdType,
     validIdFront: validatedData.validIdFront,
     validIdBack: validatedData.validIdBack,
@@ -139,7 +152,7 @@ export async function saveResidentProfile(data: SaveResidentProfileInput) {
     .values({ userId, ...values })
     .onConflictDoUpdate({ target: residentProfilesTable.userId, set: values });
 
-  return verification;
+  return { status: verification.status };
 }
 
 export async function updateAdminProfile(data: AdminProfileFormValues) {

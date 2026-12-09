@@ -87,8 +87,8 @@ export default async function VerificationPage() {
             </h2>
             <p className="text-sm leading-6 text-muted-foreground">
               {hasExistingProfile
-                ? "Your resident profile is unverified. Barangay administrators may have marked it invalid, or its current details may no longer match your record in the Registry of Barangay Inhabitants and Migrants (RBIM). Review and update your details below. If you believe this is a mistake, please contact the barangay."
-                : "You don't have a resident profile yet. The barangay needs to verify your identity against the Registry of Barangay Inhabitants and Migrants (RBIM) before your resident account can be verified. Please provide accurate details and a valid ID below. If your account is intended for an admin, kindly wait for a super admin to promote your account."}
+                ? "Your resident profile is unverified. Barangay administrators may have marked it invalid, or your account details may no longer match your RBIM record. Review your first and last name and submit your valid ID below. If you believe this is a mistake, please contact the barangay."
+                : "You don't have a resident profile yet. The barangay needs to verify your identity against the Registry of Barangay Inhabitants and Migrants (RBIM) before enabling the resident portal. Submit your first and last name and a valid ID below. If your account is intended for an admin, kindly wait for a super admin to promote your account."}
             </p>
           </div>
         </section>
@@ -98,12 +98,6 @@ export default async function VerificationPage() {
           defaultValues={{
             firstName: residentProfile?.firstName ?? profileUser.firstName ?? "",
             lastName: residentProfile?.lastName ?? profileUser.lastName ?? "",
-            middleName: residentProfile?.middleName ?? "",
-            birthdate: residentProfile?.birthdate ?? "",
-            sex: residentProfile?.sex ?? "Male",
-            civilStatus: residentProfile?.civilStatus ?? "Single",
-            contactNumber: residentProfile?.contactNumber ?? "",
-            address: residentProfile?.address ?? "",
             validIdType: residentProfile?.validIdType ?? VALID_ID_TYPES[0],
             validIdFront: (residentProfile?.validIdFront as MediaItem[]) ?? [],
             validIdBack: (residentProfile?.validIdBack as MediaItem[]) ?? [],

@@ -174,7 +174,7 @@ export default function ViewCourtReservationDialog({
                   <Field>
                     <FieldLabel>Full Name</FieldLabel>
                     <p className="text-sm">
-                      {[profile.firstName, profile.middleName, profile.lastName].filter(Boolean).join(" ")}
+                      {[profile.firstName, profile.middleName, profile.lastName, profile.nameSuffix].filter(Boolean).join(" ")}
                     </p>
                   </Field>
                   <Field>
@@ -183,25 +183,27 @@ export default function ViewCourtReservationDialog({
                   </Field>
                   <Field>
                     <FieldLabel>Birthdate</FieldLabel>
-                    <p className="text-sm">{formatReservationDate(profile.birthdate)}</p>
+                    <p className="text-sm">
+                      {profile.dateOfBirth ? formatReservationDate(profile.dateOfBirth) : "—"}
+                    </p>
                   </Field>
                   <Field>
                     <FieldLabel>Sex</FieldLabel>
-                    <p className="text-sm">{profile.sex}</p>
+                    <p className="text-sm">{profile.sex || "—"}</p>
                   </Field>
                   <Field>
                     <FieldLabel>Civil Status</FieldLabel>
-                    <p className="text-sm">{profile.civilStatus}</p>
+                    <p className="text-sm">{profile.civilStatus || "—"}</p>
                   </Field>
                   <Field>
-                    <FieldLabel>Contact Number</FieldLabel>
-                    <p className="text-sm">{profile.contactNumber}</p>
+                    <FieldLabel>Sector Code</FieldLabel>
+                    <p className="text-sm">{profile.sectorCode || "—"}</p>
                   </Field>
                 </div>
 
                 <Field>
-                  <FieldLabel>Address</FieldLabel>
-                  <p className="text-sm">{profile.address}</p>
+                  <FieldLabel>Residential Address</FieldLabel>
+                  <p className="text-sm">{profile.residentialAddress || "—"}</p>
                 </Field>
 
                 <Field>
