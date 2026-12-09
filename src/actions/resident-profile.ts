@@ -3,11 +3,10 @@
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { db } from "@/db/config";
 import {
-  rbimRecordsTable,
   residentProfilesTable,
   type ResidentProfile,
 } from "@/db/schema";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { getAuthRole } from "@/lib/auth";
 import {
   residentProfileFormSchema,
@@ -18,77 +17,16 @@ import {
   type AdminProfileFormValues,
 } from "@/schemas/admin-profile-schema";
 import type { MediaItem } from "@/components/file-uploader";
-import { normalizeEmail, normalizeName } from "@/lib/normalization";
+import { getPrimaryEmail } from "@/lib/clerk-users";
+import {
+  verifyResidentIdentityAgainstRBIM,
+  type ResidentIdentityCheckResult,
+} from "@/lib/rbim-identity";
 
 type SaveResidentProfileInput = Omit<ResidentProfileFormValues, "validIdFront" | "validIdBack"> & {
   validIdFront: Omit<MediaItem, "file">[];
   validIdBack: Omit<MediaItem, "file">[];
 };
-
-type ResidentIdentityCheckResult =
-  | { status: "verified" }
-  | { status: "email_not_found" }
-  | { status: "name_mismatch" };
-
-type ResidentIdentityLookupResult =
-  | { status: "verified"; record: typeof rbimRecordsTable.$inferSelect }
-  | Exclude<ResidentIdentityCheckResult, { status: "verified" }>;
-
-async function getPrimaryEmail(userId: string) {
-  const client = await clerkClient();
-  const clerkUser = await client.users.getUser(userId);
-  const email =
-    clerkUser.emailAddresses.find((address) => address.id === clerkUser.primaryEmailAddressId)
-      ?.emailAddress.trim() ?? null;
-
-  return { client, email };
-}
-
-async function findResidentRecordInRBIM({
-  email,
-  firstName,
-  lastName,
-}: {
-  email: string | null;
-  firstName: string;
-  lastName: string;
-}): Promise<ResidentIdentityLookupResult> {
-  if (!email) return { status: "email_not_found" };
-
-  const normalizedFirstName = normalizeName(firstName);
-  const normalizedLastName = normalizeName(lastName);
-  if (!normalizedFirstName || !normalizedLastName) {
-    return { status: "name_mismatch" };
-  }
-
-  const records = await db
-    .select()
-    .from(rbimRecordsTable)
-    .where(eq(sql`lower(trim(${rbimRecordsTable.email}))`, normalizeEmail(email)));
-
-  if (records.length === 0) return { status: "email_not_found" };
-
-  const record = records.find(
-    (record) =>
-      normalizeName(record.firstName) === normalizedFirstName &&
-      normalizeName(record.lastName) === normalizedLastName,
-  );
-
-  return record ? { status: "verified", record } : { status: "name_mismatch" };
-}
-
-export async function verifyResidentIdentityAgainstRBIM({
-  email,
-  firstName,
-  lastName,
-}: {
-  email: string | null;
-  firstName: string;
-  lastName: string;
-}): Promise<ResidentIdentityCheckResult> {
-  const result = await findResidentRecordInRBIM({ email, firstName, lastName });
-  return { status: result.status };
-}
 
 export async function checkResidentCredentialsInRBIM(
   data: Pick<ResidentProfileFormValues, "firstName" | "lastName">,
@@ -97,13 +35,14 @@ export async function checkResidentCredentialsInRBIM(
   if (!userId) throw new Error("Unauthorized");
 
   const names = residentProfileFormSchema.pick({ firstName: true, lastName: true }).parse(data);
-  const { email } = await getPrimaryEmail(userId);
+  const email = await getPrimaryEmail(userId);
 
-  return verifyResidentIdentityAgainstRBIM({
+  const verification = await verifyResidentIdentityAgainstRBIM({
     email,
     firstName: names.firstName,
     lastName: names.lastName,
   });
+  return { status: verification.status };
 }
 
 // A profile holds the resident's RBIM data and valid ID, so only they and admins can read it.
@@ -125,14 +64,15 @@ export async function saveResidentProfile(data: SaveResidentProfileInput) {
   if (!userId) throw new Error("Unauthorized");
 
   const validatedData = residentProfileFormSchema.parse(data);
-  const { client, email } = await getPrimaryEmail(userId);
-  const verification = await findResidentRecordInRBIM({
+  const email = await getPrimaryEmail(userId);
+  const verification = await verifyResidentIdentityAgainstRBIM({
     email,
     firstName: validatedData.firstName,
     lastName: validatedData.lastName,
   });
   if (verification.status !== "verified") return verification;
 
+  const client = await clerkClient();
   await client.users.updateUser(userId, {
     firstName: validatedData.firstName,
     lastName: validatedData.lastName,

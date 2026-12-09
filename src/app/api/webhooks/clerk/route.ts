@@ -1,55 +1,19 @@
 import { verifyWebhook } from "@clerk/nextjs/webhooks";
 import type { UserJSON } from "@clerk/backend";
 import type { NextRequest } from "next/server";
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { db } from "@/db/config";
 import {
   pushSubscriptionsTable,
-  rbimRecordsTable,
   residentProfilesTable,
   userSnapshotsTable,
 } from "@/db/schema";
-import { normalizeEmail, normalizeName } from "@/lib/normalization";
+import { getPrimaryEmail } from "@/lib/clerk-users";
 import { isAdminRole } from "@/lib/roles";
+import { verifyResidentIdentityAgainstRBIM } from "@/lib/rbim-identity";
 
 function extractFullName(user: Pick<UserJSON, "first_name" | "last_name" | "username">) {
   return [user.first_name, user.last_name].filter(Boolean).join(" ") || user.username || "Unknown";
-}
-
-function extractEmail(
-  user: Pick<UserJSON, "email_addresses" | "primary_email_address_id">,
-): string | null {
-  return user.email_addresses.find((e) => e.id === user.primary_email_address_id)?.email_address ?? null;
-}
-
-async function findMatchingRBIMRecord(
-  email: string | null,
-  firstName: string | null,
-  lastName: string | null,
-) {
-  if (!email) return undefined;
-
-  const [record] = await db
-    .select()
-    .from(rbimRecordsTable)
-    .where(and(
-      eq(
-        sql`lower(trim(${rbimRecordsTable.email}))`,
-        normalizeEmail(email),
-      ),
-      eq(
-        sql`lower(regexp_replace(trim(coalesce(${rbimRecordsTable.firstName}, '')), '[[:space:]]+', ' ', 'g'))`,
-        normalizeName(firstName),
-      ),
-      eq(
-        sql`lower(regexp_replace(trim(coalesce(${rbimRecordsTable.lastName}, '')), '[[:space:]]+', ' ', 'g'))`,
-        normalizeName(lastName),
-      ),
-    ))
-    .limit(1);
-
-  if (!record?.email) return undefined;
-  return { ...record, email: record.email };
 }
 
 export async function POST(req: NextRequest) {
@@ -64,7 +28,7 @@ export async function POST(req: NextRequest) {
   if (event.type === "user.created" || event.type === "user.updated") {
     const user = event.data;
     const role = (user.public_metadata?.role as string | undefined) ?? null;
-    const email = extractEmail(user);
+    const email = await getPrimaryEmail(user.id);
     const values = {
       fullName: extractFullName(user),
       email: email ?? "—",
@@ -79,11 +43,12 @@ export async function POST(req: NextRequest) {
       .onConflictDoUpdate({ target: userSnapshotsTable.userId, set: values });
 
     if (event.type === "user.updated" && !isAdminRole(role)) {
-      const matchingRecord = await findMatchingRBIMRecord(
+      const verification = await verifyResidentIdentityAgainstRBIM({
         email,
-        user.first_name,
-        user.last_name,
-      );
+        firstName: user.first_name ?? "",
+        lastName: user.last_name ?? "",
+      });
+      const matchingRecord = verification.status === "verified" ? verification.record : undefined;
       const profileCondition = and(
         eq(residentProfilesTable.userId, user.id),
         ne(residentProfilesTable.status, "Deleted"),

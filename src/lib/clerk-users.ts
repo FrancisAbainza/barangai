@@ -12,6 +12,16 @@ export type UserDisplayInfo = {
   role: string;
 };
 
+export async function getPrimaryEmail(userId: string) {
+  const client = await clerkClient();
+  const clerkUser = await client.users.getUser(userId);
+  const email =
+    clerkUser.emailAddresses.find((address) => address.id === clerkUser.primaryEmailAddressId)
+      ?.emailAddress.trim() ?? null;
+
+  return email;
+}
+
 function toDisplayInfo(user: User): UserDisplayInfo {
   return {
     fullName: [user.firstName, user.lastName].filter(Boolean).join(" ") || user.username || "Unknown",

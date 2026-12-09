@@ -3,6 +3,8 @@ import { auth } from "@clerk/nextjs/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db/config";
 import { residentProfilesTable } from "@/db/schema";
+import { getPrimaryEmail } from "@/lib/clerk-users";
+import { verifyResidentIdentityAgainstRBIM } from "@/lib/rbim-identity";
 import { isAdminRole, isSuperAdminRole } from "@/lib/roles";
 
 export async function getAuthRole() {
@@ -32,10 +34,27 @@ export async function requireSubmitter() {
   if (!userId) throw new Error("Unauthorized");
   if (!isAdmin) {
     const [profile] = await db
-      .select({ userId: residentProfilesTable.userId })
+      .select({
+        firstName: residentProfilesTable.firstName,
+        lastName: residentProfilesTable.lastName,
+      })
       .from(residentProfilesTable)
       .where(eq(residentProfilesTable.userId, userId));
     if (!profile) throw new Error("Resident Credentials required");
+
+    const email = await getPrimaryEmail(userId);
+    const verification = await verifyResidentIdentityAgainstRBIM({
+      email,
+      firstName: profile.firstName ?? "",
+      lastName: profile.lastName ?? "",
+    });
+
+    if (verification.status === "email_not_found") {
+      throw new Error("Your primary email was not found in the RBIM.");
+    }
+    if (verification.status === "name_mismatch") {
+      throw new Error("Your credentials do not match the RBIM record.");
+    }
   }
   return { userId, isAdmin };
 }

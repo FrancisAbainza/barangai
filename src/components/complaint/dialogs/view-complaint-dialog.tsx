@@ -262,8 +262,8 @@ export default function ViewComplaintDialog({
               </div>
             ) : !profile ? (
               <div className="flex flex-col items-center gap-2 py-8 text-center text-sm text-muted-foreground">
-                <IdCard className="size-6" />
-                This resident hasn&apos;t completed their profile yet.
+                <UserCog className="size-6" />
+                This account belongs to an admin.
               </div>
             ) : (
               <>

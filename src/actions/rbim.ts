@@ -1,9 +1,8 @@
 "use server";
 
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
-import { eq, ne, sql } from "drizzle-orm";
+import { eq, ne } from "drizzle-orm";
 import { db } from "@/db/config";
-import { verifyResidentIdentityAgainstRBIM } from "@/actions/resident-profile";
 import {
   rbimRecordsTable,
   rbimRegistryTable,
@@ -13,7 +12,7 @@ import {
 import { requireAdmin } from "@/lib/auth";
 import { getUserDisplayInfo } from "@/lib/clerk-users";
 import { logAudit } from "@/lib/audit";
-import { normalizeEmail, normalizeName } from "@/lib/normalization";
+import { verifyResidentIdentityAgainstRBIM } from "@/lib/rbim-identity";
 import { bucket, r2 } from "@/lib/r2";
 import { z } from "zod";
 
@@ -67,29 +66,12 @@ export async function saveRBIMRecords(records: NewRBIMRecord[]) {
       lastName: profile.lastName ?? "",
     });
 
-    if (verification.status === "verified") {
-      const records = await db
-        .select()
-        .from(rbimRecordsTable)
-        .where(
-          eq(
-            sql`lower(trim(${rbimRecordsTable.email}))`,
-            normalizeEmail(profile.email),
-          ),
-        );
-      const matchingRecords = records.filter(
-        (record) =>
-          normalizeName(record.firstName) === normalizeName(profile.firstName) &&
-          normalizeName(record.lastName) === normalizeName(profile.lastName),
-      );
-
-      if (matchingRecords.length === 1) {
-        await db
-          .update(residentProfilesTable)
-          .set({ ...matchingRecords[0], status: "Verified", updatedAt: new Date() })
-          .where(eq(residentProfilesTable.userId, profile.userId));
-        continue;
-      }
+    if (verification.status === "verified" && verification.matchingRecordCount === 1) {
+      await db
+        .update(residentProfilesTable)
+        .set({ ...verification.record, status: "Verified", updatedAt: new Date() })
+        .where(eq(residentProfilesTable.userId, profile.userId));
+      continue;
     }
 
     if (profile.status !== "Unverified") {
