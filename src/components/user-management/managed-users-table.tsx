@@ -34,6 +34,12 @@ const ROLE_FILTERS = [
   { value: "superadmin", label: "Super Admin" },
 ];
 
+const RESIDENT_PROFILE_STATUS_FILTERS = [
+  { value: "all", label: "All Profile Statuses" },
+  { value: "Verified", label: "Verified" },
+  { value: "Unverified", label: "Unverified" },
+] as const;
+
 function useDebouncedValue<T>(value: T, delayMs: number) {
   const [debounced, setDebounced] = useState(value);
 
@@ -144,13 +150,22 @@ export function ManagedUsersTable({ banned }: { banned: boolean }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [role, setRole] = useState("all");
+  const [residentProfileStatus, setResidentProfileStatus] = useState<
+    (typeof RESIDENT_PROFILE_STATUS_FILTERS)[number]["value"]
+  >("all");
   const debouncedSearch = useDebouncedValue(search, 300);
 
   const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useInfiniteQuery({
-      queryKey: ["users", { search: debouncedSearch, role, banned }],
+      queryKey: ["users", { search: debouncedSearch, role, residentProfileStatus, banned }],
       queryFn: ({ pageParam }) =>
-        getUsers({ offset: pageParam, search: debouncedSearch, role, banned }),
+        getUsers({
+          offset: pageParam,
+          search: debouncedSearch,
+          role,
+          residentProfileStatus,
+          banned,
+        }),
       initialPageParam: 0,
       getNextPageParam: (lastPage) => lastPage.nextOffset,
     });
@@ -175,6 +190,26 @@ export function ManagedUsersTable({ banned }: { banned: boolean }) {
           </SelectTrigger>
           <SelectContent>
             {ROLE_FILTERS.map((filter) => (
+              <SelectItem key={filter.value} value={filter.value}>
+                {filter.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select
+          value={residentProfileStatus}
+          onValueChange={(value) => {
+            const filter = RESIDENT_PROFILE_STATUS_FILTERS.find(
+              (option) => option.value === value
+            );
+            if (filter) setResidentProfileStatus(filter.value);
+          }}
+        >
+          <SelectTrigger className="w-full sm:w-52">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {RESIDENT_PROFILE_STATUS_FILTERS.map((filter) => (
               <SelectItem key={filter.value} value={filter.value}>
                 {filter.label}
               </SelectItem>

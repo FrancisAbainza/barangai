@@ -3,7 +3,7 @@
 import { clerkClient } from "@clerk/nextjs/server";
 import type { User } from "@clerk/nextjs/server";
 import { DeleteObjectsCommand } from "@aws-sdk/client-s3";
-import { and, desc, eq, ilike, isNotNull, or } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, isNotNull, or } from "drizzle-orm";
 import { db } from "@/db/config";
 import {
   businessesTable,
@@ -32,9 +32,13 @@ import { bucket, r2 } from "@/lib/r2";
 import type { MediaItem } from "@/components/file-uploader";
 
 const USERS_PAGE_SIZE = 20;
-// Role isn't a queryable Clerk field, so filtering by role scans raw batches of this
-// size (in `createdAt` order) until a full page of matches is collected.
+// Clerk can't filter by role, profile status, or ban state, so those filters scan
+// raw batches in `createdAt` order until a full page of matches is collected.
 const ROLE_SCAN_BATCH_SIZE = 50;
+type ProfileStatus = Exclude<ResidentProfile["status"], "Deleted">;
+
+const getRole = (user: User) =>
+  (user.publicMetadata?.role as string | undefined) ?? "resident";
 
 export type ManagedUser = {
   id: string;
@@ -65,8 +69,32 @@ async function getResidentProfileStatusById(
   return profile?.status ?? "Unverified";
 }
 
-async function toManagedUser(user: User): Promise<ManagedUser> {
-  const role = (user.publicMetadata?.role as string | undefined) ?? "resident";
+async function filterByProfileStatus(users: User[], status: ProfileStatus) {
+  const residents = users.filter((user) => getRole(user) === "resident");
+  if (residents.length === 0) return [];
+
+  const profiles = await db
+    .select({
+      userId: residentProfilesTable.userId,
+      status: residentProfilesTable.status,
+    })
+    .from(residentProfilesTable)
+    .where(inArray(
+      residentProfilesTable.userId,
+      residents.map((user) => user.id)
+    ));
+  const statuses = new Map(profiles.map((profile) => [profile.userId, profile.status]));
+
+  return residents.filter(
+    (user) => (statuses.get(user.id) ?? "Unverified") === status
+  );
+}
+
+async function toManagedUser(
+  user: User,
+  residentProfileStatus?: ProfileStatus
+): Promise<ManagedUser> {
+  const role = getRole(user);
 
   return {
     id: user.id,
@@ -82,7 +110,9 @@ async function toManagedUser(user: User): Promise<ManagedUser> {
     imageUrl: user.imageUrl,
     role,
     residentProfileStatus:
-      role === "resident" ? await getResidentProfileStatusById(user.id) : null,
+      role === "resident"
+        ? residentProfileStatus ?? (await getResidentProfileStatusById(user.id))
+        : null,
     banned: user.banned,
     createdAt: user.createdAt,
     lastSignInAt: user.lastSignInAt,
@@ -93,65 +123,65 @@ export async function getUsers({
   offset = 0,
   search,
   role,
+  residentProfileStatus,
   banned,
 }: {
   offset?: number;
   search?: string;
   role?: string;
+  residentProfileStatus?: ProfileStatus | "all";
   banned?: boolean;
 } = {}): Promise<UsersPage> {
   await requireAdmin();
   const client = await clerkClient();
   const query = search?.trim() || undefined;
+  const roleFilter = role === "all" ? undefined : role;
+  const statusFilter =
+    residentProfileStatus === "all" ? undefined : residentProfileStatus;
+  const needsScan = Boolean(roleFilter || statusFilter) || banned !== undefined;
+  const limit = needsScan ? ROLE_SCAN_BATCH_SIZE : USERS_PAGE_SIZE;
 
-  if ((!role || role === "all") && banned === undefined) {
-    const { data: users, totalCount } = await client.users.getUserList({
-      limit: USERS_PAGE_SIZE,
-      offset,
-      orderBy: "-created_at",
-      query,
-    });
-
-    return {
-      items: await Promise.all(users.map(toManagedUser)),
-      nextOffset: offset + users.length < totalCount ? offset + users.length : null,
-    };
-  }
-
-  // Scan raw pages because Clerk can't filter by publicMetadata or ban status.
   const matchingUsers: User[] = [];
   let cursor = offset;
+  let nextOffset: number | null = null;
 
   while (true) {
     const { data: users, totalCount } = await client.users.getUserList({
-      limit: ROLE_SCAN_BATCH_SIZE,
+      limit,
       offset: cursor,
       orderBy: "-created_at",
       query,
     });
 
-    for (const [index, user] of users.entries()) {
-      const userRole = (user.publicMetadata?.role as string | undefined) ?? "resident";
-      if (
-        (!role || role === "all" || userRole === role) &&
+    let found = users.filter(
+      (user) =>
+        (!roleFilter || getRole(user) === roleFilter) &&
         (banned === undefined || user.banned === banned)
-      ) {
-        matchingUsers.push(user);
-        if (matchingUsers.length === USERS_PAGE_SIZE) {
-          const nextOffset = cursor + index + 1;
-          return {
-            items: await Promise.all(matchingUsers.map(toManagedUser)),
-            nextOffset: nextOffset < totalCount ? nextOffset : null,
-          };
-        }
-      }
+    );
+    if (statusFilter) found = await filterByProfileStatus(found, statusFilter);
+
+    const taken = found.slice(0, USERS_PAGE_SIZE - matchingUsers.length);
+    matchingUsers.push(...taken);
+
+    if (matchingUsers.length === USERS_PAGE_SIZE) {
+      const lastUser = taken[taken.length - 1];
+      const end = cursor + users.indexOf(lastUser) + 1;
+      if (end < totalCount) nextOffset = end;
+      break;
     }
 
     cursor += users.length;
     if (users.length === 0 || cursor >= totalCount) {
-      return { items: await Promise.all(matchingUsers.map(toManagedUser)), nextOffset: null };
+      break;
     }
   }
+
+  return {
+    items: await Promise.all(
+      matchingUsers.map((user) => toManagedUser(user, statusFilter))
+    ),
+    nextOffset,
+  };
 }
 
 // Clerk's Backend API caps list requests at 500 per page, so counting by role

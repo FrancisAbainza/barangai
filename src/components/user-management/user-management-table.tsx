@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getUserStats } from "@/actions/user-management";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import StatCard from "@/components/stat-card";
-import { ManagedUsersTable } from "@/components/user-management/active-users-table";
+import { ManagedUsersTable } from "@/components/user-management/managed-users-table";
 import DeletedUsersTable from "@/components/user-management/deleted-users-table";
 
 export default function UserManagementTable() {
