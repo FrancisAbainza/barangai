@@ -1,5 +1,6 @@
 import { convertToModelMessages, stepCountIs, streamText, type UIMessage } from "ai";
 import { assistantModelConfig } from "@/features/assistant/config/model";
+import { shouldPrioritizeFormLink } from "@/features/assistant/context/form-request-intent";
 import { getRelevantContext } from "@/features/assistant/context/knowledge-base-search";
 import { buildContextPrompt, buildSystemPrompt } from "@/features/assistant/prompts";
 import { buildAssistantTools } from "@/features/assistant/tools";
@@ -24,12 +25,19 @@ export async function streamAssistantReply({
   };
   const tools = buildAssistantTools(toolContext, isAdmin);
 
-  const systemPrompt = [buildSystemPrompt(isAdmin, isSuperAdmin), buildContextPrompt(knowledgeBase)]
+  const systemPrompt = [
+    buildSystemPrompt({
+      isAdmin,
+      isSuperAdmin,
+      userId,
+      hasRelevantContext: Boolean(knowledgeBase),
+    }),
+    buildContextPrompt(knowledgeBase),
+  ]
     .filter(Boolean)
     .join("\n\n");
 
-  console.log(systemPrompt)
-
+  const prioritizeFormLink = shouldPrioritizeFormLink(messages, isAdmin);
   const result = streamText({
     model: assistantModelConfig.model,
     temperature: assistantModelConfig.temperature,
@@ -38,6 +46,10 @@ export async function streamAssistantReply({
     tools,
     stopWhen: stepCountIs(assistantModelConfig.maxSteps),
     providerOptions: { openai: { parallelToolCalls: assistantModelConfig.parallelToolCalls } },
+    prepareStep: ({ stepNumber }) =>
+      prioritizeFormLink && stepNumber === 0
+        ? { toolChoice: { type: "tool", toolName: "getFormLink" } }
+        : undefined,
   });
 
   return result.toUIMessageStreamResponse();

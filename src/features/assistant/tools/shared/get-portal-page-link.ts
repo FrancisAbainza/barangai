@@ -31,7 +31,10 @@ export function buildGetPortalPageLinkTool(audience: PortalAudience, userId: str
     .join(", ");
 
   return tool({
-    description: `Return the exact link to a portal page. Use for navigation requests and to link the starting page for instructions. Available pages: ${pageList}. Do not use for opening a specific form; use getFormLink for those.`,
+    description:
+      `Return the exact link to a portal page. Use for explicit navigation or browsing requests, or when no matching form exists. ` +
+      `If the user's requested task has a matching form, use getFormLink instead and do not return this page link as a substitute. ` +
+      `Available pages: ${pageList}. Do not use for opening a specific form.`,
     inputSchema: z.object({ page: z.enum(PAGE_IDS) }),
     execute: async ({ page }) => {
       if (!describePortalPage(page, audience)) {

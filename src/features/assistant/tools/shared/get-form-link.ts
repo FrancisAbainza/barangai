@@ -56,9 +56,11 @@ export function buildGetFormLinkTool(role: keyof typeof ROLES) {
 
   return tool({
     description:
-      "Get the link that opens one of these forms, so the user can fill it in right away. Call it when the user wants " +
-      "to fill in one of them now, or asks how to, even when they haven't given any details, and once for each form " +
-      "when they ask for several. Only for a form that matches what they asked for, never the closest one. Never ask " +
+      "Get the direct link that opens one of these forms, so the user can fill it in right away. This takes priority " +
+      "over a link to the page containing the form. Call it whenever the user's requested task has a matching form, " +
+      "whether they want to do it now or ask how to do it, even when they haven't given any details, and once for " +
+      "each matching form when they ask for several. Only for a form that matches what they asked for, never the " +
+      "closest one. Do not return the containing page link as a substitute for a matching form link. Never ask " +
       "for a form's details in the chat: they fill them in on the form, which also has fields you can't fill (uploads, " +
       "map locations, most dates). Court reservation links are returned by checkCourtAvailability only after all " +
       "reservation checks pass. Other forms, with the fields you can prefill:\n" +
