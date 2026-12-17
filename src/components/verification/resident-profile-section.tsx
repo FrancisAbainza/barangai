@@ -55,7 +55,10 @@ export default function ResidentProfileSection({
   const { mutateAsync: submitProfile } = useMutation({
     mutationFn: async (data: ResidentProfileFormValues) => {
       setVerificationFailure(null);
-      const verification = await checkResidentCredentialsInRBIM(data);
+      const verification = await checkResidentCredentialsInRBIM({
+        firstName: data.firstName,
+        lastName: data.lastName,
+      });
       if (verification.status !== "verified") return verification;
 
       const uploadedValidIdFront = await syncMedia(

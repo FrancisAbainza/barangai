@@ -92,8 +92,8 @@ export default function RBIMManager() {
         <div>
           <CardTitle className="text-lg">Registry of Barangay Inhabitants and Migrants (RBIM)</CardTitle>
           <CardDescription>
-            Upload an RBIM spreadsheet to replace the existing records and stored workbook. The workbook is private to
-            barangay admins.
+            Upload an RBIM spreadsheet to replace the existing records and stored workbook. The RBIM will serve as the
+            basis for resident verification. The workbook is private to barangay admins.
           </CardDescription>
         </div>
       </CardHeader>
