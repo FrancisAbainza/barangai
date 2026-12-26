@@ -2,6 +2,9 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* Sample code in the Claude Code skills would otherwise add unused classes. */
+@source not "../../.claude";
+
 @custom-variant dark (&:is(.dark *):not(.light *));
 
 @theme inline {

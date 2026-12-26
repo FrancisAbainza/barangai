@@ -1,0 +1,92 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Commands
+
+```bash
+npm run dev              # Dev server on http://localhost:3000
+npm run build            # Production build, including the type check
+npm run lint             # ESLint (single file: npx eslint src/path/file.tsx)
+npx tsc --noEmit         # Type check only
+npx drizzle-kit push     # Sync src/db/schema.ts to the Neon database
+npx drizzle-kit studio   # Database GUI
+npm run backfill:user-snapshots   # One-time: copy existing Clerk users into user_snapshots
+```
+
+- There is no test suite.
+- `tsc` also checks the generated `.next/dev/types`, so errors there about missing `page.js` files come from deleted routes, not from the source.
+- `postinstall` patches `next-themes` in `node_modules` (`scripts/patch-next-themes.mjs`) and fails if an upgrade changes the code it patches.
+
+### Database changes
+
+- Tables are synced with `push`. Never run `drizzle-kit generate`: `drizzle/` holds only the pgvector migration, so it would write a migration that recreates every table.
+- The owner applies changes to the live database. Don't run `push` without asking.
+- `select()` names every schema column, so a column added to the schema breaks queries on that table until it exists in the database.
+
+## Architecture
+
+Next.js 16 App Router app for a Philippine barangay: a public site plus a `/portal` for residents and staff. Stack: Clerk (auth), Neon Postgres with Drizzle, React Query, Cloudflare R2, Google Maps, and the Vercel AI SDK with OpenAI. `@/*` maps to `src/*`.
+
+### Auth and roles
+
+- `src/proxy.ts` is the Clerk middleware (Next 16's name for middleware). It holds the matchers for protected, admin-only, super-admin-only and resident-only routes, and redirects signed-in users from public pages to their `/portal` counterparts. A new restricted page needs an entry there.
+- The role is in Clerk `publicMetadata.role`, exposed to the server as `sessionClaims.metadata.role`. Only `admin` and `superadmin` are stored; no role means resident. Use the helpers in `src/lib/roles.ts` (client-safe), since `isAdminRole` includes super admins.
+- Server actions enforce authorization themselves with `src/lib/auth.ts`: `getAuthRole`, `requireAdmin`, `requireSuperAdmin`, and `requireSubmitter` for submitting requests.
+- Most feature pages pick `admin-<domain>.tsx` or `resident-<domain>.tsx` by role. That only decides the UI, so actions must also withhold data the viewer shouldn't see (e.g. `fetchComplaintsPage` blanks the complainant on followed complaints).
+
+### Resident verification (RBIM)
+
+Residents can't enter `/portal` until their profile is `Verified`; `src/app/portal/layout.tsx` redirects them to `/verification`. Verification matches their Clerk primary email plus first and last name against `rbim_records`, the registry an admin uploads as a spreadsheet in Barangay Settings (`src/lib/rbim-identity.ts`).
+
+A profile's status is recomputed in several places, so keep them consistent: `saveResidentProfile`, `saveRBIMRecords` (replaces all records, then rechecks every profile) and the Clerk webhook on `user.updated`. `requireSubmitter` also rechecks the match on each submission. Admins skip all of this.
+
+### Data flow
+
+Client components call server actions in `src/actions/<domain>.ts` through React Query. API routes exist only for R2, the chat, the Clerk webhook and the cron job.
+
+- **Query keys** start with the domain (`["complaints", "admin", "stats"]`), and mutations invalidate the whole prefix (`["complaints"]`). `revalidatePath` is used only for server-rendered settings.
+- **Per domain:** `src/components/<domain>/` (`dialogs/`, `forms/`, tables), a Zod schema in `src/schemas/`, and labels, badge variants and reference numbers in `src/lib/pages/<domain>.ts`. Enum values live in the schema files and feed the `pgEnum`s in `src/db/schema.ts`.
+- **User names and emails** live in Clerk, not in the tables. Actions join them in memory with `getUserDisplayInfoMap` (`src/lib/clerk-users.ts`), which falls back to `user_snapshots` for deleted users. It fetches at most 100 users per call.
+- **No interactive transactions:** the database client is `neon-http`. Use `db.batch` for writes that must succeed together.
+- **`"use server"` files:** don't re-export types with `export type { X }`; it causes a runtime ReferenceError. Declaring types there is fine.
+- **Dates:** filters and calendar days are Philippine time, so build boundaries with an explicit `+08:00` offset rather than relying on the server's time zone.
+- `barangay_settings` and `rbim_registry` are singleton rows with `id = 1`.
+
+### Side effects of a status change or deletion
+
+Actions that change or delete a submission also have to:
+
+1. Notify the resident with `notifyStatusChange` or `notifyDeletion` (`src/lib/notify.ts`), which also sends Web Push notifications. These skip admins and the person making the change.
+2. Record admin actions with `logAudit` (`src/lib/audit.ts`) after the change is saved. If residents can call the action too, log only when `isAdmin`. New actions or entity types go in `src/lib/pages/audit-logs.ts` and need no database change.
+
+`setComplaintStatus` and `deleteComplaint` in `src/actions/complaints.ts` show the full pattern. Separately, a daily Vercel cron (`vercel.json`) marks document requests `Expired` after 7 days in `Ready for Pickup`; it needs `CRON_SECRET`.
+
+### File storage
+
+The browser uploads straight to R2 with presigned URLs from `/api/r2`, using the helpers in `src/lib/storage.ts`. Every upload location must be listed there in `PUBLIC_UPLOAD_PREFIXES` (anyone can view, only admins can upload) or `PRIVATE_UPLOAD_PREFIXES`, or the upload is rejected. Files are stored in JSON columns as `Omit<MediaItem, "file">[]`. Any signed-in user with the key can read a private file, except `rbim-registry/`, which is admin-only.
+
+### Dialogs in the URL
+
+`?view=<id>` (`useViewParam`) opens a record's details and `?dialog=<id>` (`useDialogParam`) opens a create form, optionally filled in with `?prefill=`. Notifications, the admin home page and the AI assistant link to these, so keep them working when changing a page. The hooks need a Suspense boundary, which the portal layout provides.
+
+### AI assistant
+
+The assistant lives in `src/features/assistant/`, and `/api/chat` only checks auth and delegates to its `server.ts`. Tools are grouped by who can use them (`resident/`, `admin/`, `shared/`). Pages and forms it can link to are registered in `portal-navigation.ts` and `portal-dialogs.ts`, so a new portal page or create form should be added there. Read `src/features/assistant/README.md` and `docs/ai-assistant.md` before changing it.
+
+Other OpenAI calls: complaint triage and response planning (`src/actions/complaints.ts`) and knowledge base embedding (`src/actions/knowledge-base.ts`).
+
+## Documentation
+
+- `README.md` covers setup of each external service. Its environment variable list omits `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `CRON_SECRET`.
+- `docs/walkthroughs/` traces the main flows (document requests, complaints, court reservations, businesses, push notifications, the assistant) in the order the code runs.
+
+## Skills
+
+Skills are in `.claude/skills/`. Three are specific to this project:
+
+- `add-portal-feature`: checklists of the files to touch when adding a page, form, action, status or submission type.
+- `check-ui`: how to screenshot and test pages in headless Chrome.
+- `update-user-manual`: the user manual's source and how to rebuild the PDF.
+
+The others are published skills tracked in `skills-lock.json`; update them with `npx skills update -p`, not by hand. Where one disagrees with this file, follow this file. For example, keep `createRouteMatcher` in `src/proxy.ts`, call OpenAI through `@ai-sdk/openai` rather than the AI Gateway, and don't switch the shadcn preset.
