@@ -1,8 +1,7 @@
-import { openai } from "@ai-sdk/openai";
+import { textModel, textModelOptions } from "@/lib/openai";
 
 export const assistantModelConfig = {
-  model: openai("gpt-4o-mini"),
-  temperature: 0.2,
+  model: textModel,
   maxSteps: 8,
-  parallelToolCalls: false,
+  providerOptions: { openai: { ...textModelOptions, parallelToolCalls: false } },
 } as const;

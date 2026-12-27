@@ -1,6 +1,7 @@
 import { tool } from "ai";
 import z from "zod";
 import { getBarangaySettings } from "@/actions/settings";
+import { FREE_CLEARANCE_PURPOSES } from "@/schemas/clearance-document-request-schema";
 
 export const getBarangaySettingsTool = tool({
   description:
@@ -23,6 +24,14 @@ export const getBarangaySettingsTool = tool({
         return {
           clearancePurposeFees: settings.clearancePurposeFees,
           additionalTransactionsPurposeFees: settings.additionalTransactionsPurposeFees,
+          free: [
+            "Certificate of Residency",
+            "Certificate of No Objection",
+            "Certificate of Indigency",
+            "Solo Parent Certification",
+            "Medical / Lab Assistance",
+            ...FREE_CLEARANCE_PURPOSES.map((purpose) => `Barangay Clearance for ${purpose}`),
+          ],
         };
       case "courtRates":
         return { courtDayRate: settings.courtDayRate, courtNightRate: settings.courtNightRate };

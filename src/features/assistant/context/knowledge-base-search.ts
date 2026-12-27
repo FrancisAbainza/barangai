@@ -9,6 +9,7 @@ import {
   MAX_KNOWLEDGE_BASE_CONTEXT_CHARS,
 } from "@/features/assistant/context/knowledge-base";
 import { getMessageText } from "@/features/assistant/context/message-utils";
+import { textModel, textModelOptions } from "@/lib/openai";
 
 // Server-only: imports the DB. Finds the knowledge base excerpts the chat route puts in the system prompt.
 
@@ -23,14 +24,15 @@ const SEARCH_QUERY_EARLIER_MESSAGES = 4;
 // the top few, so it answered with "go to the Document Request page". The query leaves out
 // "Barangay Maduya" and "portal": every excerpt has them, so with them in, "How to process resident
 // requests as an admin in the Barangay Maduya Portal?" matched the manual's introduction instead.
+// The prompt says "an admin" for the same reason: "a barangay admin" got copied into the query.
 async function writeSearchQuery(conversation: UIMessage[], isAdmin: boolean): Promise<string> {
   const transcript = conversation
     .map((message) => `${message.role === "user" ? "User" : "Assistant"}: ${getMessageText(message)}`)
     .join("\n\n");
 
   const { text } = await generateText({
-    model: openai("gpt-4o-mini"),
-    temperature: 0,
+    model: textModel,
+    providerOptions: { openai: textModelOptions },
     system: `You write search queries for a barangay's knowledge base: its portal manual and other documents its admins uploaded. Given a conversation, write one short English query for relevant policies, history, services, requirements, or procedures, or return an empty string if none is needed.
 - Write it as a plain question that says who does what, e.g. "How does a resident cancel a pending court reservation?", not a list of keywords.
 - Translate the user's question from any language into English while preserving its meaning.
@@ -39,7 +41,7 @@ async function writeSearchQuery(conversation: UIMessage[], isAdmin: boolean): Pr
 - Name the specific feature and what the user wants to do with it, in the portal's terms where they apply: Document Request, Barangay Clearance, Certificate of Residency, Certificate of No Objection, Certificate of Indigency, Solo Parent Certification, Medical / Lab Assistance, Additional Transactions, Tel Net Tower, Fiber Optic Cable, Pickup at Barangay Hall, Online Soft Copy, Complaint, blotter, Court Reservation, Community Hub business, News & Announcements, Transparency project, Resident Credentials, Notifications, Submission Info, Barangay Settings, User Management, Audit Logs, AI Assistant, Knowledge Base. When the user says "request" without saying what kind, write "document request".
 - Don't turn a question about the barangay itself, such as its rules, fees, requirements, programs or services, into one about using the portal.
 - Leave out "Barangay Maduya" and "portal": every part of the manual mentions them.
-The user is signed in as ${isAdmin ? "a barangay admin, so a question about requests, complaints, reservations or businesses is about reviewing and processing residents' submissions, not submitting one" : "a resident"}. Reply with the query only.`,
+The user is signed in as ${isAdmin ? "an admin, so a question about requests, complaints, reservations or businesses is about reviewing and processing residents' submissions, not submitting one" : "a resident"}. Reply with the query only.`,
     prompt: transcript,
   });
 

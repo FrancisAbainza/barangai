@@ -40,12 +40,11 @@ export async function streamAssistantReply({
   const prioritizeFormLink = shouldPrioritizeFormLink(messages, isAdmin);
   const result = streamText({
     model: assistantModelConfig.model,
-    temperature: assistantModelConfig.temperature,
     system: systemPrompt,
     messages: await convertToModelMessages(messages, { tools, ignoreIncompleteToolCalls: true }),
     tools,
     stopWhen: stepCountIs(assistantModelConfig.maxSteps),
-    providerOptions: { openai: { parallelToolCalls: assistantModelConfig.parallelToolCalls } },
+    providerOptions: assistantModelConfig.providerOptions,
     prepareStep: ({ stepNumber }) =>
       prioritizeFormLink && stepNumber === 0
         ? { toolChoice: { type: "tool", toolName: "getFormLink" } }

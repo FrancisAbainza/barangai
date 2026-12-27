@@ -216,4 +216,4 @@ Things to watch for when testing. Each one is explained in [AI assistant](ai-ass
 - **List limits.** The tools read at most 10 submissions of each kind, 20 news posts, 50 businesses, 50 transparency projects (budget totals still cover all of them), 30 audit log entries and 7 dates of court availability.
 - **Retrieval.** Knowledge base excerpts come from a similarity search with a low cutoff. A how-to answer is only as complete as the uploaded PDF.
 
-The model runs at a low temperature, so a bad habit tends to show up nearly every time. Check a change by running the same prompt several times and making sure every link in the reply opens what it says.
+Replies vary between runs. Check a change by running the same prompt several times and making sure every link in the reply opens what it says.

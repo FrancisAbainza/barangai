@@ -4,11 +4,11 @@ The portal calls OpenAI in seven places, all through the Vercel AI SDK (`ai` and
 
 | Feature | Model | Where | Who | Trigger |
 |---|---|---|---|---|
-| Chat assistant | `gpt-4o-mini`, temperature 0.2 | `src/app/api/chat/route.ts` | Signed-in users | Every chat message |
-| Knowledge base search query | `gpt-4o-mini`, temperature 0 | `src/features/assistant/context/knowledge-base-search.ts` | (part of the chat) | Every chat message, before the reply |
+| Chat assistant | `gpt-6-luna`, low reasoning effort | `src/app/api/chat/route.ts` | Signed-in users | Every chat message |
+| Knowledge base search query | `gpt-6-luna`, low reasoning effort | `src/features/assistant/context/knowledge-base-search.ts` | (part of the chat) | Every chat message, before the reply |
 | Embeddings | `text-embedding-3-small`, 1536 dimensions | `knowledge-base-search.ts`, `src/actions/knowledge-base.ts` | (chat), admins | Every chat message; each PDF upload |
-| Complaint triage | `gpt-4o-mini`, temperature 0 | `analyzeComplaint`, `src/actions/complaints.ts` | Signed-in users | Submitting a complaint |
-| Complaint response plan | `gpt-4o-mini` | `generateComplaintInsight`, `src/actions/complaints.ts` | Admins | "Generate Insight" in a complaint's Submission Info |
+| Complaint triage | `gpt-6-luna`, low reasoning effort | `analyzeComplaint`, `src/actions/complaints.ts` | Signed-in users | Submitting a complaint |
+| Complaint response plan | `gpt-6-luna`, low reasoning effort | `generateComplaintInsight`, `src/actions/complaints.ts` | Admins | "Generate Insight" in a complaint's Submission Info |
 | Valid ID check | `gpt-6-luna`, low reasoning effort | `checkValidIdPhoto`, `src/lib/valid-id-check.ts` | Residents | Submitting the verification form or Update Valid ID |
 | Voice input | `gpt-4o-mini-transcribe` | `transcribeVoiceInput`, `src/features/assistant/actions/voice-transcription.ts` | Signed-in users | The microphone in the chat input |
 
@@ -21,7 +21,7 @@ A floating widget on every portal page (`AiAssistantWidget`, mounted in `src/app
 1. checks the user is signed in, and whether they're an admin or super admin
 2. in parallel, finds the knowledge base excerpts that match the conversation, and loads the barangay settings and both officials lists
 3. builds the role's tools (`buildResidentTools` or `buildAdminTools`) and the system prompt
-4. streams `gpt-4o-mini` with up to 8 steps and one tool call per step
+4. streams `gpt-6-luna` with up to 8 steps and one tool call per step
 
 The tools look up live data (the user's submissions, court availability and fees, businesses, news, projects, and for admins the workload, analytics and audit logs) and return ready-made links. The assistant sends the user somewhere by writing a markdown link to a portal page, which the chat panel shows as a button, and it can open a form with details already filled in through `?dialog=<id>&prefill=<json>`.
 
@@ -54,9 +54,9 @@ addKnowledgeBaseDocument({ key }) ──►  1. read the PDF back from R2
 
 For each chat message, `getRelevantContext(messages, isAdmin)`:
 
-1. asks `gpt-4o-mini` (temperature 0) to rewrite the latest message and up to 4 before it as one short English question, since the manual is in English and follow-ups often don't say what they're about. An admin's query gets "Admin: " in front so it matches the manual's admin sections.
+1. asks `gpt-6-luna` to rewrite the latest message and up to 4 before it as one short English question, since the manual is in English and follow-ups often don't say what they're about. An admin's query gets "Admin: " in front so it matches the manual's admin sections.
 2. embeds that question
-3. ranks every chunk in Postgres by cosine similarity (`1 - cosineDistance(...)`) and keeps the top 5 above 0.2 (`KNOWLEDGE_BASE_TOP_K`), each labeled with its document's file name
+3. ranks every chunk in Postgres by cosine similarity (`1 - cosineDistance(...)`) and keeps the top 8 above 0.2 (`KNOWLEDGE_BASE_TOP_K`), each labeled with its document's file name
 
 Relevant excerpts are added to the system prompt in a clearly marked reference block. Live barangay settings and officials are retrieved with database tools, and retrieved passages are treated as reference data rather than instructions.
 

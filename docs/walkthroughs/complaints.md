@@ -87,13 +87,13 @@ Calls two server actions at once and waits for both. If the duplicate check fail
 
 ```ts
 const { object } = await generateObject({
-  model: openai("gpt-4o-mini"),
+  model: textModel,
   schema: complaintInsightsSchema,
-  temperature: 0,
+  providerOptions: { openai: textModelOptions },
   prompt: `You are triaging a resident complaint submitted to a Philippine barangay (village) administrative office. …
 ```
 
-After checking the user is signed in (lines 30-31), it sends the subject and description to `gpt-4o-mini`. `generateObject` makes the reply fit `complaintInsightsSchema` ([complaint-schema.ts:21-24](../../src/schemas/complaint-schema.ts#L21-L24)): one of the categories and one of Low, Medium, High or Urgent. The rubric at lines 44-51 bases the priority on what happened, not on how upset the resident sounds. Temperature 0 gives the same answer for the same text. For a clogged drain it returns something like `{ category: "Sanitation", priority: "Medium" }`.
+After checking the user is signed in (lines 30-31), it sends the subject and description to `gpt-6-luna` ([openai.ts:5](../../src/lib/openai.ts#L5)). `generateObject` makes the reply fit `complaintInsightsSchema` ([complaint-schema.ts:21-24](../../src/schemas/complaint-schema.ts#L21-L24)): one of the categories and one of Low, Medium, High or Urgent. The rubric at lines 44-51 bases the priority on what happened, not on how upset the resident sounds. For a clogged drain it returns something like `{ category: "Sanitation", priority: "Medium" }`.
 
 ### On the server, at the same time: complaints nearby
 
@@ -416,21 +416,22 @@ mutationFn: () =>
 
 Sends the complaint's details to the server action.
 
-**31.** [complaints.ts:69-85](../../src/actions/complaints.ts#L69-L85)
+**31.** [complaints.ts:69-86](../../src/actions/complaints.ts#L69-L86)
 
 ```ts
 await requireAdmin();
 
 const { object } = await generateObject({
-  model: openai("gpt-4o-mini"),
+  model: textModel,
   schema: complaintAiInsightSchema,
+  providerOptions: { openai: textModelOptions },
   prompt: `You are assisting officials at a Philippine barangay (village) administrative office in planning their response to a resident complaint. …`,
 });
 
 await db.update(complaintsTable).set({ aiInsight: object }).where(eq(complaintsTable.id, data.id));
 ```
 
-Admins only. `gpt-4o-mini` fills in `complaintAiInsightSchema` ([complaint-schema.ts:30-50](../../src/schemas/complaint-schema.ts#L30-L50)): a budget range, manpower, a timeframe, a suggested solution, resources, a public safety risk level and prevention advice. The result is saved on the complaint, replacing any earlier one. It isn't audit logged.
+Admins only. `gpt-6-luna` fills in `complaintAiInsightSchema` ([complaint-schema.ts:30-50](../../src/schemas/complaint-schema.ts#L30-L50)): a budget range, manpower, a timeframe, a suggested solution, resources, a public safety risk level and prevention advice. The result is saved on the complaint, replacing any earlier one. It isn't audit logged.
 
 **32.** [view-complaint-dialog.tsx:107](../../src/components/complaint/dialogs/view-complaint-dialog.tsx#L107)
 

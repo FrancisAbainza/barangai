@@ -102,6 +102,7 @@ export function buildCheckCourtAvailabilityTool() {
         if (dateError) return { error: dateError };
       }
       const parsedStart = startTime ? parseTimeInput(startTime.padStart(5, "0")) : null;
+      // An endTime the model doesn't need can come as "".
       const requestedEnd = endTime ? parseCourtEndTime(endTime) : null;
       if (startTime && parsedStart === null) {
         return { error: 'Send startTime in 24-hour "HH:MM", e.g. "16:00".' };
@@ -125,7 +126,7 @@ export function buildCheckCourtAvailabilityTool() {
         if (
           start > COURT_LAST_START ||
           !Number.isInteger(duration) ||
-          (durationHours !== undefined && endTime !== undefined && requestedEnd !== end)
+          (requestedEnd !== null && requestedEnd !== end)
         ) {
           return { error: "Reservation start times must be from 8:00 AM to 9:00 PM, end by 10:00 PM, and last a whole number of hours." };
         }

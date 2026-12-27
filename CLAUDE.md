@@ -74,7 +74,7 @@ The browser uploads straight to R2 with presigned URLs from `/api/r2`, using the
 
 The assistant lives in `src/features/assistant/`, and `/api/chat` only checks auth and delegates to its `server.ts`. Tools are grouped by who can use them (`resident/`, `admin/`, `shared/`). Pages and forms it can link to are registered in `portal-navigation.ts` and `portal-dialogs.ts`, so a new portal page or create form should be added there. Read `src/features/assistant/README.md` and `docs/ai-assistant.md` before changing it.
 
-Other OpenAI calls: complaint triage and response planning (`src/actions/complaints.ts`) and knowledge base embedding (`src/actions/knowledge-base.ts`).
+The text model and its settings are in `src/lib/openai.ts`, which the assistant and the complaint features share. Other OpenAI calls: complaint triage and response planning (`src/actions/complaints.ts`), the valid ID check (`src/lib/valid-id-check.ts`) and knowledge base embedding (`src/actions/knowledge-base.ts`).
 
 ## Documentation
 

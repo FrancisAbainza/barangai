@@ -121,7 +121,7 @@ const query = await writeSearchQuery(conversation, isAdmin);
 Runs `writeSearchQuery`:
 
 - [knowledge-base-search.ts:30-32](../../src/features/assistant/context/knowledge-base-search.ts#L30-L32) turns the messages into a transcript: `User: Gusto kong mag-file ng complaint tungkol sa sirang streetlight.`
-- [knowledge-base-search.ts:34-46](../../src/features/assistant/context/knowledge-base-search.ts#L34-L46) asks `gpt-4o-mini`, at temperature 0, to rewrite it as one short English question in the manual's terms (the rules are at lines 37-44). It returns something like "How does a resident file a complaint about a broken streetlight?"
+- [knowledge-base-search.ts:34-46](../../src/features/assistant/context/knowledge-base-search.ts#L34-L46) asks `gpt-6-luna` to rewrite it as one short English question in the manual's terms (the rules are at lines 37-44). It returns something like "How does a resident file a complaint about a broken streetlight?"
 
 The manual is in English, and Filipino or Taglish messages match it poorly as they are, as do follow-ups like "eh yung soft copy?" that don't say what they're about (see [Knowledge base search](../ai-assistant.md#knowledge-base-search)).
 
@@ -159,7 +159,7 @@ const chunks = await db
   .limit(KNOWLEDGE_BASE_TOP_K);
 ```
 
-pgvector ranks every chunk of every document by how close its embedding is to the query's, inside Postgres. The query returns the 5 closest (`KNOWLEDGE_BASE_TOP_K`, [knowledge-base.ts:13](../../src/features/assistant/context/knowledge-base.ts#L13)) with a similarity above 0.2.
+pgvector ranks every chunk of every document by how close its embedding is to the query's, inside Postgres. The query returns the 8 closest (`KNOWLEDGE_BASE_TOP_K`, [knowledge-base.ts:13](../../src/features/assistant/context/knowledge-base.ts#L13)) with a similarity above 0.2.
 
 **15.** [knowledge-base-search.ts:70-75](../../src/features/assistant/context/knowledge-base-search.ts#L70-L75)
 
@@ -233,7 +233,7 @@ const audience: PortalAudience = isSuperAdmin ? "superAdmin" : isAdmin ? "admin"
 
 The prompt doesn't list the tools. The model learns them from each tool's description.
 
-**19.** [route.ts:48](../../src/app/api/chat/route.ts#L48)
+**19.** [server.ts:44](../../src/features/assistant/server.ts#L44)
 
 ```ts
 messages: await convertToModelMessages(messages, { tools, ignoreIncompleteToolCalls: true }),
@@ -241,21 +241,21 @@ messages: await convertToModelMessages(messages, { tools, ignoreIncompleteToolCa
 
 Turns the browser's messages into the form OpenAI takes. Earlier tool calls go in with their results, so the model sees what it looked up before.
 
-**20.** [route.ts:34-58](../../src/app/api/chat/route.ts#L34-L58)
+**20.** [server.ts:41-52](../../src/features/assistant/server.ts#L41-L52)
 
 ```ts
 const result = streamText({
-  model: openai("gpt-4o-mini"),
-  temperature: 0.2,
+  model: assistantModelConfig.model,
   // …system, messages, tools
-  stopWhen: stepCountIs(8),
-  providerOptions: { openai: { parallelToolCalls: false } },
+  stopWhen: stepCountIs(assistantModelConfig.maxSteps),
+  providerOptions: assistantModelConfig.providerOptions,
+  // …prepareStep
 });
 ```
 
-Starts the model. `temperature: 0.2` keeps it copying details exactly. `stopWhen: stepCountIs(8)` lets it take up to 8 **steps**: each step is one call to OpenAI, which either calls a tool or writes the reply. `parallelToolCalls: false` limits it to one tool per step.
+Starts the model with the settings in [model.ts:3-7](../../src/features/assistant/config/model.ts#L3-L7): `gpt-6-luna` with low reasoning effort ([openai.ts:5-12](../../src/lib/openai.ts#L5-L12)). `stopWhen` lets it take up to 8 **steps**: each step is one call to OpenAI, which either calls a tool or writes the reply. `parallelToolCalls: false` limits it to one tool per step.
 
-**21.** [route.ts:60](../../src/app/api/chat/route.ts#L60)
+**21.** [server.ts:54](../../src/features/assistant/server.ts#L54)
 
 ```ts
 return result.toUIMessageStreamResponse();

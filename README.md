@@ -58,7 +58,7 @@ See [docs/ai-assistant.md](docs/ai-assistant.md) for how it works.
 | Forms | React Hook Form, Zod |
 | File storage | Cloudflare R2 (presigned URLs) |
 | Maps | Google Maps through `@vis.gl/react-google-maps` |
-| AI | [Vercel AI SDK](https://ai-sdk.dev) with OpenAI (`gpt-4o-mini`, `text-embedding-3-small`, `gpt-4o-mini-transcribe`), LangChain text splitters, unpdf |
+| AI | [Vercel AI SDK](https://ai-sdk.dev) with OpenAI (`gpt-6-luna`, `text-embedding-3-small`, `gpt-4o-mini-transcribe`), LangChain text splitters, unpdf |
 
 ## Getting started
 

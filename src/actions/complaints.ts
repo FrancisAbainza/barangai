@@ -2,12 +2,12 @@
 
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { generateObject } from "ai";
-import { openai } from "@ai-sdk/openai";
 import { and, asc, count, desc, eq, gte, ilike, inArray, like, lte, ne, notInArray, or, sql } from "drizzle-orm";
 import { getAuthRole, requireAdmin, requireSubmitter } from "@/lib/auth";
 import { deleteNotificationsFor, notifyDeletion, notifyStatusChange } from "@/lib/notify";
 import { getUserDisplayInfo, getUserDisplayInfoMap } from "@/lib/clerk-users";
 import { logAudit } from "@/lib/audit";
+import { textModel, textModelOptions } from "@/lib/openai";
 import { formatReferenceNumber, referenceNumberSearchPattern } from "@/lib/pages/complaints";
 import { distanceInMeters } from "@/lib/geolocation";
 import { db } from "@/db/config";
@@ -31,9 +31,9 @@ export async function analyzeComplaint(data: AnalyzeComplaintInput): Promise<Com
   if (!userId) throw new Error("Unauthorized");
 
   const { object } = await generateObject({
-    model: openai("gpt-4o-mini"),
+    model: textModel,
     schema: complaintInsightsSchema,
-    temperature: 0,
+    providerOptions: { openai: textModelOptions },
     prompt: `You are triaging a resident complaint submitted to a Philippine barangay (village) administrative office. The complaint may be written in English, Filipino, or a mix of both.
 
 Subject: ${data.subject}
@@ -69,8 +69,9 @@ export async function generateComplaintInsight(
   await requireAdmin();
 
   const { object } = await generateObject({
-    model: openai("gpt-4o-mini"),
+    model: textModel,
     schema: complaintAiInsightSchema,
+    providerOptions: { openai: textModelOptions },
     prompt: `You are assisting officials at a Philippine barangay (village) administrative office in planning their response to a resident complaint.
 
 Subject: ${data.subject}

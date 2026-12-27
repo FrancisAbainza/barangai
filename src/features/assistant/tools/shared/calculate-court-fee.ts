@@ -46,8 +46,9 @@ export function buildCalculateCourtFeeTool() {
         return { error: "Court reservations may start only from 8:00 AM to 9:00 PM." };
       }
 
+      // The one the model doesn't need can come as "".
       const end =
-        endTime !== undefined
+        endTime
           ? parseCourtEndTime(endTime)
           : durationHours !== undefined
             ? start + durationHours * 60
