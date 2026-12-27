@@ -7,6 +7,7 @@ export const documentRequestSettingsFormSchema = z.object({
     .string()
     .min(10, "Enter a valid GCash number")
     .max(13, "Enter a valid GCash number"),
+  gcashAccountName: z.string().trim().min(1, "GCash account name is required").max(100, "GCash account name is too long"),
   clearancePurposeFees: z.record(
     z.enum(PAID_CLEARANCE_PURPOSES),
     z.number({ error: "Enter a fee" }).nonnegative("Fee must be zero or greater")

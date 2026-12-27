@@ -31,10 +31,12 @@ export const COURT_DAY_HOURS = "8:00 AM - 6:00 PM";
 export const COURT_NIGHT_HOURS = "6:00 PM - 10:00 PM";
 export const DEFAULT_COURT_DAY_RATE = 50;
 export const DEFAULT_COURT_NIGHT_RATE = 100;
+// The size of the `purpose` column.
+export const COURT_PURPOSE_MAX_LENGTH = 255;
 
 export function isPastCourtReservationStartTime(date: string, startTime: number): boolean {
   const now = getPhilippineTime();
-  return date === now.date && startTime < now.minutes;
+  return date < now.date || (date === now.date && startTime < now.minutes);
 }
 
 export function isFridayCourtReservationDate(date: string | Date): boolean {

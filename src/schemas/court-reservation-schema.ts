@@ -7,6 +7,7 @@ import {
   COURT_CLOSE,
   COURT_LAST_START,
   COURT_OPEN_START,
+  COURT_PURPOSE_MAX_LENGTH,
   parseTimeInput,
 } from "@/lib/pages/court-reservations";
 
@@ -16,7 +17,11 @@ export function getCourtReservationFormSchema(isAdmin: boolean) {
   return z
     .object({
       date: z.string().min(1, "Please select a date"),
-      purpose: z.string().trim().min(1, "Please provide the purpose of your reservation"),
+      purpose: z
+        .string()
+        .trim()
+        .min(1, "Please provide the purpose of your reservation")
+        .max(COURT_PURPOSE_MAX_LENGTH, `Purpose must be ${COURT_PURPOSE_MAX_LENGTH} characters or less`),
       // "HH:MM" from a `TimePicker`; converted to minutes after midnight on submit.
       startTime: z
         .string()
@@ -42,7 +47,7 @@ export function getCourtReservationFormSchema(isAdmin: boolean) {
     .refine(
       ({ date, startTime }) => {
         const start = parseTimeInput(startTime);
-        return start === null || !isPastCourtReservationStartTime(date, start);
+        return !date || start === null || !isPastCourtReservationStartTime(date, start);
       },
       { path: ["startTime"], message: "Start time must be in the future." }
     )

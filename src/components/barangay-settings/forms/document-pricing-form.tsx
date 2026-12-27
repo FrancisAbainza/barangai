@@ -49,6 +49,21 @@ export default function DocumentPricingForm({
           <FieldError errors={[errors.gcashNumber]} />
         </Field>
 
+        <Field data-invalid={!!errors.gcashAccountName}>
+          <FieldLabel htmlFor="gcashAccountName">GCash Account Name</FieldLabel>
+          <FieldDescription>
+            The full name registered on that GCash account. Residents see it too, and the AI compares it with the name
+            on their receipts.
+          </FieldDescription>
+          <Input
+            {...register("gcashAccountName")}
+            id="gcashAccountName"
+            placeholder="e.g. Juan Dela Cruz"
+            aria-invalid={!!errors.gcashAccountName}
+          />
+          <FieldError errors={[errors.gcashAccountName]} />
+        </Field>
+
         <Separator />
         <h3 className="text-sm font-semibold">Barangay Clearance Fees</h3>
 

@@ -49,6 +49,10 @@ export default function DocumentRequestActionsMenu({
 
   const { mutate: changeStatus, isPending: isChangingStatus } = useMutation({
     mutationFn: async (status: DocumentRequest["status"]) => {
+      // The files are deleted only once the status change went through, since it can be refused.
+      const result = await setDocumentRequestStatus(request.id, status);
+      if (result?.error) throw new Error(result.error);
+
       // Claimed and Expired keep the pickup attachments; delete them when leaving those statuses.
       const hasPickupAttachments =
         request.status === "Ready for Pickup" || request.status === "Claimed" || request.status === "Expired";
@@ -66,7 +70,6 @@ export default function DocumentRequestActionsMenu({
         const keys = rejectionAttachments.map((item) => item.key).filter(Boolean) as string[];
         await Promise.all(keys.map((key) => deleteFile(key)));
       }
-      await setDocumentRequestStatus(request.id, status);
     },
     onSuccess: (_data, status) => {
       queryClient.invalidateQueries({ queryKey: ["document-requests"] });

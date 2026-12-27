@@ -6,7 +6,7 @@ import { READ_NOTIFICATION_RETENTION_DAYS } from "@/lib/pages/notifications";
 
 export default function PrivacyPage() {
   return (
-    <LegalPage icon={ShieldCheck} title="Privacy Policy" lastUpdated="December 27, 2026">
+    <LegalPage icon={ShieldCheck} title="Privacy Policy" lastUpdated="December 28, 2026">
       <p className="leading-relaxed text-foreground/85">
         {barangayName} protects your personal information in line with the Data Privacy Act of 2012 (Republic Act No.
         10173). This policy explains what the {barangayName}{" "}online portal (the &quot;Portal&quot;) collects, why we
@@ -110,7 +110,8 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>OpenAI</strong> for the AI assistant, turning voice messages into text, suggesting a category and
-            priority for complaints, and checking the front photo of your valid ID
+            priority for complaints, checking the front photo of your valid ID, and reading the payment receipts you
+            upload
           </li>
           <li>
             <strong>Google Maps</strong> for maps and for turning map locations into addresses

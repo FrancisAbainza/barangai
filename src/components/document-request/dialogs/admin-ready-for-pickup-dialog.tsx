@@ -32,10 +32,11 @@ export default function AdminReadyForPickupDialog({
         })
       );
 
-      await setDocumentRequestStatus(request.id, "Ready for Pickup", {
+      const result = await setDocumentRequestStatus(request.id, "Ready for Pickup", {
         message: data.message,
         attachments,
       });
+      if (result?.error) throw new Error(result.error);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["document-requests"] });
@@ -54,7 +55,13 @@ export default function AdminReadyForPickupDialog({
           <DialogTitle>Pickup Details</DialogTitle>
         </DialogHeader>
 
-        <DocumentRequestPickupForm onSubmit={submitPickupDetails} onCancel={() => onOpenChange(false)} />
+        <DocumentRequestPickupForm
+          onSubmit={async (data) => {
+            // onError already shows it, and an uncaught error opens Next.js's error screen in development.
+            await submitPickupDetails(data).catch(() => {});
+          }}
+          onCancel={() => onOpenChange(false)}
+        />
       </DialogContent>
     </Dialog>
   );

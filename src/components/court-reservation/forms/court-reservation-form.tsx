@@ -9,7 +9,7 @@ import {
   getCourtReservationFormSchema,
   CourtReservationFormValues,
 } from "@/schemas/court-reservation-schema";
-import { DEFAULT_GCASH_NUMBER } from "@/lib/barangay-data";
+import { DEFAULT_GCASH_ACCOUNT_NAME, DEFAULT_GCASH_NUMBER } from "@/lib/barangay-data";
 import {
   COURT_DAY_HOURS,
   COURT_NIGHT_HOURS,
@@ -44,11 +44,15 @@ import {
 } from "@/components/ui/select";
 import { Loader2, Send } from "lucide-react";
 import FileUploadField from "@/components/file-upload-field";
+import ReceiptReadingNotice from "@/components/receipt-reading-notice";
+import { useReceiptReading } from "@/hooks/use-receipt-reading";
 import DatePicker from "@/components/date-picker";
 import TimePicker from "@/components/time-picker";
 import { parseDateValue } from "@/lib/utils";
 
 interface CourtReservationFormProps {
+  // The reservation being edited, so its own time doesn't count as taken.
+  reservationId?: number;
   defaultValues?: Partial<CourtReservationFormValues>;
   onSubmit: (data: CourtReservationFormValues) => Promise<void>;
   onCancel?: () => void;
@@ -64,6 +68,7 @@ const baseDefaults: CourtReservationFormValues = {
 };
 
 export default function CourtReservationForm({
+  reservationId,
   defaultValues,
   onSubmit,
   onCancel,
@@ -93,8 +98,8 @@ export default function CourtReservationForm({
   const startTime = parseTimeInput(startTimeInput);
 
   const { data: takenRanges = [] } = useQuery({
-    queryKey: ["court-reservation-taken-ranges", date],
-    queryFn: () => getTakenTimeRanges(date),
+    queryKey: ["court-reservation-taken-ranges", date, reservationId],
+    queryFn: () => getTakenTimeRanges(date, reservationId),
     enabled: !!date,
   });
 
@@ -103,6 +108,7 @@ export default function CourtReservationForm({
     queryFn: () => getBarangaySettings(),
   });
   const gcashNumber = settings?.gcashNumber ?? DEFAULT_GCASH_NUMBER;
+  const gcashAccountName = settings?.gcashAccountName ?? DEFAULT_GCASH_ACCOUNT_NAME;
   const dayRate = settings?.courtDayRate ?? DEFAULT_COURT_DAY_RATE;
   const nightRate = settings?.courtNightRate ?? DEFAULT_COURT_NIGHT_RATE;
 
@@ -118,6 +124,7 @@ export default function CourtReservationForm({
     ? getCourtHourCharges(selectedRange.start, durationHours, dayRate, nightRate)
     : [];
   const totalAmount = charges.reduce((sum, charge) => sum + charge.rate, 0);
+  const receipt = useReceiptReading({ amountDue: totalAmount, gcashNumber, gcashAccountName });
   const conflict = selectedRange
     ? takenRanges.find((taken) => rangesOverlap(selectedRange, taken))
     : undefined;
@@ -129,6 +136,7 @@ export default function CourtReservationForm({
       });
       return;
     }
+    if (receipt.error) return;
     await onSubmit(values);
   }
 
@@ -225,12 +233,16 @@ export default function CourtReservationForm({
           
           <FieldDescription>
             <span className="block">Court hours: {COURT_OPERATING_HOURS}</span>
-            <span className="block">
-              Day rate ({COURT_DAY_HOURS}): {formatFee(dayRate)}/hour
-            </span>
-            <span className="block">
-              Night rate ({COURT_NIGHT_HOURS}): {formatFee(nightRate)}/hour
-            </span>
+            {!isAdmin && (
+              <>
+                <span className="block">
+                  Day rate ({COURT_DAY_HOURS}): {formatFee(dayRate)}/hour
+                </span>
+                <span className="block">
+                  Night rate ({COURT_NIGHT_HOURS}): {formatFee(nightRate)}/hour
+                </span>
+              </>
+            )}
           </FieldDescription>
           
           {selectedRange && (
@@ -257,43 +269,49 @@ export default function CourtReservationForm({
           
         </div>
 
-        {charges.length > 0 && (
-          <ul className="space-y-1 rounded-lg border p-3 text-xs">
-            {charges.map((charge) => (
-              <li key={charge.start} className="flex items-center justify-between gap-2">
-                <span>{formatTimeRange(charge)}</span>
-                <span className={cn("text-muted-foreground", !charge.isDayRate && "font-medium")}>
-                  {charge.isDayRate ? "Day" : "Night"} rate &middot; {formatFee(charge.rate)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        <div className="flex items-center justify-between rounded-lg border bg-muted/30 px-4 py-3">
-          <span className="text-sm font-medium">Total Amount Due</span>
-          <span className="text-lg font-semibold">{formatFee(totalAmount)}</span>
-        </div>
-
-        {/* Admins don't pay for court reservations, so they skip the payment upload. */}
+        {/* Admins reserve the court for free, so they see no charges or payment upload. */}
         {!isAdmin && (
-          <Controller
-            name="gcashPayment"
-            control={control}
-            render={({ field, fieldState }) => (
-              <FileUploadField
-                label="GCash Payment"
-                description={
-                  <>Send {formatFee(totalAmount)} to GCash {gcashNumber}, then upload a screenshot of the receipt.</>
-                }
-                files={field.value}
-                onFilesChange={field.onChange}
-                error={fieldState.error}
-                maxFiles={1}
-                accept={["images"]}
-              />
+          <>
+            {charges.length > 0 && (
+              <ul className="space-y-1 rounded-lg border p-3 text-xs">
+                {charges.map((charge) => (
+                  <li key={charge.start} className="flex items-center justify-between gap-2">
+                    <span>{formatTimeRange(charge)}</span>
+                    <span className={cn("text-muted-foreground", !charge.isDayRate && "font-medium")}>
+                      {charge.isDayRate ? "Day" : "Night"} rate &middot; {formatFee(charge.rate)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             )}
-          />
+
+            <div className="flex items-center justify-between rounded-lg border bg-muted/30 px-4 py-3">
+              <span className="text-sm font-medium">Total Amount Due</span>
+              <span className="text-lg font-semibold">{formatFee(totalAmount)}</span>
+            </div>
+
+            <Controller
+              name="gcashPayment"
+              control={control}
+              render={({ field, fieldState }) => (
+                <FileUploadField
+                  label="GCash Payment"
+                  description={
+                    <>Send {formatFee(totalAmount)} to GCash {gcashNumber} ({gcashAccountName}), then upload a screenshot of the whole receipt.</>
+                  }
+                  files={field.value}
+                  onFilesChange={(files) => {
+                    field.onChange(files);
+                    receipt.readAddedReceipt(files);
+                  }}
+                  error={receipt.error ?? fieldState.error}
+                  maxFiles={1}
+                  accept={["images"]}
+                />
+              )}
+            />
+            <ReceiptReadingNotice receipt={receipt} />
+          </>
         )}
 
         <div className="flex justify-end gap-2">

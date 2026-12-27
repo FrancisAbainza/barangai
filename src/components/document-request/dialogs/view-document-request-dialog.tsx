@@ -14,6 +14,9 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import MediaLightbox from "@/components/media-lightbox";
 import MediaPreviewList from "@/components/media-preview-list";
+import ReceiptCheckResult from "@/components/receipt-check-result";
+import { formatPaymentReferenceNumber } from "@/lib/payment-receipt";
+import { isAdminRole } from "@/lib/roles";
 import { fetchFile } from "@/lib/storage";
 import {
   statusBadgeVariant,
@@ -70,6 +73,7 @@ export default function ViewDocumentRequestDialog({
 
   // An online soft copy counts as claimed once its requester opens it while it's Ready for Pickup.
   const { user } = useUser();
+  const isAdmin = isAdminRole(user?.publicMetadata?.role as string | undefined);
   const queryClient = useQueryClient();
   const { mutate: claimSoftCopy } = useMutation({
     mutationFn: () => claimSoftCopyDocumentRequest(request.id),
@@ -158,6 +162,15 @@ export default function ViewDocumentRequestDialog({
                 <MediaPreviewList items={paymentReceipt} />
               </Field>
             )}
+
+            {request.paymentReferenceNumber && (
+              <Field>
+                <FieldLabel>Payment Reference Number</FieldLabel>
+                <p className="text-sm">{formatPaymentReferenceNumber(request.paymentReferenceNumber)}</p>
+              </Field>
+            )}
+
+            {isAdmin && paymentReceipt.length > 0 && <ReceiptCheckResult issues={request.receiptIssues} />}
 
             {supportingDocuments.length > 0 && (
               <Field>

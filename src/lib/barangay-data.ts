@@ -2,6 +2,7 @@ export const barangayName = "Barangay Maduya";
 export const barangayLogoSrc = "/images/logo.png";
 export const barangayCity = "City of Carmona, Cavite";
 export const DEFAULT_GCASH_NUMBER = "0917-123-4567";
+export const DEFAULT_GCASH_ACCOUNT_NAME = barangayName;
 
 // Fallback contact details used to seed/backfill barangay_settings; the live values are
 // editable by admins in Barangay Settings and shown on the public pages' hotline bar and

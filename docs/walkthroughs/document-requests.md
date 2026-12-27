@@ -89,6 +89,8 @@ onFilesChange([...files, ...toAdd]);
 
 The resident drops their screenshot on the uploader. It becomes a `MediaItem` holding the `File` itself, and the form field (`paymentReceipt`) holds the list. Nothing is uploaded yet. Files are uploaded only on submit, so a form the resident abandons leaves nothing in storage.
 
+Adding it also calls `readAddedReceipt` ([use-receipt-reading.ts](../../src/hooks/use-receipt-reading.ts)), which has the AI read a smaller copy of the image. `ReceiptReadingNotice` shows the amount and reference number it found. If the receipt can't be accepted, such as one for less than the fee, the field shows why (`getReceiptError` in [payment-receipt.ts](../../src/lib/payment-receipt.ts)) and the form doesn't submit until the resident uploads another.
+
 **7.** [clearance-document-request-form.tsx:84-87](../../src/components/document-request/forms/clearance-document-request-form.tsx#L84-L87)
 
 ```tsx
@@ -135,6 +137,7 @@ await createDocumentRequest({
   documentType: "Barangay Clearance",
   purpose: data.purpose,
   paymentReceipt,
+  paymentReferenceNumber: data.paymentReferenceNumber,
   receiveVia: data.receiveVia,
   preferredClaimAt: new Date(data.preferredClaimAt),
 });
@@ -169,7 +172,11 @@ await db.insert(documentRequestsTable).values({
 });
 ```
 
-Saves the request. The requester is the session's user, not anything the browser sent. `status` defaults to Pending ([schema.ts:197](../../src/db/schema.ts#L197)), with no handler. The fee isn't stored: the admin checks the receipt against the purpose. Submitting sends no notification and isn't audit logged.
+Saves the request. The requester is the session's user, not anything the browser sent. `status` defaults to Pending ([schema.ts:205](../../src/db/schema.ts#L205)), with no handler. The fee isn't stored. Submitting sends no notification and isn't audit logged.
+
+With a receipt, `checkPayment` runs first. It works out the purpose's fee from the settings, and `checkReceipt` ([receipt-check.ts](../../src/lib/receipt-check.ts)) has the AI read the uploaded file and applies the same rules as the form. It then looks for the reference number with `findPaymentReferenceUse` ([payment-reference-check.ts](../../src/lib/payment-reference-check.ts)). A receipt that breaks a rule, or was already used for another document request or court reservation by anyone, is returned as `{ error }`, and the dialog shows it. Rejected submissions don't count, since their resident submits again with the same payment. Each table also has a unique index on the number, so of two requests sent at the same moment, only one is saved (`onConflictDoNothing`).
+
+The reference number is saved with the request. So are the problems the AI is less sure of, such as a recipient name that doesn't match the barangay's GCash account, in `receiptIssues`, which only admins see in the Submission Info. If the AI is unavailable, the resident is asked to try again.
 
 ### Back in the browser
 
@@ -489,5 +496,5 @@ The **Ready for Pickup** box shows the admin's message and the PDF. Its link is 
 
 - **Pickup instead of a soft copy.** At step 5, `isPickup` is true. The receipt is optional, since the resident can pay at the hall, and `PreferredClaimField` asks for a claim day and time, which `checkPreferredClaimAt` requires. Step 11 saves it as `preferredClaimAt`. Opening Submission Info doesn't claim a pickup. Instead, the admin picks **Set status → Claimed** when the resident collects it: step 18 sets `claimedAt` (line 301) and, with no `details`, keeps the pickup message and attachments (line 308).
 - **Rejecting.** At step 14, Rejected opens `AdminRejectDocumentRequestDialog`, which works like steps 23-25 with a required reason and the `document-requests/rejection-attachments` prefix. Step 18 saves them as `rejectionReason` and `rejectionAttachments` (lines 310-313).
-- **Leaving Ready for Pickup, Claimed or Rejected.** Step 15 deletes that status's attachments from R2 before the status changes, through `DELETE /api/r2` ([r2/route.ts:76-95](../../src/app/api/r2/route.ts#L76-L95)), which lets admins delete any key. Step 18 then clears the message.
+- **Leaving Ready for Pickup, Claimed or Rejected.** Step 15 deletes that status's attachments from R2 once the status has changed, through `DELETE /api/r2` ([r2/route.ts:76-95](../../src/app/api/r2/route.ts#L76-L95)), which lets admins delete any key. Step 18 clears the message. A rejected request can't leave Rejected if its payment reference number was used for another submission since ([document-requests.ts:500-506](../../src/actions/document-requests.ts#L500-L506)).
 - **Deleting.** `deleteDocumentRequest` ([document-requests.ts:246-276](../../src/actions/document-requests.ts#L246-L276)) lets the requester delete their own Pending request and admins delete any. Only an admin's delete notifies the requester (`notifyDeletion` skips the person deleting) and is audit logged.

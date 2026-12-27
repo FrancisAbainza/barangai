@@ -1,6 +1,6 @@
 # AI features
 
-The portal calls OpenAI in seven places, all through the Vercel AI SDK (`ai` and `@ai-sdk/openai`, which reads `OPENAI_API_KEY`). The chat assistant is the largest and has its own document, [AI assistant](ai-assistant.md). This page covers the rest and how they fit together.
+The portal calls OpenAI in eight places, all through the Vercel AI SDK (`ai` and `@ai-sdk/openai`, which reads `OPENAI_API_KEY`). The chat assistant is the largest and has its own document, [AI assistant](ai-assistant.md). This page covers the rest and how they fit together.
 
 | Feature | Model | Where | Who | Trigger |
 |---|---|---|---|---|
@@ -10,9 +10,10 @@ The portal calls OpenAI in seven places, all through the Vercel AI SDK (`ai` and
 | Complaint triage | `gpt-6-luna`, low reasoning effort | `analyzeComplaint`, `src/actions/complaints.ts` | Signed-in users | Submitting a complaint |
 | Complaint response plan | `gpt-6-luna`, low reasoning effort | `generateComplaintInsight`, `src/actions/complaints.ts` | Admins | "Generate Insight" in a complaint's Submission Info |
 | Valid ID check | `gpt-6-luna`, low reasoning effort | `checkValidIdPhoto`, `src/lib/valid-id-check.ts` | Residents | Submitting the verification form or Update Valid ID |
+| Receipt check | `gpt-6-luna`, low reasoning effort | `readReceiptImage`, `src/lib/receipt-check.ts` | Residents | Adding a payment receipt to a form, and again on submitting or editing it |
 | Voice input | `gpt-4o-mini-transcribe` | `transcribeVoiceInput`, `src/features/assistant/actions/voice-transcription.ts` | Signed-in users | The microphone in the chat input |
 
-None of these change data except the response plan, which is saved on the complaint, and the knowledge base upload. The valid ID check decides whether a resident is verified, but its reading of the ID isn't saved.
+None of these change data except the response plan, which is saved on the complaint, the problems found on a payment receipt, which are saved with its submission, and the knowledge base upload. The valid ID check decides whether a resident is verified, but its reading of the ID isn't saved.
 
 ## The chat assistant in brief
 
@@ -93,6 +94,32 @@ If the call fails, the complaint isn't filed and the resident sees an error.
 - `store: false` keeps the photo out of OpenAI's stored responses, but its abuse monitoring logs can still hold it for up to 30 days. Only the front photo is sent.
 - `forceReasoning` is set because the installed `@ai-sdk/openai` doesn't recognize `gpt-6-luna` as a reasoning model and would drop the effort setting.
 
+## Receipt check
+
+Document requests and court reservations paid through GCash come with a screenshot of the receipt. `readReceiptImage` reads its reference number, amount, the recipient's number and name, whether the payment was completed, and signs of editing. As with the valid ID check, the AI only reads and isn't told what to expect; code does the comparing. It runs twice:
+
+1. **On the form.** `useReceiptReading` shrinks the image, since a server action accepts up to 1 MB, and sends it to `readReceipt` (`src/actions/receipts.ts`). The form shows the amount and reference number it read, or why the resident has to upload another receipt, and doesn't submit until that's fixed.
+2. **On submit.** `checkReceipt` reads the uploaded file again, since anything sent by the browser could be changed, and applies the same rules. The reference number it reads is the one saved.
+
+- `getReceiptError` (`src/lib/payment-receipt.ts`) refuses an image that isn't a receipt, a receipt whose amount or reference number can't be read, an amount lower than what's due, and a receipt where neither the recipient's number nor name fits the barangay's GCash, including one that shows neither. `findPaymentReferenceUse` then refuses a receipt that was already used.
+- `findReceiptIssues` saves what the AI is less sure of in `receiptIssues` for admins to judge: an overpayment, which the resident couldn't fix with another screenshot, a recipient that only partly matches, a payment that isn't completed, and signs of editing.
+- GCash and banks hide part of the recipient's number and name, and not always the same part. The AI copies both as printed, with `*` for each hidden character, and `fitsGcashNumber` and `fitsGcashAccountName` check that the visible digits and letters fit the number and account name in Barangay Settings, wherever the hidden parts are. How many characters are hidden is ignored, because the AI counts them differently each time. Fewer than 4 visible digits after the 0 or +63 is too little to call a match, since the first 3 are only the network's.
+
+  | Number | Name | Result |
+  |---|---|---|
+  | Fits | Fits or isn't shown | Accepted |
+  | Fits | Doesn't fit | Flagged for admins |
+  | Doesn't fit | Fits | Flagged, since the number may only be misread |
+  | Isn't shown | Fits | Accepted |
+  | Doesn't fit or isn't shown | Doesn't fit or isn't shown | Refused, or cropping out the recipient would get around the check |
+
+- An edit that keeps the receipt and the amount due isn't checked again, so a changed fee or a misread can't block an unrelated edit.
+- Only admins see `receiptIssues`, in the Submission Info. The server blanks it for residents, so it doesn't teach anyone how to pass the check.
+- If the call fails or takes over 20 seconds, the resident is asked to try again. Saving it unchecked would let an image the AI can't open skip the check. `receiptIssues` is null only for receipts from before this check.
+- O and 0, and I, L and 1, count as the same when looking for a used reference number, since the AI can mix them up. In testing it also dropped a digit from a long bank reference now and then, which would let that receipt be used twice. GCash's 13 digits were always read right.
+- The check can't prove a payment was made. Only GCash's transaction history shows that.
+- `store: false` applies here too.
+
 ## Voice input
 
 The chat input's microphone (`VoiceInputButton`) records with `MediaRecorder` at a low bitrate and stops at 60 seconds, which keeps a recording around 240 KB, under the 1 MB server action body limit. `transcribeVoiceInput` checks the user is signed in and the audio is non-empty and under 1 MB, then transcribes it with `gpt-4o-mini-transcribe`. No language is set, so Filipino, English and Taglish are detected automatically, and a short prompt names the barangay to help with local names. The text goes into the input box for the user to review before sending.
@@ -113,6 +140,7 @@ The chat input's microphone (`VoiceInputButton`) records with `MediaRecorder` at
 | `src/actions/knowledge-base.ts` | Upload, list and delete knowledge base documents |
 | `src/actions/complaints.ts` | `analyzeComplaint`, `generateComplaintInsight` |
 | `src/lib/valid-id-check.ts` | `checkValidIdPhoto` and its rules |
+| `src/lib/receipt-check.ts`, `src/actions/receipts.ts` | `readReceiptImage`, `checkReceipt` and its rules, `readReceipt` |
 | `src/features/assistant/actions/voice-transcription.ts` | `transcribeVoiceInput` |
 | `src/schemas/complaint-schema.ts` | The two complaint AI output schemas |
 | `src/features/assistant/ui/`, `src/components/ai-elements/` | The chat UI |

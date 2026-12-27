@@ -49,6 +49,8 @@ export default function EditCourtReservationDialog({
       onOpenChange(false);
     },
     onError: (error) => {
+      // Someone else may have just taken the time.
+      queryClient.invalidateQueries({ queryKey: ["court-reservation-taken-ranges"] });
       toast.error(error instanceof Error ? error.message : "Failed to update reservation. Please try again.");
     },
   });
@@ -60,6 +62,7 @@ export default function EditCourtReservationDialog({
           <DialogTitle>Edit Court Reservation</DialogTitle>
         </DialogHeader>
         <CourtReservationForm
+          reservationId={reservation.id}
           defaultValues={{
             date: reservation.date,
             purpose: reservation.purpose,
@@ -68,7 +71,8 @@ export default function EditCourtReservationDialog({
             gcashPayment: reservation.gcashPayment as MediaItem[],
           }}
           onSubmit={async (data) => {
-            await saveReservation(data);
+            // onError already shows it, and an uncaught error opens Next.js's error screen in development.
+            await saveReservation(data).catch(() => {});
           }}
           onCancel={() => onOpenChange(false)}
           submitLabel="Save Changes"

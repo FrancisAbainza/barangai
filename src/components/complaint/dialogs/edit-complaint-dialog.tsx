@@ -138,7 +138,8 @@ export default function EditComplaintDialog({
               evidence: complaint.evidence as MediaItem[],
             }}
             onSubmit={async (data) => {
-              await submitEdit(data);
+              // onError already shows it, and an uncaught error opens Next.js's error screen in development.
+              await submitEdit(data).catch(() => {});
             }}
             onCancel={() => handleOpenChange(false)}
             submitLabel="Save Changes"

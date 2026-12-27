@@ -14,7 +14,10 @@ import {
   PICKUP_DELIVERY_METHOD,
   referenceNumberSearchPattern,
 } from "@/lib/pages/document-requests";
+import { findPaymentReferenceUse, PAYMENT_REFERENCE_NUMBER_USED_ERROR } from "@/lib/payment-reference-check";
+import { checkReceipt, type PaymentCheckResult } from "@/lib/receipt-check";
 import { getPhilippineTime } from "@/lib/utils";
+import { getBarangaySettings } from "@/actions/settings";
 import type { MediaItem } from "@/components/file-uploader";
 import {
   isBusinessClearancePurpose,
@@ -128,25 +131,57 @@ function validateDocumentRequestAttachments(
   }
 }
 
+async function checkPayment(
+  data: UpdateDocumentRequestInput,
+  current?: Pick<DocumentRequest, "id" | "purpose" | "paymentReceipt">
+): Promise<PaymentCheckResult> {
+  const receipt = data.paymentReceipt?.[0];
+  // An edit that keeps the purpose and receipt keeps the payment as it is, even if the fee changed since.
+  if (current && data.purpose === current.purpose && receipt?.key === current.paymentReceipt[0]?.key) return {};
+
+  const { clearancePurposeFees, additionalTransactionsPurposeFees, gcashNumber, gcashAccountName } =
+    await getBarangaySettings();
+  const fees: Record<string, number> = { ...clearancePurposeFees, ...additionalTransactionsPurposeFees };
+  return checkReceipt({
+    receipt,
+    amountDue: data.eligibleForFreeCertification ? 0 : fees[data.purpose] ?? 0,
+    gcashNumber,
+    gcashAccountName,
+    current: current && { type: "document-request", id: current.id },
+  });
+}
+
+// A message the user should read is returned as `{ error }` instead of thrown (see createCourtReservation).
 export async function createDocumentRequest(data: CreateDocumentRequestInput) {
   const { userId } = await requireSubmitter();
   validateDocumentRequestAttachments(data);
 
   const isPickup = data.receiveVia === PICKUP_DELIVERY_METHOD;
   validatePreferredClaimAt(data.receiveVia, data.preferredClaimAt);
-  await db.insert(documentRequestsTable).values({
-    documentType: data.documentType,
-    requesterId: userId,
-    purpose: data.purpose,
-    otherPurpose: data.otherPurpose,
-    situationDescription: data.situationDescription,
-    paymentReceipt: data.paymentReceipt ?? [],
-    supportingDocuments: data.supportingDocuments ?? [],
-    proofOfEligibility: data.eligibleForFreeCertification ? data.proofOfEligibility ?? [] : [],
-    eligibleForFreeCertification: data.eligibleForFreeCertification ?? false,
-    receiveVia: data.receiveVia,
-    preferredClaimAt: isPickup ? data.preferredClaimAt : null,
-  });
+
+  const payment = await checkPayment(data);
+  if ("error" in payment) return { error: payment.error };
+
+  const [created] = await db
+    .insert(documentRequestsTable)
+    .values({
+      documentType: data.documentType,
+      requesterId: userId,
+      purpose: data.purpose,
+      otherPurpose: data.otherPurpose,
+      situationDescription: data.situationDescription,
+      paymentReceipt: data.paymentReceipt ?? [],
+      ...payment,
+      supportingDocuments: data.supportingDocuments ?? [],
+      proofOfEligibility: data.eligibleForFreeCertification ? data.proofOfEligibility ?? [] : [],
+      eligibleForFreeCertification: data.eligibleForFreeCertification ?? false,
+      receiveVia: data.receiveVia,
+      preferredClaimAt: isPickup ? data.preferredClaimAt : null,
+    })
+    // Another request used the same receipt after the check above.
+    .onConflictDoNothing()
+    .returning({ id: documentRequestsTable.id });
+  if (!created) return { error: PAYMENT_REFERENCE_NUMBER_USED_ERROR };
 }
 
 export type UpdateDocumentRequestInput = Omit<CreateDocumentRequestInput, "documentType">;
@@ -154,7 +189,12 @@ export type UpdateDocumentRequestInput = Omit<CreateDocumentRequestInput, "docum
 export async function updateDocumentRequest(id: number, data: UpdateDocumentRequestInput) {
   const { userId } = await requireSubmitter();
   const [request] = await db
-    .select({ documentType: documentRequestsTable.documentType })
+    .select({
+      id: documentRequestsTable.id,
+      documentType: documentRequestsTable.documentType,
+      purpose: documentRequestsTable.purpose,
+      paymentReceipt: documentRequestsTable.paymentReceipt,
+    })
     .from(documentRequestsTable)
     .where(
       and(
@@ -170,6 +210,10 @@ export async function updateDocumentRequest(id: number, data: UpdateDocumentRequ
 
   const isPickup = data.receiveVia === PICKUP_DELIVERY_METHOD;
   validatePreferredClaimAt(data.receiveVia, data.preferredClaimAt);
+
+  const payment = await checkPayment(data, request);
+  if ("error" in payment) return { error: payment.error };
+
   const [updatedRequest] = await db
     .update(documentRequestsTable)
     .set({
@@ -177,6 +221,7 @@ export async function updateDocumentRequest(id: number, data: UpdateDocumentRequ
       otherPurpose: data.otherPurpose,
       situationDescription: data.situationDescription,
       paymentReceipt: data.paymentReceipt ?? [],
+      ...payment,
       supportingDocuments: data.supportingDocuments ?? [],
       proofOfEligibility: data.eligibleForFreeCertification ? data.proofOfEligibility ?? [] : [],
       eligibleForFreeCertification: data.eligibleForFreeCertification ?? false,
@@ -224,6 +269,7 @@ async function fetchDocumentRequestsPage(
   pageSize: number,
   orderFn: typeof asc | typeof desc = desc
 ): Promise<DocumentRequestsPage> {
+  const { isAdmin } = await getAuthRole();
   const requests = await db
     .select()
     .from(documentRequestsTable)
@@ -248,6 +294,7 @@ async function fetchDocumentRequestsPage(
         : null;
       return {
         ...request,
+        receiptIssues: isAdmin ? request.receiptIssues : null,
         requesterName: info.fullName,
         requesterEmail: info.email,
         handlerName,
@@ -450,6 +497,14 @@ export async function setDocumentRequestStatus(
   if (existing.status === status) return;
   if (status === "Claimed" && existing.status !== "Ready for Pickup") {
     throw new Error("Only requests that are Ready for Pickup can be marked as Claimed.");
+  }
+
+  // A rejected request's payment can be used again, so it can't come back once it was.
+  if (existing.status === "Rejected" && existing.paymentReferenceNumber) {
+    const usedBy = await findPaymentReferenceUse(existing.paymentReferenceNumber, { type: "document-request", id });
+    if (usedBy) {
+      return { error: `This request's payment reference number is now used for ${usedBy}, so it has to stay rejected.` };
+    }
   }
 
   const updated = await db

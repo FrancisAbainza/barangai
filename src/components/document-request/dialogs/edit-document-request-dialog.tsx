@@ -124,7 +124,8 @@ export default function EditDocumentRequestDialog({
   };
 
   async function onSubmit(data: EditableDocumentRequestValues) {
-    await saveRequest(data);
+    // onError already shows it, and an uncaught error opens Next.js's error screen in development.
+    await saveRequest(data).catch(() => {});
   }
 
   let form: ReactNode;

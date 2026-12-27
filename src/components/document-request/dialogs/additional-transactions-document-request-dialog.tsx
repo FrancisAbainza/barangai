@@ -45,7 +45,7 @@ export default function AdditionalTransactionsDocumentRequestDialog({
         })
       );
 
-      await createDocumentRequest({
+      const result = await createDocumentRequest({
         documentType: "Additional Transactions",
         purpose: data.purpose,
         paymentReceipt,
@@ -55,8 +55,13 @@ export default function AdditionalTransactionsDocumentRequestDialog({
         receiveVia: data.receiveVia,
         preferredClaimAt: new Date(data.preferredClaimAt),
       });
+      return result?.error;
     },
-    onSuccess: () => {
+    onSuccess: (error) => {
+      if (error) {
+        toast.error(error);
+        return;
+      }
       queryClient.invalidateQueries({ queryKey: ["document-requests"] });
       toast.success("Request submitted successfully.");
       onOpenChange(false);
@@ -75,7 +80,10 @@ export default function AdditionalTransactionsDocumentRequestDialog({
 
         <AdditionalTransactionsDocumentRequestForm
           defaultValues={prefill as Partial<AdditionalTransactionsDocumentRequestFormValues>}
-          onSubmit={submitRequest}
+          onSubmit={async (data) => {
+            // onError already shows it, and an uncaught error opens Next.js's error screen in development.
+            await submitRequest(data).catch(() => {});
+          }}
           onCancel={() => onOpenChange(false)}
         />
       </DialogContent>

@@ -14,6 +14,7 @@ import {
   varchar,
   vector,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import type { MediaItem } from "@/components/file-uploader";
 import type { LocationValue } from "@/components/map-picker";
 import { VALID_ID_TYPES } from "@/schemas/resident-profile-schema";
@@ -34,6 +35,7 @@ import {
   barangayHotline2,
   barangayMission,
   barangayVision,
+  DEFAULT_GCASH_ACCOUNT_NAME,
 } from "@/lib/barangay-data";
 import type { ClearancePurposeFees } from "@/schemas/clearance-document-request-schema";
 import type { AdditionalTransactionsPurposeFees } from "@/schemas/additional-transactions-document-request-schema";
@@ -180,32 +182,46 @@ export const documentRequestStatusEnum = pgEnum("document_request_status", [
   "Rejected",
 ]);
 
-export const documentRequestsTable = pgTable("document_requests", {
-  id: integer().primaryKey().generatedAlwaysAsIdentity(),
-  documentType: documentRequestTypeEnum().notNull(),
-  requesterId: varchar({ length: 255 }).notNull(),
-  purpose: varchar({ length: 255 }).notNull(),
-  otherPurpose: varchar({ length: 255 }),
-  situationDescription: text(),
-  paymentReceipt: json().$type<Omit<MediaItem, "file">[]>().notNull().default([]),
-  supportingDocuments: json().$type<Omit<MediaItem, "file">[]>().notNull().default([]),
-  proofOfEligibility: json().$type<Omit<MediaItem, "file">[]>().notNull().default([]),
-  eligibleForFreeCertification: boolean().notNull().default(false),
-  receiveVia: varchar({ length: 255 }).notNull(),
-  // Only set for "Pickup at Barangay Hall".
-  preferredClaimAt: timestamp(),
-  status: documentRequestStatusEnum().notNull().default("Pending"),
-  handlerId: varchar({ length: 255 }),
-  readyForPickupAt: timestamp(),
-  pickupMessage: text(),
-  pickupAttachments: json().$type<Omit<MediaItem, "file">[]>().notNull().default([]),
-  rejectionReason: text(),
-  rejectionAttachments: json().$type<Omit<MediaItem, "file">[]>().notNull().default([]),
-  // Only set while the status is "Claimed".
-  claimedAt: timestamp(),
-  createdAt: timestamp().notNull().defaultNow(),
-  updatedAt: timestamp().notNull().defaultNow(),
-});
+export const documentRequestsTable = pgTable(
+  "document_requests",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    documentType: documentRequestTypeEnum().notNull(),
+    requesterId: varchar({ length: 255 }).notNull(),
+    purpose: varchar({ length: 255 }).notNull(),
+    otherPurpose: varchar({ length: 255 }),
+    situationDescription: text(),
+    paymentReceipt: json().$type<Omit<MediaItem, "file">[]>().notNull().default([]),
+    // Read from the receipt by the AI. Null without a receipt, and on requests from before it was read.
+    paymentReferenceNumber: varchar({ length: 40 }),
+    // Problems the AI found on the receipt, for admins only. Empty if it found none, and null if it
+    // didn't check (see src/lib/receipt-check.ts).
+    receiptIssues: json().$type<string[]>(),
+    supportingDocuments: json().$type<Omit<MediaItem, "file">[]>().notNull().default([]),
+    proofOfEligibility: json().$type<Omit<MediaItem, "file">[]>().notNull().default([]),
+    eligibleForFreeCertification: boolean().notNull().default(false),
+    receiveVia: varchar({ length: 255 }).notNull(),
+    // Only set for "Pickup at Barangay Hall".
+    preferredClaimAt: timestamp(),
+    status: documentRequestStatusEnum().notNull().default("Pending"),
+    handlerId: varchar({ length: 255 }),
+    readyForPickupAt: timestamp(),
+    pickupMessage: text(),
+    pickupAttachments: json().$type<Omit<MediaItem, "file">[]>().notNull().default([]),
+    rejectionReason: text(),
+    rejectionAttachments: json().$type<Omit<MediaItem, "file">[]>().notNull().default([]),
+    // Only set while the status is "Claimed".
+    claimedAt: timestamp(),
+    createdAt: timestamp().notNull().defaultNow(),
+    updatedAt: timestamp().notNull().defaultNow(),
+  },
+  (table) => [
+    // A payment can't be used twice. Rejected ones don't count (see findPaymentReferenceUse).
+    uniqueIndex("document_requests_payment_reference_number_idx")
+      .on(table.paymentReferenceNumber)
+      .where(sql`${table.status} <> 'Rejected'`),
+  ]
+);
 
 export type DocumentRequest =typeof documentRequestsTable.$inferSelect;
 
@@ -338,24 +354,38 @@ export type Business = typeof businessesTable.$inferSelect;
 
 export const courtReservationStatusEnum = pgEnum("court_reservation_status", COURT_RESERVATION_STATUSES);
 
-export const courtReservationsTable = pgTable("court_reservations", {
-  id: integer().primaryKey().generatedAlwaysAsIdentity(),
-  requesterId: varchar({ length: 255 }).notNull(),
-  date: date().notNull(),
-  // Minutes after midnight (0-1439); the reservation runs for `durationHours` whole hours
-  // from there and must end by 10:00 PM (see src/lib/court-reservations.ts).
-  startTime: integer().notNull(),
-  durationHours: integer().notNull(),
-  purpose: varchar({ length: 255 }).notNull(),
-  totalAmount: numeric({ precision: 10, scale: 2 }).notNull(),
-  gcashPayment: json().$type<Omit<MediaItem, "file">[]>().notNull().default([]),
-  status: courtReservationStatusEnum().notNull().default("Pending"),
-  handlerId: varchar({ length: 255 }),
-  rejectionReason: text(),
-  rejectionAttachments: json().$type<Omit<MediaItem, "file">[]>().notNull().default([]),
-  createdAt: timestamp().notNull().defaultNow(),
-  updatedAt: timestamp().notNull().defaultNow(),
-});
+export const courtReservationsTable = pgTable(
+  "court_reservations",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    requesterId: varchar({ length: 255 }).notNull(),
+    date: date().notNull(),
+    // Minutes after midnight (0-1439); the reservation runs for `durationHours` whole hours
+    // from there and must end by 10:00 PM (see src/lib/court-reservations.ts).
+    startTime: integer().notNull(),
+    durationHours: integer().notNull(),
+    purpose: varchar({ length: 255 }).notNull(),
+    totalAmount: numeric({ precision: 10, scale: 2 }).notNull(),
+    gcashPayment: json().$type<Omit<MediaItem, "file">[]>().notNull().default([]),
+    // Read from the receipt by the AI. Null for admins, who don't pay, and on reservations from before it was read.
+    paymentReferenceNumber: varchar({ length: 40 }),
+    // Problems the AI found on the receipt, for admins only. Empty if it found none, and null if it
+    // didn't check (see src/lib/receipt-check.ts).
+    receiptIssues: json().$type<string[]>(),
+    status: courtReservationStatusEnum().notNull().default("Pending"),
+    handlerId: varchar({ length: 255 }),
+    rejectionReason: text(),
+    rejectionAttachments: json().$type<Omit<MediaItem, "file">[]>().notNull().default([]),
+    createdAt: timestamp().notNull().defaultNow(),
+    updatedAt: timestamp().notNull().defaultNow(),
+  },
+  (table) => [
+    // A payment can't be used twice. Rejected ones don't count (see findPaymentReferenceUse).
+    uniqueIndex("court_reservations_payment_reference_number_idx")
+      .on(table.paymentReferenceNumber)
+      .where(sql`${table.status} <> 'Rejected'`),
+  ]
+);
 
 export type CourtReservation = typeof courtReservationsTable.$inferSelect;
 
@@ -460,6 +490,7 @@ export type KnowledgeBaseChunk = typeof knowledgeBaseChunksTable.$inferSelect;
 export const barangaySettingsTable = pgTable("barangay_settings", {
   id: integer().primaryKey().default(1),
   gcashNumber: varchar({ length: 20 }).notNull(),
+  gcashAccountName: varchar({ length: 100 }).notNull().default(DEFAULT_GCASH_ACCOUNT_NAME),
   clearancePurposeFees: json().$type<ClearancePurposeFees>().notNull(),
   additionalTransactionsPurposeFees: json().$type<AdditionalTransactionsPurposeFees>().notNull(),
   courtDayRate: integer().notNull(),

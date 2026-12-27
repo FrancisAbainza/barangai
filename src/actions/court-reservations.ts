@@ -13,24 +13,36 @@ import {
   calculateCourtFee,
   isFridayCourtReservationDate,
   isBeyondCourtReservationMaxDate,
+  isPastCourtReservationStartTime,
   formatReferenceNumber,
   formatReservationDate,
   getReservationRange,
   COURT_CLOSE,
   COURT_LAST_START,
   COURT_OPEN_START,
+  COURT_PURPOSE_MAX_LENGTH,
   rangesOverlap,
   referenceNumberSearchPattern,
   type CourtTimeRange,
 } from "@/lib/pages/court-reservations";
+import { findPaymentReferenceUse, PAYMENT_REFERENCE_NUMBER_USED_ERROR } from "@/lib/payment-reference-check";
+import { checkReceipt, type PaymentCheckResult } from "@/lib/receipt-check";
 import { getBarangaySettings } from "@/actions/settings";
 
-// Time ranges (minutes after midnight) already held by approved reservations on `date`.
-export async function getTakenTimeRanges(date: string, excludeReservationId?: number): Promise<CourtTimeRange[]> {
+// Time ranges (minutes after midnight) already taken on `date`. A Pending reservation holds its time
+// too, because it's already paid for and the portal doesn't process refunds.
+export async function getTakenTimeRanges(
+  date: string,
+  excludeReservationId?: number,
+  approvedOnly = false
+): Promise<CourtTimeRange[]> {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
 
-  const conditions = [eq(courtReservationsTable.date, date), eq(courtReservationsTable.status, "Approved")];
+  const conditions = [
+    eq(courtReservationsTable.date, date),
+    inArray(courtReservationsTable.status, approvedOnly ? ["Approved"] : ["Pending", "Approved"]),
+  ];
   if (excludeReservationId !== undefined) {
     conditions.push(ne(courtReservationsTable.id, excludeReservationId));
   }
@@ -49,25 +61,23 @@ export type CreateCourtReservationInput = {
   purpose: string;
   startTime: number;
   durationHours: number;
+  // Empty for admins, who don't pay.
   gcashPayment: Omit<MediaItem, "file">[];
 };
 
-// Messages the user should read are returned as `{ error }` instead of thrown, because production
-// builds replace a thrown server action error's message with a generic one.
-export async function createCourtReservation(data: CreateCourtReservationInput) {
-  const { userId, isAdmin } = await requireSubmitter();
-
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(data.date)) {
-    return { error: "Invalid reservation date." };
+// What's wrong with a reservation's details, or null. The form checks the same rules.
+function getReservationDetailsError(data: CreateCourtReservationInput): string | null {
+  const parsedDate = new Date(`${data.date}T00:00:00.000Z`);
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(data.date) ||
+    Number.isNaN(parsedDate.getTime()) ||
+    parsedDate.toISOString().slice(0, 10) !== data.date
+  ) {
+    return "Invalid reservation date.";
   }
 
-  if (isFridayCourtReservationDate(data.date)) {
-    return { error: "Court reservations are not available on Fridays." };
-  }
-
-  if (isBeyondCourtReservationMaxDate(data.date)) {
-    return { error: "Reservations may only be made up to 3 months from today." };
-  }
+  if (isFridayCourtReservationDate(data.date)) return "Court reservations are not available on Fridays.";
+  if (isBeyondCourtReservationMaxDate(data.date)) return "Reservations may only be made up to 3 months from today.";
 
   if (
     !Number.isInteger(data.startTime) ||
@@ -77,14 +87,28 @@ export async function createCourtReservation(data: CreateCourtReservationInput) 
     data.durationHours < 1 ||
     data.startTime + data.durationHours * 60 > COURT_CLOSE
   ) {
-    return { error: "Invalid reservation time. Reservations are available from 8:00 AM to 10:00 PM." };
+    return "Invalid reservation time. Reservations are available from 8:00 AM to 10:00 PM.";
   }
 
-  const range = getReservationRange(data);
-  const takenRanges = await getTakenTimeRanges(data.date);
-  if (takenRanges.some((taken) => rangesOverlap(range, taken))) {
-    return { error: "The selected time overlaps an existing reservation." };
+  if (isPastCourtReservationStartTime(data.date, data.startTime)) return "Start time must be in the future.";
+
+  if (!data.purpose.trim()) return "Please provide the purpose of your reservation.";
+  if (data.purpose.length > COURT_PURPOSE_MAX_LENGTH) {
+    return `Purpose must be ${COURT_PURPOSE_MAX_LENGTH} characters or less.`;
   }
+
+  return null;
+}
+
+// Messages the user should read are returned as `{ error }` instead of thrown, because production
+// builds replace a thrown server action error's message with a generic one.
+export async function createCourtReservation(data: CreateCourtReservationInput) {
+  const { userId, isAdmin } = await requireSubmitter();
+
+  const detailsError = getReservationDetailsError(data);
+  if (detailsError) return { error: detailsError };
+
+  if (!isAdmin && data.gcashPayment.length === 0) return { error: "Upload your GCash payment screenshot." };
 
   const settings = await getBarangaySettings();
   const totalAmount = calculateCourtFee(
@@ -94,26 +118,48 @@ export async function createCourtReservation(data: CreateCourtReservationInput) 
     settings.courtNightRate
   );
 
-  await db.insert(courtReservationsTable).values({
-    requesterId: userId,
-    date: data.date,
-    startTime: data.startTime,
-    durationHours: data.durationHours,
-    purpose: data.purpose,
-    totalAmount: totalAmount.toString(),
-    gcashPayment: data.gcashPayment,
-    // Reservations created from the admin panel skip the approval queue since an admin is the one creating them.
-    ...(isAdmin ? { status: "Approved" as const, handlerId: userId } : {}),
+  const payment = await checkReceipt({
+    receipt: data.gcashPayment[0],
+    amountDue: totalAmount,
+    gcashNumber: settings.gcashNumber,
+    gcashAccountName: settings.gcashAccountName,
   });
+  if ("error" in payment) return { error: payment.error };
+
+  // Checked last, because someone else can take the time while the receipt is being read.
+  const range = getReservationRange(data);
+  const takenRanges = await getTakenTimeRanges(data.date);
+  if (takenRanges.some((taken) => rangesOverlap(range, taken))) {
+    return { error: "The selected time overlaps an existing reservation." };
+  }
+
+  const [created] = await db
+    .insert(courtReservationsTable)
+    .values({
+      requesterId: userId,
+      date: data.date,
+      startTime: data.startTime,
+      durationHours: data.durationHours,
+      purpose: data.purpose,
+      totalAmount: totalAmount.toString(),
+      gcashPayment: data.gcashPayment,
+      ...payment,
+      // Reservations created from the admin panel skip the approval queue since an admin is the one creating them.
+      ...(isAdmin ? { status: "Approved" as const, handlerId: userId } : {}),
+    })
+    // Another reservation used the same receipt after the check above.
+    .onConflictDoNothing()
+    .returning({ id: courtReservationsTable.id });
+  if (!created) return { error: PAYMENT_REFERENCE_NUMBER_USED_ERROR };
 }
 
 export type UpdateCourtReservationInput = CreateCourtReservationInput;
 
 export async function updateCourtReservation(id: number, data: UpdateCourtReservationInput) {
-  const { userId } = await requireSubmitter();
+  const { userId, isAdmin } = await requireSubmitter();
 
   const [reservation] = await db
-    .select({ id: courtReservationsTable.id })
+    .select({ gcashPayment: courtReservationsTable.gcashPayment, totalAmount: courtReservationsTable.totalAmount })
     .from(courtReservationsTable)
     .where(
       and(
@@ -124,39 +170,10 @@ export async function updateCourtReservation(id: number, data: UpdateCourtReserv
     );
   if (!reservation) return { error: "This reservation can no longer be edited." };
 
-  const parsedDate = new Date(`${data.date}T00:00:00.000Z`);
-  if (
-    !/^\d{4}-\d{2}-\d{2}$/.test(data.date) ||
-    Number.isNaN(parsedDate.getTime()) ||
-    parsedDate.toISOString().slice(0, 10) !== data.date
-  ) {
-    return { error: "Invalid reservation date." };
-  }
+  const detailsError = getReservationDetailsError(data);
+  if (detailsError) return { error: detailsError };
 
-  if (isFridayCourtReservationDate(data.date)) {
-    return { error: "Court reservations are not available on Fridays." };
-  }
-
-  if (isBeyondCourtReservationMaxDate(data.date)) {
-    return { error: "Reservations may only be made up to 3 months from today." };
-  }
-
-  if (
-    !Number.isInteger(data.startTime) ||
-    !Number.isInteger(data.durationHours) ||
-    data.startTime < COURT_OPEN_START ||
-    data.startTime > COURT_LAST_START ||
-    data.durationHours < 1 ||
-    data.startTime + data.durationHours * 60 > COURT_CLOSE
-  ) {
-    return { error: "Invalid reservation time. Reservations are available from 8:00 AM to 10:00 PM." };
-  }
-
-  const range = getReservationRange(data);
-  const takenRanges = await getTakenTimeRanges(data.date, id);
-  if (takenRanges.some((taken) => rangesOverlap(range, taken))) {
-    return { error: "The selected time overlaps an existing reservation." };
-  }
+  if (!isAdmin && data.gcashPayment.length === 0) return { error: "Upload your GCash payment screenshot." };
 
   const settings = await getBarangaySettings();
   const totalAmount = calculateCourtFee(
@@ -166,6 +183,28 @@ export async function updateCourtReservation(id: number, data: UpdateCourtReserv
     settings.courtNightRate
   );
 
+  // An edit that keeps the receipt and the amount due keeps the payment as it is.
+  const [receipt] = data.gcashPayment;
+  const isPaymentUnchanged =
+    receipt?.key === reservation.gcashPayment[0]?.key && totalAmount === Number(reservation.totalAmount);
+  const payment: PaymentCheckResult = isPaymentUnchanged
+    ? {}
+    : await checkReceipt({
+        receipt,
+        amountDue: totalAmount,
+        gcashNumber: settings.gcashNumber,
+        gcashAccountName: settings.gcashAccountName,
+        current: { type: "court-reservation", id },
+      });
+  if ("error" in payment) return { error: payment.error };
+
+  // Checked last, as in createCourtReservation.
+  const range = getReservationRange(data);
+  const takenRanges = await getTakenTimeRanges(data.date, id);
+  if (takenRanges.some((taken) => rangesOverlap(range, taken))) {
+    return { error: "The selected time overlaps an existing reservation." };
+  }
+
   const [updatedReservation] = await db
     .update(courtReservationsTable)
     .set({
@@ -174,6 +213,7 @@ export async function updateCourtReservation(id: number, data: UpdateCourtReserv
       startTime: data.startTime,
       durationHours: data.durationHours,
       gcashPayment: data.gcashPayment,
+      ...payment,
       totalAmount: totalAmount.toString(),
       updatedAt: new Date(),
     })
@@ -217,6 +257,7 @@ async function fetchCourtReservationsPage(
   pageSize: number,
   orderFn: typeof asc | typeof desc = desc
 ): Promise<CourtReservationsPage> {
+  const { isAdmin } = await getAuthRole();
   const reservations = await db
     .select()
     .from(courtReservationsTable)
@@ -241,6 +282,7 @@ async function fetchCourtReservationsPage(
         : null;
       return {
         ...reservation,
+        receiptIssues: isAdmin ? reservation.receiptIssues : null,
         requesterName: info.fullName,
         requesterEmail: info.email,
         handlerName,
@@ -391,12 +433,28 @@ export async function setCourtReservationStatus(
     .where(eq(courtReservationsTable.id, id));
   if (!reservation) throw new Error("Court reservation not found");
 
-  if (status === "Approved") {
+  const isLeavingRejected = reservation.status === "Rejected" && status !== "Rejected";
+  if (status === "Approved" || isLeavingRejected) {
     const range = getReservationRange(reservation);
-    const takenRanges = await getTakenTimeRanges(reservation.date, id);
+    // Rejecting gave up the time, so a rejected reservation can't take it back from a Pending one. A
+    // Pending one is compared only with approved ones, so that two that already overlap don't block
+    // each other.
+    const takenRanges = await getTakenTimeRanges(reservation.date, id, !isLeavingRejected);
     if (takenRanges.some((taken) => rangesOverlap(range, taken))) {
       // Returned, not thrown, so the message survives production builds (see createCourtReservation).
-      return { error: "This reservation's time overlaps another approved reservation." };
+      return {
+        error: isLeavingRejected
+          ? "This reservation's time was already taken by another reservation, so it has to stay rejected."
+          : "This reservation's time overlaps another approved reservation.",
+      };
+    }
+  }
+
+  // A rejected reservation's payment can be used again, so it can't come back once it was.
+  if (isLeavingRejected && reservation.paymentReferenceNumber) {
+    const usedBy = await findPaymentReferenceUse(reservation.paymentReferenceNumber, { type: "court-reservation", id });
+    if (usedBy) {
+      return { error: `This reservation's payment reference number is now used for ${usedBy}, so it has to stay rejected.` };
     }
   }
 

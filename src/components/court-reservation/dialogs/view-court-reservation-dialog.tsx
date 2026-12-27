@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useUser } from "@clerk/nextjs";
 import { useQuery } from "@tanstack/react-query";
 import { Ban, CalendarCheck, IdCard, UserCog, UserRound } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +13,9 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import MediaLightbox from "@/components/media-lightbox";
 import MediaPreviewList from "@/components/media-preview-list";
+import ReceiptCheckResult from "@/components/receipt-check-result";
+import { formatPaymentReferenceNumber } from "@/lib/payment-receipt";
+import { isAdminRole } from "@/lib/roles";
 import { fetchFile } from "@/lib/storage";
 import { getResidentProfile } from "@/actions/resident-profile";
 import { formatResidentialAddress } from "@/lib/resident-address";
@@ -56,6 +60,8 @@ export default function ViewCourtReservationDialog({
 }: ViewCourtReservationDialogProps) {
   const gcashPayment = reservation.gcashPayment as MediaItem[];
   const rejectionAttachments = reservation.rejectionAttachments as MediaItem[];
+  const { user } = useUser();
+  const isAdmin = isAdminRole(user?.publicMetadata?.role as string | undefined);
 
   const { data: profile, isLoading: isProfileLoading } = useQuery({
     queryKey: ["resident-profile", reservation.requesterId],
@@ -132,6 +138,15 @@ export default function ViewCourtReservationDialog({
                 <MediaPreviewList items={gcashPayment} />
               </Field>
             )}
+
+            {reservation.paymentReferenceNumber && (
+              <Field>
+                <FieldLabel>Payment Reference Number</FieldLabel>
+                <p className="text-sm">{formatPaymentReferenceNumber(reservation.paymentReferenceNumber)}</p>
+              </Field>
+            )}
+
+            {isAdmin && gcashPayment.length > 0 && <ReceiptCheckResult issues={reservation.receiptIssues} />}
 
             <Field>
               <FieldLabel>Submission Date</FieldLabel>

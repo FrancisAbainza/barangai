@@ -62,6 +62,12 @@ Actions that change or delete a submission also have to:
 
 `setComplaintStatus` and `deleteComplaint` in `src/actions/complaints.ts` show the full pattern. Separately, a daily Vercel cron (`vercel.json`) marks document requests `Expired` after 7 days in `Ready for Pickup`; it needs `CRON_SECRET`.
 
+### GCash payments
+
+Residents pay the barangay's GCash number, from GCash or another e-wallet or bank, then upload the receipt. The AI reads it on the form, and again on submit, when `checkReceipt` (`src/lib/receipt-check.ts`) refuses it if it isn't a receipt, can't be read, was already used, is for less than the amount due, or doesn't show the barangay's GCash number or account name as the recipient (`getReceiptError` in `src/lib/payment-receipt.ts`, shared with the forms). Receipts hide part of the recipient's number and name, so the visible characters are matched against the GCash number and account name in Barangay Settings. Less certain problems, and overpayments, are saved in `receiptIssues` for admins, and the actions blank that column for residents. An edit that keeps the receipt and the amount due isn't checked again.
+
+The receipt's reference number is saved as `paymentReferenceNumber` (not the `DR-12` kind). `src/lib/payment-reference-check.ts` finds one already used for a document request or court reservation, except a rejected one, since those residents submit again with the same payment. Any other paid submission needs its table added there, its own partial unique index, and `useReceiptReading` in its form.
+
 ### File storage
 
 The browser uploads straight to R2 with presigned URLs from `/api/r2`, using the helpers in `src/lib/storage.ts`. Every upload location must be listed there in `PUBLIC_UPLOAD_PREFIXES` (anyone can view, only admins can upload) or `PRIVATE_UPLOAD_PREFIXES`, or the upload is rejected. Files are stored in JSON columns as `Omit<MediaItem, "file">[]`. Any signed-in user with the key can read a private file, except `rbi-registry/` (and its old name `rbim-registry/`), which is admin-only.
@@ -74,7 +80,7 @@ The browser uploads straight to R2 with presigned URLs from `/api/r2`, using the
 
 The assistant lives in `src/features/assistant/`, and `/api/chat` only checks auth and delegates to its `server.ts`. Tools are grouped by who can use them (`resident/`, `admin/`, `shared/`). Pages and forms it can link to are registered in `portal-navigation.ts` and `portal-dialogs.ts`, so a new portal page or create form should be added there. Read `src/features/assistant/README.md` and `docs/ai-assistant.md` before changing it.
 
-The text model and its settings are in `src/lib/openai.ts`, which the assistant and the complaint features share. Other OpenAI calls: complaint triage and response planning (`src/actions/complaints.ts`), the valid ID check (`src/lib/valid-id-check.ts`) and knowledge base embedding (`src/actions/knowledge-base.ts`).
+The text model and its settings are in `src/lib/openai.ts`, which the assistant and the complaint features share. Other OpenAI calls: complaint triage and response planning (`src/actions/complaints.ts`), the valid ID check (`src/lib/valid-id-check.ts`), the payment receipt check (`src/lib/receipt-check.ts`) and knowledge base embedding (`src/actions/knowledge-base.ts`).
 
 ## Documentation
 

@@ -146,7 +146,7 @@ export default function AnalyticsDashboard() {
                       <Figure label="Hours booked" value={String(data.courtReservations.approvedHours)} />
                       <Figure label="Fees" value={formatFee(data.courtReservations.approvedFees)} />
                     </div>
-                    <p className="text-xs text-muted-foreground">From the approved reservations.</p>
+                    <p className="text-xs text-muted-foreground">From the approved reservations. Fees leave out admins&apos; free ones.</p>
                   </div>
                   <SplitBar title="By status" data={data.courtReservations.byStatus} />
                 </>

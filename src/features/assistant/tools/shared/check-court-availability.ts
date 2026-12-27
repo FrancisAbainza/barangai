@@ -67,7 +67,7 @@ export function buildCheckCourtAvailabilityTool() {
   return tool({
     description:
       `Today is ${formatDate(now.date)} in the Philippines. ` +
-      "Check whether a requested court reservation can be made, or check when the court is free: approved reservations (booked) and the times " +
+      "Check whether a requested court reservation can be made, or check when the court is free: times taken by approved reservations and ones waiting for approval (booked) and the times " +
       "that can still be reserved (available), as shown in the Court Availability dialog on the Court Reservation " +
       'page. Use it for questions like "bakante ba ang court sa Sabado ng gabi?" or "anong oras pa available bukas?". ' +
       "For a reservation, set wantsToReserve to true and send one date, startTime, and durationHours. " +
@@ -180,7 +180,7 @@ export function buildCheckCourtAvailabilityTool() {
 
       const instructions = [
         "Answer only from these dates, and name each date you answer about with its day of the week.",
-        "allAvailable says whether all of hoursChecked can be reserved that day. available has the times within hoursChecked that can still be reserved, and an empty list means none can. booked has the approved reservations during hoursChecked. If the user asked about specific times, start by answering yes or no from allAvailable, and if no, say which booking is in the way and which of those times are still available.",
+        "allAvailable says whether all of hoursChecked can be reserved that day. available has the times within hoursChecked that can still be reserved, and an empty list means none can. booked has the times during hoursChecked taken by approved reservations and ones waiting for approval. If the user asked about specific times, start by answering yes or no from allAvailable, and if no, say which booking is in the way and which of those times are still available.",
         dates.includes(currentTime.date) &&
           `Times today before ${formatCourtTime(earliestToday)} have passed, so they aren't in today's available times.`,
         dates.length > MAX_DATES &&

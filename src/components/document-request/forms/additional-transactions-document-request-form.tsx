@@ -9,7 +9,7 @@ import {
   ADDITIONAL_TRANSACTIONS_DELIVERY_METHODS,
   type AdditionalTransactionsDocumentRequestFormValues,
 } from "@/schemas/additional-transactions-document-request-schema";
-import { DEFAULT_GCASH_NUMBER } from "@/lib/barangay-data";
+import { DEFAULT_GCASH_ACCOUNT_NAME, DEFAULT_GCASH_NUMBER } from "@/lib/barangay-data";
 import {
   DEFAULT_ADDITIONAL_TRANSACTIONS_PURPOSE_FEES,
   formatDocumentRequestFee,
@@ -21,6 +21,8 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Loader2, Send } from "lucide-react";
 import PreferredClaimField from "./preferred-claim-field";
 import FileUploadField from "@/components/file-upload-field";
+import ReceiptReadingNotice from "@/components/receipt-reading-notice";
+import { useReceiptReading } from "@/hooks/use-receipt-reading";
 import {
   Select,
   SelectContent,
@@ -74,10 +76,16 @@ export default function AdditionalTransactionsDocumentRequestForm({
     queryFn: () => getBarangaySettings(),
   });
   const gcashNumber = settings?.gcashNumber ?? DEFAULT_GCASH_NUMBER;
+  const gcashAccountName = settings?.gcashAccountName ?? DEFAULT_GCASH_ACCOUNT_NAME;
   const purposeFees = {
     ...DEFAULT_ADDITIONAL_TRANSACTIONS_PURPOSE_FEES,
     ...settings?.additionalTransactionsPurposeFees,
   };
+  const receipt = useReceiptReading({
+    amountDue: purposeFees[purpose as keyof typeof purposeFees] ?? 0,
+    gcashNumber,
+    gcashAccountName,
+  });
 
   const feeLabel = (option: string) => {
     const fee = purposeFees[option as keyof typeof purposeFees];
@@ -87,13 +95,14 @@ export default function AdditionalTransactionsDocumentRequestForm({
   return (
     <form
       className="min-w-0"
-      onSubmit={handleSubmit((data) =>
-        onSubmit({
+      onSubmit={handleSubmit(async (data) => {
+        if (!feeIsWaived && receipt.error) return;
+        await onSubmit({
           ...data,
           paymentReceipt: data.eligibleForFreeCertification ? [] : data.paymentReceipt,
           proofOfEligibility: data.eligibleForFreeCertification ? data.proofOfEligibility : [],
-        })
-      )}
+        });
+      })}
     >
       <fieldset disabled={isSubmitting} className="min-w-0 space-y-4">
         <Controller
@@ -216,16 +225,21 @@ export default function AdditionalTransactionsDocumentRequestForm({
                     )}
                   </>
                 }
-                description={`Send payment to GCash ${gcashNumber}, then upload a screenshot of the receipt.${isPickup ? " For pickups, you can also pay when you claim the document." : ""}`}
+                description={`Send the exact amount due to GCash ${gcashNumber} (${gcashAccountName}), then upload a screenshot of the whole receipt.${isPickup ? " For pickups, you can also pay when you claim the document." : ""}`}
                 files={field.value}
-                onFilesChange={field.onChange}
-                error={fieldState.error}
+                onFilesChange={(files) => {
+                  field.onChange(files);
+                  receipt.readAddedReceipt(files);
+                }}
+                error={receipt.error ?? fieldState.error}
                 maxFiles={1}
                 accept={["images"]}
               />
             )}
           />
         )}
+
+        {!feeIsWaived && <ReceiptReadingNotice receipt={receipt} />}
 
         {isPickup && (
           <Controller

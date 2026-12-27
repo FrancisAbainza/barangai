@@ -19,7 +19,7 @@ export const getBarangaySettingsTool = tool({
           address: settings.address,
         };
       case "payment":
-        return { gcashNumber: settings.gcashNumber };
+        return { gcashNumber: settings.gcashNumber, gcashAccountName: settings.gcashAccountName };
       case "documentFees":
         return {
           clearancePurposeFees: settings.clearancePurposeFees,

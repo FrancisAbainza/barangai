@@ -14,6 +14,7 @@ import {
   barangayHotline2,
   barangayMission,
   barangayVision,
+  DEFAULT_GCASH_ACCOUNT_NAME,
   DEFAULT_GCASH_NUMBER,
 } from "@/lib/barangay-data";
 import {
@@ -26,6 +27,7 @@ import type { AdditionalTransactionsPurposeFees } from "@/schemas/additional-tra
 
 export type BarangaySettingsValues = {
   gcashNumber: string;
+  gcashAccountName: string;
   clearancePurposeFees: ClearancePurposeFees;
   additionalTransactionsPurposeFees: AdditionalTransactionsPurposeFees;
   courtDayRate: number;
@@ -41,6 +43,7 @@ export type BarangaySettingsValues = {
 
 const DEFAULT_SETTINGS: BarangaySettingsValues = {
   gcashNumber: DEFAULT_GCASH_NUMBER,
+  gcashAccountName: DEFAULT_GCASH_ACCOUNT_NAME,
   clearancePurposeFees: DEFAULT_CLEARANCE_PURPOSE_FEES,
   additionalTransactionsPurposeFees: DEFAULT_ADDITIONAL_TRANSACTIONS_PURPOSE_FEES,
   courtDayRate: DEFAULT_COURT_DAY_RATE,
@@ -60,6 +63,7 @@ export async function getBarangaySettings(): Promise<BarangaySettingsValues> {
 
   return {
     gcashNumber: settings.gcashNumber,
+    gcashAccountName: settings.gcashAccountName,
     clearancePurposeFees: {
       ...DEFAULT_CLEARANCE_PURPOSE_FEES,
       ...settings.clearancePurposeFees,
@@ -82,6 +86,7 @@ export async function getBarangaySettings(): Promise<BarangaySettingsValues> {
 
 const SETTINGS_AUDIT_LABELS = {
   gcashNumber: "GCash Number",
+  gcashAccountName: "GCash Account Name",
   courtDayRate: "Court Day Rate",
   courtNightRate: "Court Night Rate",
   goal: "Goal",

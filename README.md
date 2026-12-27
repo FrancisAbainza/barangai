@@ -31,7 +31,7 @@ Signed-in users are sent to the portal version of each page.
 - AI response planning for complaints
 - **Analytics:** monthly trends and breakdowns of requests, complaints, reservations, businesses and new users
 - **User management:** view users and their profiles, ban residents, and browse the archive of deleted users
-- **Barangay settings:** GCash number, clearance fees, court rates, goal/mission/vision, contact details and the AI assistant's knowledge base (PDFs)
+- **Barangay settings:** GCash number and account name, clearance fees, court rates, goal/mission/vision, contact details and the AI assistant's knowledge base (PDFs)
 
 Super admins can also change roles, ban admins, delete users and their data, and read the **audit logs** of every admin action.
 

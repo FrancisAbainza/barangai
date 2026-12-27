@@ -85,6 +85,7 @@ export async function getMonthlyAnalytics(month: string): Promise<MonthlyAnalyti
         status: courtReservationsTable.status,
         durationHours: courtReservationsTable.durationHours,
         totalAmount: courtReservationsTable.totalAmount,
+        gcashPayment: courtReservationsTable.gcashPayment,
       })
       .from(courtReservationsTable)
       .where(and(gte(courtReservationsTable.createdAt, from), lt(courtReservationsTable.createdAt, to))),
@@ -161,7 +162,10 @@ export async function getMonthlyAnalytics(month: string): Promise<MonthlyAnalyti
         monthCourtReservations.map((reservation) => reservation.status)
       ),
       approvedHours: approvedReservations.reduce((sum, reservation) => sum + reservation.durationHours, 0),
-      approvedFees: approvedReservations.reduce((sum, reservation) => sum + Number(reservation.totalAmount), 0),
+      // Admins reserve for free, so theirs have an amount but no payment.
+      approvedFees: approvedReservations
+        .filter((reservation) => reservation.gcashPayment.length > 0)
+        .reduce((sum, reservation) => sum + Number(reservation.totalAmount), 0),
     },
     businesses: {
       byStatus: countBy(

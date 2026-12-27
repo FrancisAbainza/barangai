@@ -47,6 +47,7 @@ export default function BarangaySettings() {
   // the shared settings row) doesn't reset unsaved edits in the other.
   const pricing = settings && {
     gcashNumber: settings.gcashNumber,
+    gcashAccountName: settings.gcashAccountName,
     clearancePurposeFees: settings.clearancePurposeFees,
     additionalTransactionsPurposeFees: settings.additionalTransactionsPurposeFees,
   };
@@ -77,7 +78,7 @@ export default function BarangaySettings() {
             <CardTitle className="text-lg">Document Pricing</CardTitle>
             <CardDescription>
               The clearance and additional transaction fees shown to residents on request forms,
-              and the GCash number used for document and court reservation payments.
+              and the GCash account used for document and court reservation payments.
             </CardDescription>
           </div>
         </CardHeader>

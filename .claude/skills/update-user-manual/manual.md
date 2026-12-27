@@ -1,4 +1,4 @@
-@version 1.8 · December 2026
+@version 1.11 · December 2026
 
 @part Introduction
 
@@ -24,7 +24,7 @@ This manual explains how to use the Barangay Maduya Portal, the official website
 Some details change whenever the barangay updates them, so this manual does not list their values. They are always shown in the portal itself, and the barangay's admins keep them current in Barangay Settings:
 
 - The barangay's hotline numbers, email address and office address.
-- The GCash number used for payments.
+- The GCash number and account name used for payments.
 - The fee for each paid Barangay Clearance purpose and each Additional Transactions purpose.
 - The court reservation day rate and night rate.
 - The barangay's goal, mission and vision.
@@ -65,7 +65,7 @@ Barangay admins use the same portal to review and act on residents' submissions,
 
 The Barangay Maduya Portal is built on three foundations:
 
-- **Artificial Intelligence:** the front photo of a resident's valid ID is checked automatically when they verify their identity, every complaint is sorted by category and urgency (priority) as soon as it is filed, and barangay admins can generate budget, manpower and timeframe estimates for the response.
+- **Artificial Intelligence:** the front photo of a resident's valid ID is checked automatically when they verify their identity, the GCash receipts residents upload are read and checked, every complaint is sorted by category and urgency (priority) as soon as it is filed, and barangay admins can generate budget, manpower and timeframe estimates for the response.
 - **AI Assistant:** residents and admins can ask about barangay services by typing or speaking. The assistant answers questions and points users to the right page or form.
 - **Cloud-based infrastructure:** requests, reports, bookings and uploaded files are saved online, so users can sign in from any device to check their status and see notifications when it changes.
 
@@ -505,12 +505,29 @@ The fee for each paid purpose is shown beside it in the Purpose list, and the **
 
 For a paid purpose, the Barangay Clearance and Additional Transactions forms ask "Are you eligible for a free certification?" Eligible groups are **PWDs**, **Senior Citizens**, **4Ps beneficiaries**, **Solo Parents** and **Pregnant Women**. If you say you're eligible, **Proof of Eligibility** appears below the question and is required: upload at least one image or document, up to five files, such as a PWD ID, Senior Citizen ID, 4Ps certificate, Solo Parent ID or proof of pregnancy. If the certification is free, payment is waived. Barangay Clearance purposes that are always free (Scholarship, Financial Support, Hospital Support and PAO) don't show the question.
 
-For a paid purpose that isn't free for you, send the amount due to the barangay's GCash number shown on the form (account name: Barangay Maduya), take a screenshot of the GCash receipt, and upload it in **Payment Receipt (GCash Only)**. Only one receipt image can be uploaded.
+For a paid purpose that isn't free for you, send the amount due to the barangay's GCash number shown on the form with its account name, take a screenshot of the whole GCash receipt, and upload it in **Payment Receipt (GCash Only)**. Only one receipt image can be uploaded.
 
 - **Paid purpose with Online Soft Copy:** the payment receipt is required. The form shows "Upload your GCash payment receipt" if it's missing.
 - **Paid purpose with Pickup at Barangay Hall:** the payment receipt is optional. You can pay when you claim the document instead.
 - **Free purpose:** no payment is needed, and the receipt upload is hidden.
 - **Free certification:** if you're eligible and upload your proof of eligibility, no payment is needed.
+
+## How the portal checks a GCash receipt
+
+When a resident uploads a payment receipt for a document request or a court reservation, the portal's artificial intelligence reads it. While it does, the form shows "Checking your receipt...". If the receipt is fine, the form shows "Receipt read:" with the amount and the reference number. The portal checks the receipt again when the form is submitted.
+
+The portal asks for a different receipt when:
+
+- The image isn't a payment receipt.
+- The amount or the reference number can't be read. Upload a clear screenshot of the whole receipt.
+- The amount on the receipt is less than the amount due.
+- The money was sent to someone other than the barangay's GCash account.
+- The receipt doesn't show who the money was sent to. Don't crop out the recipient's number and name.
+- The receipt was already used for another document request or court reservation. A receipt from a rejected one can be used again.
+
+GCash hides part of the recipient's number and name on its receipts. That's fine: the portal compares the digits and letters that are visible with the barangay's GCash number and account name.
+
+You can pay from GCash, another e-wallet or a bank, as long as the money goes to the barangay's GCash number.
 
 ## Certificate of Residency request
 
@@ -585,7 +602,7 @@ You get a notification in the portal each time the barangay changes your documen
 
 To view a document request, click its row in **My Requests**, or open its actions menu and choose **Submission Info**. The Submission Info window has two tabs:
 
-- **Request Info:** Reference No., Status, who is handling it, Purpose, Brief Description of the Situation, Eligible for Free Certification, Proof of Eligibility, Payment Receipt, Supporting Documents, Receive Document Via, Preferred Claim Date & Time, Submission Date, Claimed On, and the barangay's pickup message or rejection reason. It shows only the details that apply to the request.
+- **Request Info:** Reference No., Status, who is handling it, Purpose, Brief Description of the Situation, Eligible for Free Certification, Proof of Eligibility, Payment Receipt, Payment Reference Number, Supporting Documents, Receive Document Via, Preferred Claim Date & Time, Submission Date, Claimed On, and the barangay's pickup message or rejection reason. It shows only the details that apply to the request.
 - **Requester Info:** a summary of the requester's Resident Credentials, with a **View Profile** button for the full profile.
 
 ## Deleting, changing or resubmitting a document request
@@ -705,9 +722,9 @@ The Court Reservation page lets residents book the barangay court for sports act
 
 ## Checking court availability
 
-Click **Availability** and choose a date. You can check any date from today on, except Fridays, but reservations can be made only up to three months ahead. The Court Availability window shows a timeline of the court's hours, 8:00 AM to 10:00 PM, with booked times in red, and two lists: **Available** times and **Booked** times. "Fully booked." means no time is open; "No bookings yet." means the date has no approved reservations. The Available list leaves out gaps shorter than an hour, because a reservation lasts at least 1 hour. For today's date, hours that have already passed are gray in the timeline and aren't in the Available list. "No times left today." means the court can't be reserved any more today.
+Click **Availability** and choose a date. You can check any date from today on, except Fridays, but reservations can be made only up to three months ahead. The Court Availability window shows a timeline of the court's hours, 8:00 AM to 10:00 PM, with booked times in red, and two lists: **Available** times and **Booked** times. "Fully booked." means no time is open; "No bookings yet." means the date has no Pending or Approved reservations. The Available list leaves out gaps shorter than an hour, because a reservation lasts at least 1 hour. For today's date, hours that have already passed are gray in the timeline and aren't in the Available list. "No times left today." means the court can't be reserved any more today.
 
-Only **Approved** reservations count as booked. Other residents' Pending requests don't block a time until the barangay approves them. You can also ask the AI Assistant, for example "Is the court free on Saturday evening?" or "Bakante ba ang court bukas?"
+**Pending** and **Approved** reservations both count as booked. A Pending reservation holds its time while the barangay reviews it, because the resident has already paid. If a reservation is rejected or deleted, its time becomes available again. You can also ask the AI Assistant, for example "Is the court free on Saturday evening?" or "Bakante ba ang court bukas?"
 
 ## Court reservation rules
 
@@ -715,8 +732,8 @@ Only **Approved** reservations count as booked. Other residents' Pending request
 - **Start Time:** any time from 8:00 AM through 9:00 PM, for example 8:00 AM or 4:30 PM. For today's date, it must be later than the current time, or the form shows "Start time must be in the future."
 - **Duration:** whole hours only, at least 1 hour.
 - **End time:** the court is open from 8:00 AM to 10:00 PM, so a reservation must end by 10:00 PM. The Duration list only offers lengths that end by 10:00 PM.
-- **No overlaps:** a reservation can't overlap an approved reservation. The form lists "Already booked on this date" and warns "This overlaps an existing reservation" if your time conflicts.
-- **Purpose:** required, for example "Basketball practice" or "Barangay event".
+- **No overlaps:** a reservation can't overlap another Pending or Approved reservation. The form lists "Already booked on this date" and warns "This overlaps an existing reservation" if your time conflicts.
+- **Purpose:** required, for example "Basketball practice" or "Barangay event". It can be up to 255 characters long.
 
 ## Court fees: day rate and night rate
 
@@ -739,22 +756,22 @@ The reservation form shows the hour-by-hour breakdown and the **Total Amount Due
 3. Enter the **Purpose**.
 4. Choose the **Start Time** and **Duration**. The form shows when the reservation ends.
 5. Check the hour-by-hour breakdown and the **Total Amount Due**.
-6. **GCash Payment:** send the total amount to the barangay's GCash number shown on the form (account name: Barangay Maduya), then upload a screenshot of the receipt. The payment screenshot is required, one image.
+6. **GCash Payment:** send the total amount to the barangay's GCash number shown on the form with its account name, then upload a screenshot of the whole receipt. The payment screenshot is required, one image. The portal reads the receipt and asks for a different one if the amount is too low or the money went to another number.
 7. Click **Reserve Court**. The message "Reservation submitted successfully." confirms it.
 
 The reservation appears in **My Reservations** with the status **Pending** and a reference number that starts with CR. My Reservations shows each reservation's Reference No., Date, Time, Purpose, Total, Status and Actions.
 
 ## Court reservation statuses
 
-- **Pending:** waiting for the barangay's approval. A Pending reservation doesn't block the time for others yet.
-- **Approved:** the reservation is confirmed, and the time is now blocked for everyone else. Submission Info shows "Approved by" and the admin's name.
+- **Pending:** waiting for the barangay's approval. A Pending court reservation holds its time, so nobody else can reserve it while you wait.
+- **Approved:** the reservation is confirmed, and the time stays blocked for everyone else. Submission Info shows "Approved by" and the admin's name.
 - **Rejected:** the barangay didn't approve the reservation. Submission Info shows the reason in a Rejected box, for example an unreadable GCash receipt, with any attachments and "Rejected by" with the admin's name.
 
-If another reservation for an overlapping time is approved first, the barangay can't approve yours. You get a notification each time the barangay changes your reservation's status.
+When a court reservation is rejected, its time becomes available again for other residents. You get a notification each time the barangay changes your reservation's status.
 
 ## Viewing, deleting or changing a court reservation
 
-Click a reservation's row or choose **Submission Info** to see its **Reservation Info** (Reference No., Status, Date, Time, Purpose, Total Amount, GCash Payment, Submission Date and any rejection reason) and **Requester Info** (a summary of the requester's Resident Credentials).
+Click a reservation's row or choose **Submission Info** to see its **Reservation Info** (Reference No., Status, Date, Time, Purpose, Total Amount, GCash Payment, Payment Reference Number, Submission Date and any rejection reason) and **Requester Info** (a summary of the requester's Resident Credentials).
 
 You can edit your own court reservation while it's **Pending**: open its actions menu, choose **Edit reservation**, change the details, and click **Save Changes**. The message "Reservation updated successfully." confirms it. Once a reservation is Approved or Rejected, it can't be edited. You can delete a court reservation only while it's **Pending**: open its actions menu, choose **Delete** **reservation**, and confirm. Editing and deleting are separate actions, so you don't need to delete a Pending reservation just to change it. If a reservation was rejected, make a new reservation. The portal doesn't process refunds; contact the barangay about your payment.
 
@@ -981,7 +998,7 @@ While the assistant is working on a reply, three moving dots show where its answ
 ## What the AI Assistant can help residents with
 
 - **Barangay services and the portal:** how to request documents, file complaints, reserve the court and use the Community Hub, and what each service requires.
-- **Barangay information:** the current hotlines, email, address, GCash number, Barangay Clearance and Additional Transactions fees, court rates, goal, mission and vision, and the Barangay and SK officials.
+- **Barangay information:** the current hotlines, email, address, GCash number and account name, Barangay Clearance and Additional Transactions fees, court rates, goal, mission and vision, and the Barangay and SK officials.
 - **Your submissions:** the status of your document requests, complaints (filed and followed), court reservations and businesses, and the barangay's reply, such as why one was rejected. It looks at your 10 most recent submissions of each kind.
 - **Court fees and availability:** the fee for specific times, and when the court is free on a date, such as "bukas" or "Sabado ng gabi".
 - **Local businesses:** what's in the Community Hub, what's nearby, their hours, whether they're open now, and their contact numbers and addresses.
@@ -1037,7 +1054,7 @@ Barangay admins use the Barangay Maduya Portal to handle residents' submissions 
 - Generate AI Insights for complaints.
 - Create news posts and transparency projects, and edit or delete their own.
 - See monthly reports on document requests, complaints, court reservations, Community Hub businesses, news posts and new users on the **Analytics** page.
-- Manage Barangay Settings: fees, the GCash number, the goal, mission and vision, contact information, the Barangay and SK officials, the AI Assistant's knowledge base documents, and the RBI upload.
+- Manage Barangay Settings: fees, the GCash number and account name, the goal, mission and vision, contact information, the Barangay and SK officials, the AI Assistant's knowledge base documents, and the RBI upload.
 - View all users in User Management and ban or unban resident accounts.
 - Reserve the court (approved automatically, no payment) and submit businesses (verified automatically).
 - See the changes they made themselves in the **Audit Logs** tab of their profile.
@@ -1098,6 +1115,16 @@ The admin view of the Document Request page lists every resident's document requ
 ## Reviewing a document request
 
 Open the request's Submission Info. In **Request Info**, check the purpose, the description of the situation, the payment receipt (for a paid Barangay Clearance or Additional Transactions request), any proof of eligibility uploaded for free certification, the supporting documents, how the resident wants to receive it, and their preferred claim date and time. In **Requester Info**, check the resident's details and valid ID. Any request can have supporting documents, but they're required for two kinds: a business clearance needs a photocopy of the lease contract and the DTI or SEC registration, and a Medical / Lab Assistance request needs the Barangay Clearance and Certificate of Indigency. The portal only checks that at least one file was uploaded, so check that both documents are there. A paid request for pickup may have no receipt, because the resident can pay when they claim it. A request for free certification needs no payment.
+
+## Checking a payment receipt as an admin
+
+The portal's artificial intelligence reads the GCash receipt of every paid document request and court reservation. It refuses a receipt that's unreadable, too low, already used, sent to someone else or missing the recipient, so those never reach you. The result is below the receipt in Submission Info, and only admins see it:
+
+- **"The AI found no problems on this receipt."** The amount, the recipient and the reference number look right.
+- **"Check this payment"** lists what to look at: the resident paid more than the amount due, the number or the name on the receipt doesn't match the barangay's GCash account (one of them does, or the receipt would be refused), the payment isn't completed, or the receipt may have been edited.
+- **"The AI didn't check this receipt."** The receipt was uploaded before the portal checked receipts.
+
+The AI can misread a receipt, and it can't confirm that a payment arrived. Compare the **Payment Reference Number** with GCash's transaction history before you decide.
 
 ## Document request workflow
 
@@ -1162,15 +1189,17 @@ The admin view of the Court Reservation page lists every court reservation.
 
 ## Approving and rejecting reservations
 
-To approve or reject a resident's court reservation, first open its Submission Info and check that the **GCash Payment** screenshot matches the **Total Amount**. Then open the reservation's actions menu (the three-dots button at the end of its row) on the Court Reservation page, choose **Set status**, and pick the new status. The resident gets a notification each time you change it.
+To approve or reject a resident's court reservation, first open its Submission Info and check that the **GCash Payment** screenshot matches the **Total Amount**. If **Check this payment** appears below the screenshot, look at the problems it lists (see Checking a payment receipt as an admin). Then open the reservation's actions menu (the three-dots button at the end of its row) on the Court Reservation page, choose **Set status**, and pick the new status. The resident gets a notification each time you change it.
 
-- **Approved:** the portal checks the time against other approved reservations on the same date. If they overlap, the approval is blocked with "This reservation's time overlaps another approved reservation." Only approved reservations block a time, so several residents can request the same time; approve one and reject the others.
+- **Approved:** the portal checks the time against other approved reservations on the same date. If they overlap, the approval is blocked with "This reservation's time overlaps another approved reservation." This is rare, because a Pending court reservation already holds its time. If it happens, approve one reservation and reject the other.
 - **Rejected:** opens the **Rejection Details** window. Enter a **Reason** (required), for example "The uploaded GCash payment receipt is unreadable. Please resubmit a clearer copy." Optionally attach up to 5 images or documents. Click **Reject Reservation**.
 - **Pending:** returns the reservation to the queue and clears its handler.
 
+Rejecting a court reservation gives up its time. If another reservation takes that time, the rejected one can't be set back to Pending or Approved, and the portal shows "This reservation's time was already taken by another reservation, so it has to stay rejected."
+
 ## Reserving the court as an admin
 
-Admins can reserve the court directly with **Reserve Court**. The page says: "Need to reserve the court? Create a reservation directly — it will be approved automatically." The admin's reservation form has no GCash payment upload. The reservation is created as **Approved** with the admin as its handler. It still can't overlap an approved reservation, and its total amount is still calculated from the rates and shown.
+Admins can reserve the court directly with **Reserve Court**. The page says: "Need to reserve the court? Create a reservation directly — it will be approved automatically." The admin's reservation form has no GCash payment upload. The reservation is created as **Approved** with the admin as its handler. It still can't overlap a Pending or Approved reservation. If the barangay needs a time that a Pending reservation holds, reject that reservation first. The admin's reservation has no payment, and its total amount is still calculated from the rates and shown.
 
 # Managing the Community Hub
 
@@ -1290,7 +1319,7 @@ Below the chart, four cards on the Analytics page break down the submissions mad
 
 - **By status** and **By priority** are a bar split into colored parts, with a legend that lists every status or priority with its count, including those with 0.
 - **By document type** and **By category** are a ring chart of the types or categories that came up that month, most first, with a legend of their counts. The five most frequent have their own colors, and any others are gray.
-- **Hours booked** and **Fees** on the Court Reservations card add up the reservations submitted that month that are now Approved. Fees is the total of their fees as calculated when they were made. It includes admins' own reservations, which are approved without payment, so it isn't a record of payments received.
+- **Hours booked** and **Fees** on the Court Reservations card add up the reservations submitted that month that are now Approved. Fees is the total of their fees as calculated when they were made. Admins' own reservations count toward Hours booked but not toward Fees, because admins reserve for free. Fees comes from the reservations' amounts, so it isn't a record of payments received.
 
 ## Asking the AI Assistant about Analytics
 
@@ -1348,7 +1377,8 @@ Every save that changes a setting is recorded in the Audit Logs, with each chang
 
 ## Document Pricing
 
-- **GCash Number:** 10 to 13 characters, for example 0917-123-4567. It's shown to residents on the Barangay Clearance and Additional Transactions request forms and the court reservation form, with the account name Barangay Maduya.
+- **GCash Number:** 10 to 13 characters, for example 0917-123-4567. It's shown to residents on the Barangay Clearance and Additional Transactions request forms and the court reservation form. Receipts for payments sent to a different number are refused, so update it as soon as the barangay's GCash number changes.
+- **GCash Account Name:** the full name registered on that GCash account, up to 100 characters. It's shown to residents beside the number. GCash hides part of the name on its receipts, and the portal compares the visible letters with this name, so write it exactly as it's registered in GCash.
 - **Clearance fees:** one fee for each paid Barangay Clearance purpose: Clearance for Local Employment, Bank / Loan Requirements, Business Clearance - Small Business, Business Clearance - Medium Business and Business Clearance - Large Business. The free purposes (Scholarship, Financial Support, Hospital Support and PAO) are always free.
 - **Additional Transactions fees:** one fee for each purpose, Tel Net Tower and Fiber Optic Cable.
 
@@ -1457,7 +1487,7 @@ Each entry has a **Category**, what the change was about, and an **Action**, wha
 | News & Announcements | Posting, editing and deleting news posts |
 | Transparency | Posting, editing and deleting transparency projects |
 | Officials | Adding, editing, removing and reordering Barangay and SK officials |
-| Barangay Settings | Saved changes to fees, court rates, the GCash number, the goal, mission and vision, and contact information, and uploading or replacing the RBI registry |
+| Barangay Settings | Saved changes to fees, court rates, the GCash number and account name, the goal, mission and vision, and contact information, and uploading or replacing the RBI registry |
 | AI Knowledge Base | Adding and removing knowledge base documents. Older entries, from when each upload replaced the previous document, have the action Replaced |
 | User | Role changes, bans and unbans, account deletions, and erasing a deleted user's data |
 
@@ -1585,9 +1615,9 @@ Tips for knowledge base documents that work well:
 
 **Court reservations:**
 
-- **Pending:** waiting for approval; doesn't block the time yet.
+- **Pending:** waiting for approval; the time is held for you.
 - **Approved:** confirmed; the time is blocked for everyone else.
-- **Rejected:** not approved; the reason is in Submission Info.
+- **Rejected:** not approved; the time is available again, and the reason is in Submission Info.
 
 **Community Hub businesses:**
 
@@ -1847,7 +1877,15 @@ Click Document Request in the sidebar, click the Additional Transactions card, a
 
 ### How do I pay for my document or court reservation?
 
-Pay with GCash. Send the amount to the barangay's GCash number shown on the form (account name: Barangay Maduya), take a screenshot of the receipt, and upload it on the form. For a paid Barangay Clearance or Additional Transactions request picked up at the Barangay Hall, you can also pay when you claim the document. If your certification is free, no payment is needed.
+Pay with GCash. Send the amount to the barangay's GCash number shown on the form with its account name, take a screenshot of the whole receipt, and upload it on the form. For a paid Barangay Clearance or Additional Transactions request picked up at the Barangay Hall, you can also pay when you claim the document. If your certification is free, no payment is needed.
+
+### Why won't the form accept my GCash receipt? (Bakit ayaw tanggapin ang resibo ko?)
+
+The form shows the reason below the receipt. The portal refuses a receipt if it can't read the amount or reference number, if the amount is less than the amount due, if the money was sent to someone other than the barangay's GCash account, if the receipt doesn't show who the money was sent to, or if the receipt was already used for another request or reservation. Upload a clear screenshot of the whole receipt. If you sent the money to the wrong number, the barangay didn't receive it, so contact GCash or your bank about that payment. If your receipt is correct and still isn't accepted, contact the barangay.
+
+### My GCash receipt hides part of the number and name. Is that a problem?
+
+No. GCash hides part of the recipient's number and name on its receipts. The portal compares the digits and letters that are visible with the barangay's GCash number and account name.
 
 ### When can I claim my document at the Barangay Hall? (Kailan pwedeng i-claim?)
 
@@ -1915,7 +1953,7 @@ You can delete a complaint only while it's **Pending** and no other residents fo
 
 ### Is the court available on a certain date? (Bakante ba ang court?)
 
-Click Availability on the Court Reservation page and pick the date, or ask the AI Assistant. You can check any date from today on, except Fridays, and reserve up to three months ahead. Only approved reservations block a time.
+Click Availability on the Court Reservation page and pick the date, or ask the AI Assistant. You can check any date from today on, except Fridays, and reserve up to three months ahead. Pending and Approved reservations both block a time.
 
 ### Why was part of my reservation charged the night rate?
 
@@ -1931,7 +1969,7 @@ Yes, while it's Pending: open its actions menu in My Reservations, choose **Edit
 
 ### The time was available, but my reservation was rejected or couldn't be approved. Why?
 
-Pending reservations don't block a time, so another resident may have requested the same time. If their reservation was approved first, yours overlaps it and can't be approved. Open Submission Info for the barangay's reason, then reserve another time.
+Your court reservation holds its time while it's Pending, so nobody else can take it. The barangay can still reject it for another reason, such as an unreadable GCash receipt or a barangay event on that date. Open Submission Info for the barangay's reason, then make a new reservation.
 
 ### What happens to my payment if my reservation is rejected?
 

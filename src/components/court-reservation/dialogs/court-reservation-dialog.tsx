@@ -49,6 +49,8 @@ export default function CourtReservationDialog({
       onOpenChange(false);
     },
     onError: (error) => {
+      // Someone else may have just taken the time.
+      queryClient.invalidateQueries({ queryKey: ["court-reservation-taken-ranges"] });
       toast.error(
         error instanceof Error ? error.message : "Failed to submit reservation. Please try again."
       );
@@ -64,7 +66,10 @@ export default function CourtReservationDialog({
 
         <CourtReservationForm
           defaultValues={prefill as Partial<CourtReservationFormValues>}
-          onSubmit={submitReservation}
+          onSubmit={async (data) => {
+            // onError already shows it, and an uncaught error opens Next.js's error screen in development.
+            await submitReservation(data).catch(() => {});
+          }}
           onCancel={() => onOpenChange(false)}
         />
       </DialogContent>
