@@ -5,11 +5,7 @@ import { db } from "@/db/config";
 import { courtReservationsTable, documentRequestsTable } from "@/db/schema";
 import { formatReferenceNumber as formatCourtReservationReference } from "@/lib/pages/court-reservations";
 import { formatReferenceNumber as formatDocumentRequestReference } from "@/lib/pages/document-requests";
-
-export const PAYMENT_REFERENCE_NUMBER_USED_ERROR =
-  "This receipt was already used for another submission. Upload the receipt of a different payment.";
-
-export type PaidSubmission = { type: "document-request" | "court-reservation"; id: number };
+import type { PaidSubmission } from "@/lib/payment-receipt";
 
 // The AI can mistake O for 0 and I or L for 1, so they count as the same.
 function isSameReferenceNumber(column: PgColumn, referenceNumber: string) {

@@ -24,6 +24,7 @@ import {
   getCourtHourCharges,
   getCourtReservationMaxDate,
   getCourtReservationTodayDate,
+  getFirstOpenTime,
   maxDurationHours,
   parseTimeInput,
   rangesOverlap,
@@ -43,6 +44,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Loader2, Send } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import CourtAvailabilityGraph from "@/components/court-reservation/dialogs/court-availability-graph";
 import FileUploadField from "@/components/file-upload-field";
 import ReceiptReadingNotice from "@/components/receipt-reading-notice";
 import { useReceiptReading } from "@/hooks/use-receipt-reading";
@@ -97,7 +100,11 @@ export default function CourtReservationForm({
   const durationHours = watch("durationHours");
   const startTime = parseTimeInput(startTimeInput);
 
-  const { data: takenRanges = [] } = useQuery({
+  const {
+    data: takenRanges = [],
+    isLoading: isAvailabilityLoading,
+    isSuccess: isAvailabilityLoaded,
+  } = useQuery({
     queryKey: ["court-reservation-taken-ranges", date, reservationId],
     queryFn: () => getTakenTimeRanges(date, reservationId),
     enabled: !!date,
@@ -124,7 +131,10 @@ export default function CourtReservationForm({
     ? getCourtHourCharges(selectedRange.start, durationHours, dayRate, nightRate)
     : [];
   const totalAmount = charges.reduce((sum, charge) => sum + charge.rate, 0);
-  const receipt = useReceiptReading({ amountDue: totalAmount, gcashNumber, gcashAccountName });
+  const receipt = useReceiptReading(
+    { amountDue: totalAmount, gcashNumber, gcashAccountName },
+    reservationId ? { type: "court-reservation", id: reservationId } : undefined
+  );
   const conflict = selectedRange
     ? takenRanges.find((taken) => rangesOverlap(selectedRange, taken))
     : undefined;
@@ -164,6 +174,19 @@ export default function CourtReservationForm({
                 aria-invalid={fieldState.invalid}
               />
               <FieldError errors={[fieldState.error]} />
+
+              {!date && <p className="text-xs text-muted-foreground">Pick a date to see the court&apos;s availability.</p>}
+              {isAvailabilityLoading && <Skeleton className="h-16 w-full" />}
+              {isAvailabilityLoaded && (
+                <div className="space-y-1">
+                  <CourtAvailabilityGraph bookedRanges={takenRanges} firstOpenTime={getFirstOpenTime(date)} />
+                  <p className="text-xs text-muted-foreground">
+                    {takenRanges.length > 0
+                      ? `Already booked on this date: ${takenRanges.map(formatTimeRange).join(", ")}`
+                      : "No bookings yet on this date."}
+                  </p>
+                </div>
+              )}
             </Field>
           )}
         />
@@ -249,16 +272,6 @@ export default function CourtReservationForm({
             <p className="text-sm">
               Ends at <span className="font-medium">{formatCourtTime(selectedRange.end)}</span>
             </p>
-          )}
-
-          {date ? (
-            takenRanges.length > 0 && (
-              <p className="text-xs text-muted-foreground">
-                Already booked on this date: {takenRanges.map(formatTimeRange).join(", ")}
-              </p>
-            )
-          ) : (
-            <p className="text-xs text-muted-foreground">Pick a date first to see availability.</p>
           )}
 
           {conflict && !errors.startTime && (

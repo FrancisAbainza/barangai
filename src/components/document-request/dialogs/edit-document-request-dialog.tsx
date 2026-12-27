@@ -134,6 +134,7 @@ export default function EditDocumentRequestDialog({
       form = (
         <ClearanceDocumentRequestForm
           {...commonProps}
+          requestId={request.id}
           defaultValues={{
             purpose: request.purpose as ClearanceDocumentRequestFormValues["purpose"],
             paymentReceipt,
@@ -151,6 +152,7 @@ export default function EditDocumentRequestDialog({
       form = (
         <AdditionalTransactionsDocumentRequestForm
           {...commonProps}
+          requestId={request.id}
           defaultValues={{
             purpose: request.purpose as AdditionalTransactionsDocumentRequestFormValues["purpose"],
             paymentReceipt,

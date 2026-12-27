@@ -25,7 +25,8 @@ import {
   referenceNumberSearchPattern,
   type CourtTimeRange,
 } from "@/lib/pages/court-reservations";
-import { findPaymentReferenceUse, PAYMENT_REFERENCE_NUMBER_USED_ERROR } from "@/lib/payment-reference-check";
+import { PAYMENT_REFERENCE_NUMBER_USED_ERROR } from "@/lib/payment-receipt";
+import { findPaymentReferenceUse } from "@/lib/payment-reference-check";
 import { checkReceipt, type PaymentCheckResult } from "@/lib/receipt-check";
 import { getBarangaySettings } from "@/actions/settings";
 

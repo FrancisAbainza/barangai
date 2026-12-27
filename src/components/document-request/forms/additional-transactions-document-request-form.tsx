@@ -32,6 +32,8 @@ import {
 } from "@/components/ui/select";
 
 interface AdditionalTransactionsDocumentRequestFormProps {
+  // The request being edited, whose own receipt can be added again.
+  requestId?: number;
   defaultValues?: Partial<AdditionalTransactionsDocumentRequestFormValues>;
   onSubmit: (data: AdditionalTransactionsDocumentRequestFormValues) => Promise<void>;
   onCancel?: () => void;
@@ -50,6 +52,7 @@ const baseDefaults: AdditionalTransactionsDocumentRequestFormValues = {
 };
 
 export default function AdditionalTransactionsDocumentRequestForm({
+  requestId,
   defaultValues,
   onSubmit,
   onCancel,
@@ -81,11 +84,10 @@ export default function AdditionalTransactionsDocumentRequestForm({
     ...DEFAULT_ADDITIONAL_TRANSACTIONS_PURPOSE_FEES,
     ...settings?.additionalTransactionsPurposeFees,
   };
-  const receipt = useReceiptReading({
-    amountDue: purposeFees[purpose as keyof typeof purposeFees] ?? 0,
-    gcashNumber,
-    gcashAccountName,
-  });
+  const receipt = useReceiptReading(
+    { amountDue: purposeFees[purpose as keyof typeof purposeFees] ?? 0, gcashNumber, gcashAccountName },
+    requestId ? { type: "document-request", id: requestId } : undefined
+  );
 
   const feeLabel = (option: string) => {
     const fee = purposeFees[option as keyof typeof purposeFees];

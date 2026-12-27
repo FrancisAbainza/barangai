@@ -12,12 +12,9 @@ import {
   getReceiptError,
   parsePaymentReferenceNumber,
   type ExpectedPayment,
-} from "@/lib/payment-receipt";
-import {
-  findPaymentReferenceUse,
-  PAYMENT_REFERENCE_NUMBER_USED_ERROR,
   type PaidSubmission,
-} from "@/lib/payment-reference-check";
+} from "@/lib/payment-receipt";
+import { findPaymentReferenceUse } from "@/lib/payment-reference-check";
 import { bucket, r2 } from "@/lib/r2";
 
 const RECEIPT_PREFIXES = ["document-requests/payment-receipts/", "court-reservations/gcash-payments/"];
@@ -151,12 +148,10 @@ export async function checkReceipt({
     return { error: "We couldn't check your receipt. Try again in a moment, or upload a different screenshot." };
   }
 
-  const error = getReceiptError(reading, expected);
+  const { referenceNumber } = reading;
+  const isUsed = !!referenceNumber && !!(await findPaymentReferenceUse(referenceNumber, current));
+  const error = getReceiptError({ ...reading, isUsed }, expected);
   if (error) return { error };
-
-  // Never null here, since that's one of the errors above.
-  const referenceNumber = reading.referenceNumber!;
-  if (await findPaymentReferenceUse(referenceNumber, current)) return { error: PAYMENT_REFERENCE_NUMBER_USED_ERROR };
 
   return { paymentReferenceNumber: referenceNumber, receiptIssues: findReceiptIssues(reading, expected) };
 }

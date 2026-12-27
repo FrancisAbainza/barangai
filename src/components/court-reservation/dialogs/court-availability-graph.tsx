@@ -50,7 +50,7 @@ export default function CourtAvailabilityGraph({ bookedRanges, firstOpenTime }: 
         {TIMELINE_TICKS.map((tick, index) => (
           <span
             key={tick.minutes}
-            className={`absolute ${index === 0 ? "" : index === TIMELINE_TICKS.length - 1 ? "-translate-x-full" : "-translate-x-1/2"}`}
+            className={`absolute whitespace-nowrap ${index === 0 ? "" : index === TIMELINE_TICKS.length - 1 ? "-translate-x-full" : "-translate-x-1/2"}`}
             style={{ left: toPositionPercent(tick.minutes) }}
           >
             {tick.label}

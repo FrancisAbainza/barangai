@@ -3,7 +3,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { readReceipt } from "@/actions/receipts";
 import type { MediaItem } from "@/components/file-uploader";
-import { getReceiptError, type ExpectedPayment } from "@/lib/payment-receipt";
+import { getReceiptError, type ExpectedPayment, type PaidSubmission } from "@/lib/payment-receipt";
 
 const MAX_IMAGE_SIDE = 1600;
 
@@ -32,10 +32,10 @@ async function shrinkImage(file: File): Promise<Blob> {
 }
 
 // Reads the receipt a resident adds to a payment form, so they find out about a wrong one right
-// away. The server reads it again when they submit.
-export function useReceiptReading(expected: ExpectedPayment) {
+// away. The server reads it again when they submit. `current` is the submission being edited.
+export function useReceiptReading(expected: ExpectedPayment, current?: PaidSubmission) {
   const { mutate, reset, data, isPending, isError } = useMutation({
-    mutationFn: async (file: File) => readReceipt(await shrinkImage(file)),
+    mutationFn: async (file: File) => readReceipt(await shrinkImage(file), current),
   });
 
   function readAddedReceipt(files: MediaItem[]) {

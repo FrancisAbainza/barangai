@@ -49,6 +49,12 @@ export function getCourtReservationTodayDate(): string {
   return getPhilippineTime().date;
 }
 
+// Today's times that have already passed can't be reserved, so today starts at the next half hour.
+export function getFirstOpenTime(date: string): number {
+  const now = getPhilippineTime();
+  return date === now.date ? Math.max(COURT_OPEN_START, Math.ceil(now.minutes / 30) * 30) : COURT_OPEN_START;
+}
+
 export function getCourtReservationMaxDate(): string {
   const [year, month, day] = getCourtReservationTodayDate().split("-").map(Number);
   const targetMonth = month - 1 + 3;

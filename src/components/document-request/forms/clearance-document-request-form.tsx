@@ -37,6 +37,8 @@ import {
 } from "@/components/ui/select";
 
 interface ClearanceDocumentRequestFormProps {
+  // The request being edited, whose own receipt can be added again.
+  requestId?: number;
   defaultValues?: Partial<ClearanceDocumentRequestFormValues>;
   onSubmit: (data: ClearanceDocumentRequestFormValues) => Promise<void>;
   onCancel?: () => void;
@@ -55,6 +57,7 @@ const baseDefaults: ClearanceDocumentRequestFormValues = {
 };
 
 export default function ClearanceDocumentRequestForm({
+  requestId,
   defaultValues,
   onSubmit,
   onCancel,
@@ -89,11 +92,10 @@ export default function ClearanceDocumentRequestForm({
     ...DEFAULT_CLEARANCE_PURPOSE_FEES,
     ...settings?.clearancePurposeFees,
   };
-  const receipt = useReceiptReading({
-    amountDue: purposeFees[purpose as keyof typeof purposeFees] ?? 0,
-    gcashNumber,
-    gcashAccountName,
-  });
+  const receipt = useReceiptReading(
+    { amountDue: purposeFees[purpose as keyof typeof purposeFees] ?? 0, gcashNumber, gcashAccountName },
+    requestId ? { type: "document-request", id: requestId } : undefined
+  );
 
   const feeLabel = (option: string) => {
     if (isFreeClearancePurpose(option)) return "Free";

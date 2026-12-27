@@ -1,4 +1,4 @@
-@version 1.11 · December 2026
+@version 1.12 · December 2026
 
 @part Introduction
 
@@ -752,7 +752,7 @@ The reservation form shows the hour-by-hour breakdown and the **Total Amount Due
 ## How to reserve the court
 
 1. Click **Court Reservation** in the sidebar, then **Reserve Court**. The "Reserve the Court" form opens.
-2. Pick the **Date**.
+2. Pick the **Date**. A timeline of the court's hours on that date appears below it, with booked times in red, the same as in the Court Availability window.
 3. Enter the **Purpose**.
 4. Choose the **Start Time** and **Duration**. The form shows when the reservation ends.
 5. Check the hour-by-hour breakdown and the **Total Amount Due**.

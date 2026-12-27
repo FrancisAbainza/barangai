@@ -5,12 +5,14 @@ import { useQuery } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import DatePicker from "@/components/date-picker";
-import { getPhilippineTime, toDateValue } from "@/lib/utils";
+import { toDateValue } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getTakenTimeRanges } from "@/actions/court-reservations";
 import CourtAvailabilityGraph from "@/components/court-reservation/dialogs/court-availability-graph";
 import {
   formatTimeRange,
+  getCourtReservationTodayDate,
+  getFirstOpenTime,
   getFreeRanges,
   COURT_CLOSE,
   COURT_OPEN_START,
@@ -57,10 +59,8 @@ export default function CourtAvailabilityDialog({ open, onOpenChange }: CourtAva
     enabled: open && !!date,
   });
 
-  // Today's times that have already passed can't be reserved, so today starts at the next half hour.
-  const now = getPhilippineTime();
-  const isToday = date === now.date;
-  const firstOpenTime = isToday ? Math.max(COURT_OPEN_START, Math.ceil(now.minutes / 30) * 30) : COURT_OPEN_START;
+  const isToday = date === getCourtReservationTodayDate();
+  const firstOpenTime = getFirstOpenTime(date);
 
   const operatingTakenRanges = takenRanges
     .map((range) => ({

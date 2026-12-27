@@ -15,6 +15,11 @@ export function formatPaymentReferenceNumber(value: string) {
   return value.replace(/^(\d{4})(\d{3})(\d{6})$/, "$1 $2 $3");
 }
 
+export const PAYMENT_REFERENCE_NUMBER_USED_ERROR =
+  "This receipt was already used for another submission. Upload the receipt of a different payment.";
+
+export type PaidSubmission = { type: "document-request" | "court-reservation"; id: number };
+
 export interface ReceiptDetails {
   isReceipt: boolean;
   referenceNumber: string | null;
@@ -22,6 +27,8 @@ export interface ReceiptDetails {
   // As printed, with hidden characters as "*".
   recipientNumber: string | null;
   recipientName: string | null;
+  // Whether another submission already has this reference number (see findPaymentReferenceUse).
+  isUsed: boolean;
 }
 
 export interface ExpectedPayment {
@@ -70,7 +77,7 @@ export function fitsGcashAccountName(printed: string | null, accountName: string
 
 // Why the resident has to upload another receipt, or null if this one is fine.
 export function getReceiptError(receipt: ReceiptDetails, expected: ExpectedPayment) {
-  const { isReceipt, referenceNumber, amount, recipientNumber, recipientName } = receipt;
+  const { isReceipt, referenceNumber, amount, recipientNumber, recipientName, isUsed } = receipt;
   const { amountDue, gcashNumber, gcashAccountName } = expected;
 
   if (!isReceipt) {
@@ -79,6 +86,7 @@ export function getReceiptError(receipt: ReceiptDetails, expected: ExpectedPayme
   if (amount === null || referenceNumber === null) {
     return "We couldn't read the amount or reference number on your receipt. Upload a clearer screenshot that shows the whole receipt.";
   }
+  if (isUsed) return PAYMENT_REFERENCE_NUMBER_USED_ERROR;
   // Paying more is accepted, since the resident couldn't fix it with another screenshot.
   if (amount < amountDue) {
     return `Your receipt shows ${formatAmount(amount)}, but the amount due is ${formatAmount(amountDue)}. Upload a receipt for the full amount.`;
