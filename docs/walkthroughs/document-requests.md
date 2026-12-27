@@ -169,7 +169,7 @@ await db.insert(documentRequestsTable).values({
 });
 ```
 
-Saves the request. The requester is the session's user, not anything the browser sent. `status` defaults to Pending ([schema.ts:157](../../src/db/schema.ts#L157)), with no handler. The fee isn't stored: the admin checks the receipt against the purpose. Submitting sends no notification and isn't audit logged.
+Saves the request. The requester is the session's user, not anything the browser sent. `status` defaults to Pending ([schema.ts:197](../../src/db/schema.ts#L197)), with no handler. The fee isn't stored: the admin checks the receipt against the purpose. Submitting sends no notification and isn't audit logged.
 
 ### Back in the browser
 

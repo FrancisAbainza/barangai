@@ -1,14 +1,12 @@
 import { Suspense } from "react";
+import { hasPortalAccess } from "@/actions/resident-profile";
 import { AiAssistantWidget } from "@/features/assistant/ui/assistant-widget";
+import { PortalAccessGuard } from "@/components/portal-access-guard";
 import PortalHeader from "@/components/portal-header";
 import PortalSidebar from "@/components/portal-sidebar";
 import { PushSubscriptionSync } from "@/components/push-subscription-sync";
 import { ThemePreferenceSync } from "@/components/theme-preference-sync";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
-import { getAuthRole } from "@/lib/auth";
-import { db } from "@/db/config";
-import { residentProfilesTable } from "@/db/schema";
-import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 
 // Raised for the AI assistant's knowledge base upload — parsing, chunking, and
@@ -16,17 +14,7 @@ import { redirect } from "next/navigation";
 export const maxDuration = 60;
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
-  const { userId, isAdmin } = await getAuthRole();
-
-  if (userId && !isAdmin) {
-    const [profile] = await db
-      .select({ status: residentProfilesTable.status })
-      .from(residentProfilesTable)
-      .where(eq(residentProfilesTable.userId, userId))
-      .limit(1);
-
-    if (!profile || profile.status !== "Verified") redirect("/verification");
-  }
+  if (!(await hasPortalAccess())) redirect("/verification");
 
   return (
     <SidebarProvider defaultOpen className="h-svh overflow-hidden">
@@ -40,6 +28,7 @@ export default async function PortalLayout({ children }: { children: React.React
         </main>
       </SidebarInset>
       <AiAssistantWidget />
+      <PortalAccessGuard />
       <ThemePreferenceSync />
       <PushSubscriptionSync />
     </SidebarProvider>

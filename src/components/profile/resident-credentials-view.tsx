@@ -30,6 +30,59 @@ function ValidIdPreview({ label, item }: { label: string; item: MediaItem | unde
   );
 }
 
+// The fields of the RBI form, grouped as on the form.
+function getRbiSections(profile: ResidentProfile): { title: string; fields: [string, string | null][] }[] {
+  return [
+    {
+      title: "Personal Information",
+      fields: [
+        ["First Name", profile.firstName],
+        ["Middle Name", profile.middleName],
+        ["Last Name", profile.lastName],
+        ["Extension Name", profile.extensionName],
+        ["PhilSys Card No. / National ID No.", profile.philsysNumber],
+        ["Type of Resident", profile.residentType],
+        ["Email", profile.email],
+        ["Mobile Number", profile.mobileNumber],
+        ["Birthdate", profile.dateOfBirth],
+        ["Birth Place", profile.birthPlace],
+        ["Sex", profile.sex],
+        ["Civil Status", profile.civilStatus],
+        ["Citizenship", profile.citizenship],
+        ["Sector Code", profile.sectorCode],
+        ["Memberships", profile.memberships],
+      ],
+    },
+    {
+      title: "Household and Address",
+      fields: [
+        ["Household Number", profile.householdNumber],
+        ["Family Number", profile.familyNumber],
+        ["Relationship to Household Head", profile.relationshipToHouseholdHead],
+        ["Length of Stay", profile.lengthOfStay],
+        ["House No.", profile.houseNumber],
+        ["Street Name / Kalye", profile.streetName],
+        ["Subdivision / Zone / Sitio / Purok", profile.subdivisionOrPurok],
+        ["Barangay", profile.barangay],
+        ["City / Municipality", profile.cityMunicipality],
+        ["Province", profile.province],
+        ["Region", profile.region],
+      ],
+    },
+    {
+      title: "Education and Employment",
+      fields: [
+        ["Currently Studying", profile.currentlyStudying],
+        ["Highest Educational Attainment", profile.highestEducationalAttainment],
+        ["Graduate / Under Graduate", profile.educationStatus],
+        ["Occupation", profile.occupation],
+        ["Company / Employer Name", profile.employerName],
+        ["Date RBI Form Accomplished", profile.dateAccomplished],
+      ],
+    },
+  ];
+}
+
 export default function ResidentCredentialsView({
   profile,
   isOwnProfile,
@@ -45,78 +98,44 @@ export default function ResidentCredentialsView({
       <CardHeader>
         <CardTitle>Resident Credentials</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="grid gap-4 sm:grid-cols-4">
-          <Field>
-            <FieldLabel>First Name</FieldLabel>
-            <p className="text-sm">{profile.firstName || "—"}</p>
-          </Field>
-          <Field>
-            <FieldLabel>Middle Name</FieldLabel>
-            <p className="text-sm">{profile.middleName || "—"}</p>
-          </Field>
-          <Field>
-            <FieldLabel>Last Name</FieldLabel>
-            <p className="text-sm">{profile.lastName || "—"}</p>
-          </Field>
-          <Field>
-            <FieldLabel>Name Suffix</FieldLabel>
-            <p className="text-sm">{profile.nameSuffix || "—"}</p>
-          </Field>
-        </div>
-
+      <CardContent className="space-y-6">
         <Field>
           <FieldLabel>Status</FieldLabel>
           <p className="text-sm">{profile.status}</p>
         </Field>
 
-        <Field>
-          <FieldLabel>Email</FieldLabel>
-          <p className="text-sm">{profile.email || "—"}</p>
-        </Field>
+        {getRbiSections(profile).map(({ title, fields }) => (
+          <section key={title} className="space-y-4 border-t pt-6">
+            <h3 className="font-medium">{title}</h3>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {fields.map(([label, value]) => (
+                <Field key={label}>
+                  <FieldLabel>{label}</FieldLabel>
+                  <p className="text-sm break-words">{value || "—"}</p>
+                </Field>
+              ))}
+            </div>
+          </section>
+        ))}
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <section className="space-y-4 border-t pt-6">
+          <h3 className="font-medium">Valid ID</h3>
           <Field>
-            <FieldLabel>Birthdate</FieldLabel>
-            <p className="text-sm">{profile.dateOfBirth || "—"}</p>
+            <FieldLabel>Valid ID Type</FieldLabel>
+            <p className="text-sm">{profile.validIdType}</p>
           </Field>
-          <Field>
-            <FieldLabel>Sex</FieldLabel>
-            <p className="text-sm">{profile.sex || "—"}</p>
-          </Field>
-        </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field>
-            <FieldLabel>Civil Status</FieldLabel>
-            <p className="text-sm">{profile.civilStatus || "—"}</p>
-          </Field>
-          <Field>
-            <FieldLabel>Sector Code</FieldLabel>
-            <p className="text-sm">{profile.sectorCode || "—"}</p>
-          </Field>
-        </div>
-
-        <Field>
-          <FieldLabel>Residential Address</FieldLabel>
-          <p className="text-sm">{profile.residentialAddress || "—"}</p>
-        </Field>
-
-        <Field>
-          <FieldLabel>Valid ID Type</FieldLabel>
-          <p className="text-sm">{profile.validIdType}</p>
-        </Field>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <ValidIdPreview label="Valid ID Photo (Front)" item={validIdFront} />
-          <ValidIdPreview label="Valid ID Photo (Back)" item={validIdBack} />
-        </div>
-
-        {isOwnProfile && (
-          <div className="flex justify-start">
-            <UpdateResidentIdDialog profile={profile} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <ValidIdPreview label="Valid ID Photo (Front)" item={validIdFront} />
+            <ValidIdPreview label="Valid ID Photo (Back)" item={validIdBack} />
           </div>
-        )}
+
+          {isOwnProfile && (
+            <div className="flex justify-start">
+              <UpdateResidentIdDialog profile={profile} />
+            </div>
+          )}
+        </section>
       </CardContent>
     </Card>
   );

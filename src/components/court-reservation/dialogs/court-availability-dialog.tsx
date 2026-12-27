@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import DatePicker from "@/components/date-picker";
-import { toDateValue } from "@/lib/utils";
+import { getPhilippineTime, toDateValue } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getTakenTimeRanges } from "@/actions/court-reservations";
 import CourtAvailabilityGraph from "@/components/court-reservation/dialogs/court-availability-graph";
@@ -57,6 +57,11 @@ export default function CourtAvailabilityDialog({ open, onOpenChange }: CourtAva
     enabled: open && !!date,
   });
 
+  // Today's times that have already passed can't be reserved, so today starts at the next half hour.
+  const now = getPhilippineTime();
+  const isToday = date === now.date;
+  const firstOpenTime = isToday ? Math.max(COURT_OPEN_START, Math.ceil(now.minutes / 30) * 30) : COURT_OPEN_START;
+
   const operatingTakenRanges = takenRanges
     .map((range) => ({
       start: Math.max(range.start, COURT_OPEN_START),
@@ -65,10 +70,11 @@ export default function CourtAvailabilityDialog({ open, onOpenChange }: CourtAva
     .filter((range) => range.end > range.start);
   const freeRanges = getFreeRanges(operatingTakenRanges)
     .map((range) => ({
-      start: Math.max(range.start, COURT_OPEN_START),
+      start: Math.max(range.start, firstOpenTime),
       end: Math.min(range.end, COURT_CLOSE),
     }))
-    .filter((range) => range.end > range.start);
+    // A reservation lasts at least an hour, so a shorter gap can't be reserved.
+    .filter((range) => range.end - range.start >= 60);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -99,13 +105,13 @@ export default function CourtAvailabilityDialog({ open, onOpenChange }: CourtAva
           </div>
         ) : (
           <>
-            <CourtAvailabilityGraph bookedRanges={operatingTakenRanges} />
+            <CourtAvailabilityGraph bookedRanges={operatingTakenRanges} firstOpenTime={firstOpenTime} />
 
             <div className="grid grid-cols-2 gap-4 rounded-lg border p-3">
               <RangeList
                 title="Available"
                 ranges={freeRanges}
-                emptyText="Fully booked."
+                emptyText={isToday ? "No times left today." : "Fully booked."}
                 dotClassName="border-emerald-600/30 bg-emerald-500"
               />
               <RangeList

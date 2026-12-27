@@ -94,18 +94,47 @@ export const residentProfileStatusEnum = pgEnum("resident_profile_status", [
   "Deleted",
 ]);
 
-export const residentProfilesTable = pgTable("resident_profiles", {
-  userId: varchar({ length: 255 }).primaryKey(),
-  email: text("email").notNull(),
+// The fields of RBI Form B, "Individual Record of Barangay Inhabitants" (revised 2024), in the
+// form's order. A verified resident's RBI record is copied into their profile, so both tables
+// share these columns. Checkbox fields that allow several answers hold a comma-separated list.
+const rbiFormColumns = {
+  region: text("region"),
+  province: text("province"),
+  householdNumber: text("household_number"),
+  cityMunicipality: text("city_municipality"),
+  barangay: text("barangay"),
+  familyNumber: text("family_number"),
+  philsysNumber: text("philsys_number"),
+  residentType: text("resident_type"),
+  lastName: text("last_name"),
   firstName: text("first_name"),
   middleName: text("middle_name"),
-  lastName: text("last_name"),
-  nameSuffix: text("name_suffix"),
-  residentialAddress: text("residential_address"),
+  extensionName: text("extension_name"),
+  email: text("email").notNull(),
+  mobileNumber: text("mobile_number"),
+  relationshipToHouseholdHead: text("relationship_to_household_head"),
+  citizenship: text("citizenship"),
+  lengthOfStay: text("length_of_stay"),
+  houseNumber: text("house_number"),
+  streetName: text("street_name"),
+  subdivisionOrPurok: text("subdivision_or_purok"),
   dateOfBirth: date("date_of_birth"),
+  birthPlace: text("birth_place"),
   sex: text("sex"),
   civilStatus: text("civil_status"),
   sectorCode: text("sector_code"),
+  memberships: text("memberships"),
+  currentlyStudying: text("currently_studying"),
+  highestEducationalAttainment: text("highest_educational_attainment"),
+  educationStatus: text("education_status"),
+  occupation: text("occupation"),
+  employerName: text("employer_name"),
+  dateAccomplished: date("date_accomplished"),
+};
+
+export const residentProfilesTable = pgTable("resident_profiles", {
+  userId: varchar({ length: 255 }).primaryKey(),
+  ...rbiFormColumns,
   validIdType: residentValidIdTypeEnum().notNull(),
   status: residentProfileStatusEnum().notNull().default("Unverified"),
   validIdFront: json().$type<Omit<MediaItem, "file">[]>().notNull().default([]),
@@ -448,8 +477,8 @@ export const barangaySettingsTable = pgTable("barangay_settings", {
 
 export type BarangaySettings = typeof barangaySettingsTable.$inferSelect;
 
-// Singleton row (id is always 1) holding the current RBIM registry and its upload metadata.
-export const rbimRegistryTable = pgTable("rbim_registry", {
+// Singleton row (id is always 1) holding the current RBI registry and its upload metadata.
+export const rbiRegistryTable = pgTable("rbi_registry", {
   id: integer().primaryKey().default(1),
   fileKey: varchar({ length: 512 }).notNull(),
   fileName: varchar({ length: 255 }).notNull(),
@@ -457,20 +486,9 @@ export const rbimRegistryTable = pgTable("rbim_registry", {
   uploadedAt: timestamp().notNull().defaultNow(),
 });
 
-export const rbimRecordsTable = pgTable("rbim_records", {
-  email: text("email").notNull(),
-  firstName: text("first_name"),
-  middleName: text("middle_name"),
-  lastName: text("last_name"),
-  nameSuffix: text("name_suffix"),
-  residentialAddress: text("residential_address"),
-  dateOfBirth: date("date_of_birth"),
-  sex: text("sex"),
-  civilStatus: text("civil_status"),
-  sectorCode: text("sector_code"),
-});
+export const rbiRecordsTable = pgTable("rbi_records", rbiFormColumns);
 
-export type NewRBIMRecord = typeof rbimRecordsTable.$inferInsert;
+export type NewRBIRecord = typeof rbiRecordsTable.$inferInsert;
 
 export const themePreferenceEnum = pgEnum("theme_preference", ["light", "dark"]);
 

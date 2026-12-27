@@ -267,7 +267,7 @@ await db.insert(courtReservationsTable).values({
 });
 ```
 
-Works out the fee from the current rates with `calculateCourtFee` ([lib/court-reservations.ts:64-74](../../src/lib/court-reservations.ts#L64-L74)), which adds up the same hour-by-hour charges as step 8, and saves ₱250 with the reservation. A later change to the rates doesn't change it. The resident's reservation starts as Pending ([schema.ts:310](../../src/db/schema.ts#L310)). An admin's is Approved straight away, with them as its handler. Creating one sends no notification and isn't audit logged.
+Works out the fee from the current rates with `calculateCourtFee` ([lib/court-reservations.ts:64-74](../../src/lib/court-reservations.ts#L64-L74)), which adds up the same hour-by-hour charges as step 8, and saves ₱250 with the reservation. A later change to the rates doesn't change it. The resident's reservation starts as Pending ([schema.ts:352](../../src/db/schema.ts#L352)). An admin's is Approved straight away, with them as its handler. Creating one sends no notification and isn't audit logged.
 
 ### Back in the browser
 
@@ -426,5 +426,5 @@ Then the table fetches again, and so does every open form's list of taken times.
 ## Other paths
 
 - **Rejecting.** `RejectCourtReservationDialog` asks for a reason and up to 5 attachments, uploads them under `court-reservations/rejection-attachments`, and calls `setCourtReservationStatus(id, "Rejected", { reason, attachments })`. Step 24 saves them (lines 307-310), and steps 25-26 notify and log with the reason.
-- **Checking availability.** **Court Availability** opens `CourtAvailabilityDialog`, which uses the same `getTakenTimeRanges` as step 4 and `getFreeRanges` ([lib/court-reservations.ts:108](../../src/lib/court-reservations.ts#L108)) to show the free stretches around the approved bookings. The AI assistant's `checkCourtAvailability` reads the same data.
+- **Checking availability.** **Court Availability** opens `CourtAvailabilityDialog`, which uses the same `getTakenTimeRanges` as step 4 and `getFreeRanges` ([lib/court-reservations.ts:108](../../src/lib/court-reservations.ts#L108)) to show the free stretches around the approved bookings. It leaves out gaps shorter than an hour and, for today, the times that have already passed. The AI assistant's `checkCourtAvailability` reads the same data and does the same.
 - **An admin reserving.** The form has no payment field and step 18 saves the reservation as Approved. It doesn't notify anyone, and there's no review step.

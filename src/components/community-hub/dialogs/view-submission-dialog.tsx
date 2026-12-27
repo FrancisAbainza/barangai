@@ -23,6 +23,7 @@ import {
   formatReferenceNumber,
 } from "@/lib/pages/business";
 import { getResidentProfile } from "@/actions/resident-profile";
+import { formatResidentialAddress } from "@/lib/resident-address";
 import type { BusinessWithOwner } from "@/actions/business";
 import type { MediaItem } from "@/components/file-uploader";
 
@@ -209,7 +210,7 @@ export default function ViewSubmissionDialog({
                   <Field>
                     <FieldLabel>Full Name</FieldLabel>
                     <p className="text-sm">
-                      {[profile.firstName, profile.middleName, profile.lastName, profile.nameSuffix].filter(Boolean).join(" ")}
+                      {[profile.firstName, profile.middleName, profile.lastName, profile.extensionName].filter(Boolean).join(" ")}
                     </p>
                   </Field>
                   <Field>
@@ -254,7 +255,7 @@ export default function ViewSubmissionDialog({
 
                 <Field>
                   <FieldLabel>Residential Address</FieldLabel>
-                  <p className="text-sm">{profile.residentialAddress || "—"}</p>
+                  <p className="text-sm">{formatResidentialAddress(profile) || "—"}</p>
                 </Field>
 
                 <Field>

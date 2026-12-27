@@ -1,66 +1,61 @@
 "use server";
 
-import { DeleteObjectCommand } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
 import { eq, ne } from "drizzle-orm";
 import { db } from "@/db/config";
 import {
-  rbimRecordsTable,
-  rbimRegistryTable,
+  rbiRecordsTable,
+  rbiRegistryTable,
   residentProfilesTable,
-  type NewRBIMRecord,
 } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
 import { getUserDisplayInfo } from "@/lib/clerk-users";
 import { logAudit } from "@/lib/audit";
-import { verifyResidentIdentityAgainstRBIM } from "@/lib/rbim-identity";
+import { verifyResidentIdentityAgainstRBI } from "@/lib/rbi-identity";
 import { bucket, r2 } from "@/lib/r2";
-import { z } from "zod";
+import { parseRbiWorkbook } from "@/lib/excel/rbi";
 
-const rbimRecordInputSchema = z.object({
-  email: z.string().trim(),
-  firstName: z.string().nullable(),
-  middleName: z.string().nullable(),
-  lastName: z.string().nullable(),
-  nameSuffix: z.string().nullable(),
-  residentialAddress: z.string().nullable(),
-  dateOfBirth: z.iso.date().nullable(),
-  sex: z.string().nullable(),
-  civilStatus: z.string().nullable(),
-  sectorCode: z.string().nullable(),
-});
+// Postgres allows 65,535 parameters per query, and each record uses one per column.
+const RBI_INSERT_CHUNK_SIZE = 1_000;
 
-const RBIM_INSERT_CHUNK_SIZE = 5_000;
-
-export type RBIMDocumentInfo = {
+export type RBIDocumentInfo = {
   fileKey: string;
   fileName: string;
   uploadedByName: string;
   uploadedAt: Date;
 };
 
-export async function saveRBIMRecords(records: NewRBIMRecord[]) {
-  await requireAdmin();
+function assertRBIKey(key: string) {
+  if (!key.startsWith("rbi-registry/") || key.split("/").includes("..")) {
+    throw new Error("Invalid RBI file.");
+  }
+}
 
-  const validatedRecords = z.array(rbimRecordInputSchema).parse(records);
-  if (validatedRecords.length === 0) throw new Error("No RBIM records to import.");
+// Reads the uploaded workbook from R2 instead of taking its records from the browser, since a whole
+// barangay's records are too large for a server action's request.
+export async function saveRBIRecords(key: string) {
+  await requireAdmin();
+  assertRBIKey(key);
+
+  const file = await r2.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+  if (!file.Body) throw new Error("The RBI file is empty.");
+  const records = await parseRbiWorkbook(await file.Body.transformToByteArray());
 
   const insertStatements = [];
-  for (let i = 0; i < validatedRecords.length; i += RBIM_INSERT_CHUNK_SIZE) {
+  for (let i = 0; i < records.length; i += RBI_INSERT_CHUNK_SIZE) {
     insertStatements.push(
-      db
-        .insert(rbimRecordsTable)
-        .values(validatedRecords.slice(i, i + RBIM_INSERT_CHUNK_SIZE)),
+      db.insert(rbiRecordsTable).values(records.slice(i, i + RBI_INSERT_CHUNK_SIZE)),
     );
   }
 
-  await db.batch([db.delete(rbimRecordsTable), ...insertStatements]);
+  await db.batch([db.delete(rbiRecordsTable), ...insertStatements]);
 
   const residentProfiles = await db
     .select()
     .from(residentProfilesTable)
     .where(ne(residentProfilesTable.status, "Deleted"));
   for (const profile of residentProfiles) {
-    const verification = await verifyResidentIdentityAgainstRBIM({
+    const verification = await verifyResidentIdentityAgainstRBI({
       email: profile.email,
       firstName: profile.firstName ?? "",
       lastName: profile.lastName ?? "",
@@ -82,21 +77,21 @@ export async function saveRBIMRecords(records: NewRBIMRecord[]) {
     }
   }
 
-  return { inserted: validatedRecords.length };
+  return { inserted: records.length };
 }
 
-export async function getRBIMDocument(): Promise<RBIMDocumentInfo | null> {
+export async function getRBIDocument(): Promise<RBIDocumentInfo | null> {
   await requireAdmin();
 
   const [document] = await db
     .select({
-      fileKey: rbimRegistryTable.fileKey,
-      fileName: rbimRegistryTable.fileName,
-      uploadedBy: rbimRegistryTable.uploadedBy,
-      uploadedAt: rbimRegistryTable.uploadedAt,
+      fileKey: rbiRegistryTable.fileKey,
+      fileName: rbiRegistryTable.fileName,
+      uploadedBy: rbiRegistryTable.uploadedBy,
+      uploadedAt: rbiRegistryTable.uploadedAt,
     })
-    .from(rbimRegistryTable)
-    .where(eq(rbimRegistryTable.id, 1));
+    .from(rbiRegistryTable)
+    .where(eq(rbiRegistryTable.id, 1));
 
   if (!document) return null;
 
@@ -109,21 +104,19 @@ export async function getRBIMDocument(): Promise<RBIMDocumentInfo | null> {
   };
 }
 
-export async function replaceRBIMDocument({ key, fileName }: { key: string; fileName: string }) {
+export async function replaceRBIDocument({ key, fileName }: { key: string; fileName: string }) {
   const userId = await requireAdmin();
 
-  if (!key.startsWith("rbim-registry/") || key.split("/").includes("..")) {
-    throw new Error("Invalid RBIM file.");
-  }
+  assertRBIKey(key);
 
   const [current] = await db
-    .select({ fileKey: rbimRegistryTable.fileKey, fileName: rbimRegistryTable.fileName })
-    .from(rbimRegistryTable)
-    .where(eq(rbimRegistryTable.id, 1));
+    .select({ fileKey: rbiRegistryTable.fileKey, fileName: rbiRegistryTable.fileName })
+    .from(rbiRegistryTable)
+    .where(eq(rbiRegistryTable.id, 1));
   const uploadedAt = new Date();
 
   await db
-    .insert(rbimRegistryTable)
+    .insert(rbiRegistryTable)
     .values({
       id: 1,
       fileKey: key,
@@ -132,7 +125,7 @@ export async function replaceRBIMDocument({ key, fileName }: { key: string; file
       uploadedAt,
     })
     .onConflictDoUpdate({
-      target: rbimRegistryTable.id,
+      target: rbiRegistryTable.id,
       set: {
         fileKey: key,
         fileName,
@@ -145,7 +138,7 @@ export async function replaceRBIMDocument({ key, fileName }: { key: string; file
     try {
       await r2.send(new DeleteObjectCommand({ Bucket: bucket, Key: current.fileKey }));
     } catch (error) {
-      console.error("Failed to delete replaced RBIM file:", error);
+      console.error("Failed to delete replaced RBI file:", error);
     }
   }
 
@@ -153,7 +146,7 @@ export async function replaceRBIMDocument({ key, fileName }: { key: string; file
     action: current?.fileKey ? "updated" : "created",
     entityType: "barangay-settings",
     entityId: 1,
-    summary: `${current?.fileKey ? "Replaced" : "Uploaded"} the RBIM registry`,
-    changes: [{ label: "RBIM Registry", from: current?.fileName ?? null, to: fileName }],
+    summary: `${current?.fileKey ? "Replaced" : "Uploaded"} the RBI registry`,
+    changes: [{ label: "RBI Registry", from: current?.fileName ?? null, to: fileName }],
   });
 }

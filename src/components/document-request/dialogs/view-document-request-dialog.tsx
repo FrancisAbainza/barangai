@@ -24,6 +24,7 @@ import {
   ONLINE_SOFT_COPY_DELIVERY_METHOD,
 } from "@/lib/pages/document-requests";
 import { getResidentProfile } from "@/actions/resident-profile";
+import { formatResidentialAddress } from "@/lib/resident-address";
 import { claimSoftCopyDocumentRequest, type DocumentRequestWithRequester } from "@/actions/document-requests";
 import type { MediaItem } from "@/components/file-uploader";
 import { isPaidClearancePurpose } from "@/schemas/clearance-document-request-schema";
@@ -253,7 +254,7 @@ export default function ViewDocumentRequestDialog({
                   <Field>
                     <FieldLabel>Full Name</FieldLabel>
                     <p className="text-sm">
-                      {[profile.firstName, profile.middleName, profile.lastName, profile.nameSuffix].filter(Boolean).join(" ")}
+                      {[profile.firstName, profile.middleName, profile.lastName, profile.extensionName].filter(Boolean).join(" ")}
                     </p>
                   </Field>
                   <Field>
@@ -298,7 +299,7 @@ export default function ViewDocumentRequestDialog({
 
                 <Field>
                   <FieldLabel>Residential Address</FieldLabel>
-                  <p className="text-sm">{profile.residentialAddress || "—"}</p>
+                  <p className="text-sm">{formatResidentialAddress(profile) || "—"}</p>
                 </Field>
 
                 <Field>

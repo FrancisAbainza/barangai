@@ -1,14 +1,15 @@
 "use client";
 
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
+  requiresValidIdBack,
   residentProfileFormSchema,
   ResidentProfileFormValues,
   VALID_ID_TYPES,
 } from "@/schemas/resident-profile-schema";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Loader2, Save } from "lucide-react";
 import FileUploadField from "@/components/file-upload-field";
@@ -48,6 +49,7 @@ export default function ResidentProfileForm({
     resolver: zodResolver(residentProfileFormSchema),
     defaultValues: { ...baseDefaults, ...defaultValues },
   });
+  const isBackRequired = requiresValidIdBack(useWatch({ control, name: "validIdType" }));
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
@@ -79,6 +81,7 @@ export default function ResidentProfileForm({
         <Controller
           name="validIdType"
           control={control}
+          rules={{ deps: ["validIdBack"] }}
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
               <FieldLabel>Valid ID Type</FieldLabel>
@@ -129,7 +132,7 @@ export default function ResidentProfileForm({
                   <>
                   Valid ID Photo (Back){" "}
                   <span className="text-muted-foreground font-normal">
-                    (optional, max 1)
+                    {isBackRequired ? "(max 1)" : "(optional, max 1)"}
                   </span>
                   </>
                 }
@@ -142,6 +145,10 @@ export default function ResidentProfileForm({
             )}
           />
         </div>
+        <FieldDescription>
+          Use JPG, PNG or WebP photos. An AI service (OpenAI) checks the front photo automatically.
+          {isBackRequired && " The back of a National ID is the side with the QR code."}
+        </FieldDescription>
 
         <div className="flex justify-end gap-2">
           {onCancel && (
@@ -153,7 +160,7 @@ export default function ResidentProfileForm({
             {isSubmitting ? (
               <>
                 <Loader2 className="size-4 animate-spin" />
-                Saving
+                Checking your ID
               </>
             ) : (
               <>

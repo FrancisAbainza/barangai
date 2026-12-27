@@ -12,6 +12,7 @@ import {
   residentProfileFormSchema,
   type ResidentProfileFormValues,
   residentIdUpdateSchema,
+  residentNameSchema,
   type ResidentIdUpdateFormValues,
 } from "@/schemas/resident-profile-schema";
 import {
@@ -21,9 +22,10 @@ import {
 import type { MediaItem } from "@/components/file-uploader";
 import { getPrimaryEmail } from "@/lib/clerk-users";
 import {
-  verifyResidentIdentityAgainstRBIM,
+  verifyResidentIdentityAgainstRBI,
   type ResidentIdentityCheckResult,
-} from "@/lib/rbim-identity";
+} from "@/lib/rbi-identity";
+import { checkValidIdPhoto, type ValidIdRejection } from "@/lib/valid-id-check";
 
 type SaveResidentProfileInput = Omit<ResidentProfileFormValues, "validIdFront" | "validIdBack"> & {
   validIdFront: Omit<MediaItem, "file">[];
@@ -35,16 +37,16 @@ type UpdateResidentIdInput = Omit<ResidentIdUpdateFormValues, "validIdFront" | "
   validIdBack: Omit<MediaItem, "file">[];
 };
 
-export async function checkResidentCredentialsInRBIM(
+export async function checkResidentCredentialsInRBI(
   data: Pick<ResidentProfileFormValues, "firstName" | "lastName">,
 ): Promise<ResidentIdentityCheckResult> {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
 
-  const names = residentProfileFormSchema.pick({ firstName: true, lastName: true }).parse(data);
+  const names = residentNameSchema.parse(data);
   const email = await getPrimaryEmail(userId);
 
-  const verification = await verifyResidentIdentityAgainstRBIM({
+  const verification = await verifyResidentIdentityAgainstRBI({
     email,
     firstName: names.firstName,
     lastName: names.lastName,
@@ -52,7 +54,7 @@ export async function checkResidentCredentialsInRBIM(
   return { status: verification.status };
 }
 
-// A profile holds the resident's RBIM data and valid ID, so only they and admins can read it.
+// A profile holds the resident's RBI data and valid ID, so only they and admins can read it.
 export async function getResidentProfile(userId: string): Promise<ResidentProfile | null> {
   const { userId: authUserId, isAdmin } = await getAuthRole();
   if (!authUserId) throw new Error("Unauthorized");
@@ -66,18 +68,41 @@ export async function getResidentProfile(userId: string): Promise<ResidentProfil
   return profile ?? null;
 }
 
+// Residents can use the portal only while their profile is Verified. Admins always can.
+export async function hasPortalAccess(): Promise<boolean> {
+  const { userId, isAdmin } = await getAuthRole();
+  if (!userId) return false;
+  if (isAdmin) return true;
+
+  const [profile] = await db
+    .select({ status: residentProfilesTable.status })
+    .from(residentProfilesTable)
+    .where(eq(residentProfilesTable.userId, userId));
+
+  return profile?.status === "Verified";
+}
+
 export async function saveResidentProfile(data: SaveResidentProfileInput) {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
 
   const validatedData = residentProfileFormSchema.parse(data);
   const email = await getPrimaryEmail(userId);
-  const verification = await verifyResidentIdentityAgainstRBIM({
+  const verification = await verifyResidentIdentityAgainstRBI({
     email,
     firstName: validatedData.firstName,
     lastName: validatedData.lastName,
   });
   if (verification.status !== "verified") return verification;
+
+  const idCheck = await checkValidIdPhoto({
+    photo: validatedData.validIdFront[0],
+    idType: validatedData.validIdType,
+    firstName: validatedData.firstName,
+    lastName: validatedData.lastName,
+    dateOfBirth: verification.record.dateOfBirth,
+  });
+  if (idCheck.status !== "valid") return idCheck;
 
   const client = await clerkClient();
   await client.users.updateUser(userId, {
@@ -102,13 +127,35 @@ export async function saveResidentProfile(data: SaveResidentProfileInput) {
   return { status: verification.status };
 }
 
-export async function updateResidentId(targetUserId: string, data: UpdateResidentIdInput) {
+export async function updateResidentId(
+  targetUserId: string,
+  data: UpdateResidentIdInput,
+): Promise<{ status: "updated" } | ValidIdRejection> {
   const { userId: authUserId } = await auth();
   if (!authUserId) throw new Error("Unauthorized");
   if (authUserId !== targetUserId) throw new Error("Forbidden");
 
   const validatedData = residentIdUpdateSchema.parse(data);
-  const [updatedProfile] = await db
+  const [profile] = await db
+    .select({
+      firstName: residentProfilesTable.firstName,
+      lastName: residentProfilesTable.lastName,
+      dateOfBirth: residentProfilesTable.dateOfBirth,
+    })
+    .from(residentProfilesTable)
+    .where(eq(residentProfilesTable.userId, targetUserId));
+  if (!profile) throw new Error("Resident profile not found");
+
+  const idCheck = await checkValidIdPhoto({
+    photo: validatedData.validIdFront[0],
+    idType: validatedData.validIdType,
+    firstName: profile.firstName ?? "",
+    lastName: profile.lastName ?? "",
+    dateOfBirth: profile.dateOfBirth,
+  });
+  if (idCheck.status !== "valid") return idCheck;
+
+  await db
     .update(residentProfilesTable)
     .set({
       validIdType: validatedData.validIdType,
@@ -116,10 +163,9 @@ export async function updateResidentId(targetUserId: string, data: UpdateResiden
       validIdBack: validatedData.validIdBack ?? [],
       updatedAt: new Date(),
     })
-    .where(eq(residentProfilesTable.userId, targetUserId))
-    .returning({ userId: residentProfilesTable.userId });
+    .where(eq(residentProfilesTable.userId, targetUserId));
 
-  if (!updatedProfile) throw new Error("Resident profile not found");
+  return { status: "updated" };
 }
 
 export async function updateAdminProfile(data: AdminProfileFormValues) {

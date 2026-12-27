@@ -1,6 +1,6 @@
 # AI features
 
-The portal calls OpenAI in six places, all through the Vercel AI SDK (`ai` and `@ai-sdk/openai`, which reads `OPENAI_API_KEY`). The chat assistant is the largest and has its own document, [AI assistant](ai-assistant.md). This page covers the rest and how they fit together.
+The portal calls OpenAI in seven places, all through the Vercel AI SDK (`ai` and `@ai-sdk/openai`, which reads `OPENAI_API_KEY`). The chat assistant is the largest and has its own document, [AI assistant](ai-assistant.md). This page covers the rest and how they fit together.
 
 | Feature | Model | Where | Who | Trigger |
 |---|---|---|---|---|
@@ -9,9 +9,10 @@ The portal calls OpenAI in six places, all through the Vercel AI SDK (`ai` and `
 | Embeddings | `text-embedding-3-small`, 1536 dimensions | `knowledge-base-search.ts`, `src/actions/knowledge-base.ts` | (chat), admins | Every chat message; each PDF upload |
 | Complaint triage | `gpt-4o-mini`, temperature 0 | `analyzeComplaint`, `src/actions/complaints.ts` | Signed-in users | Submitting a complaint |
 | Complaint response plan | `gpt-4o-mini` | `generateComplaintInsight`, `src/actions/complaints.ts` | Admins | "Generate Insight" in a complaint's Submission Info |
+| Valid ID check | `gpt-6-luna`, low reasoning effort | `checkValidIdPhoto`, `src/lib/valid-id-check.ts` | Residents | Submitting the verification form or Update Valid ID |
 | Voice input | `gpt-4o-mini-transcribe` | `transcribeVoiceInput`, `src/features/assistant/actions/voice-transcription.ts` | Signed-in users | The microphone in the chat input |
 
-None of these change data except the response plan, which is saved on the complaint, and the knowledge base upload.
+None of these change data except the response plan, which is saved on the complaint, and the knowledge base upload. The valid ID check decides whether a resident is verified, but its reading of the ID isn't saved.
 
 ## The chat assistant in brief
 
@@ -77,6 +78,21 @@ If the call fails, the complaint isn't filed and the resident sees an error.
 
 `generateComplaintInsight` (admins only) asks for a practical plan with `complaintAiInsightSchema`: a budget range in pesos, manpower, timeframe, a suggested solution, required resources, the public safety risk and prevention advice. The result is stored in the complaint's `aiInsight` column and shown in its Submission Info. Regenerating replaces it. Followers' views have it blanked on the server.
 
+## Valid ID check
+
+`saveResidentProfile` and `updateResidentId` (`src/actions/resident-profile.ts`) check the front photo of a resident's valid ID before saving it. `checkValidIdPhoto` works in two steps:
+
+1. **Read the photo.** `gpt-6-luna` reports the kind of ID, whether it's readable, whether it's clearly a sample or edited, and the full name, birthdate and expiry date printed on it. It isn't told what the resident entered, so it reports what it sees instead of agreeing with it.
+2. **Decide in code.** `checkValidIdReading` rejects, in this order: a photo that isn't an ID, an unreadable ID, a different type than the one chosen, a sample or edited ID, a name that doesn't match, a birthdate that doesn't match the RBI, and an expired ID. The birthdate is skipped when the ID or the RBI has none, and an ID without an expiry date passes.
+
+- A rejection returns `id_rejected` with a message for the resident. Nothing is saved, and the browser deletes the rejected photos.
+- If the call fails, the resident isn't verified and sees an error asking them to try again.
+- Names match on whole words, ignoring accents and punctuation, with "De La" read as "Dela" and "Ma." as "Maria".
+- Printed and digital IDs are accepted, since the printed ePhilID, the digital National ID and the Digital TIN ID are valid.
+- The check can't prove an ID is genuine. Only the agency that issued it can confirm that.
+- `store: false` keeps the photo out of OpenAI's stored responses, but its abuse monitoring logs can still hold it for up to 30 days. Only the front photo is sent.
+- `forceReasoning` is set because the installed `@ai-sdk/openai` doesn't recognize `gpt-6-luna` as a reasoning model and would drop the effort setting.
+
 ## Voice input
 
 The chat input's microphone (`VoiceInputButton`) records with `MediaRecorder` at a low bitrate and stops at 60 seconds, which keeps a recording around 240 KB, under the 1 MB server action body limit. `transcribeVoiceInput` checks the user is signed in and the audio is non-empty and under 1 MB, then transcribes it with `gpt-4o-mini-transcribe`. No language is set, so Filipino, English and Taglish are detected automatically, and a short prompt names the barangay to help with local names. The text goes into the input box for the user to review before sending.
@@ -96,6 +112,7 @@ The chat input's microphone (`VoiceInputButton`) records with `MediaRecorder` at
 | `src/features/assistant/` | Assistant server flow, prompts, model settings, context retrieval, tools, chat UI and voice action |
 | `src/actions/knowledge-base.ts` | Upload, list and delete knowledge base documents |
 | `src/actions/complaints.ts` | `analyzeComplaint`, `generateComplaintInsight` |
+| `src/lib/valid-id-check.ts` | `checkValidIdPhoto` and its rules |
 | `src/features/assistant/actions/voice-transcription.ts` | `transcribeVoiceInput` |
 | `src/schemas/complaint-schema.ts` | The two complaint AI output schemas |
 | `src/features/assistant/ui/`, `src/components/ai-elements/` | The chat UI |

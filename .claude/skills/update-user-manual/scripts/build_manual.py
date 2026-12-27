@@ -273,7 +273,7 @@ def main():
         out, pagesize=A4, title="Barangay Maduya Portal User Manual", author="Barangay Maduya",
         subject="How to use the Barangay Maduya Portal: resident services, administration and reference",
         keywords="Barangay Maduya, portal, user manual, document request, complaint, court reservation, "
-                 "community hub, resident verification, RBIM",
+                 "community hub, resident verification, RBI",
         creator="Barangay Maduya Portal",
     )
     doc.addPageTemplates([

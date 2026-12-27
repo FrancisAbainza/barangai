@@ -14,7 +14,7 @@ function toCellValue(value: unknown): ExcelCellValue {
 }
 
 export async function extractRows(
-  file: File,
+  data: ArrayBuffer | Uint8Array,
   { sheetName = "Sheet1", headerRow = 1 }: ExtractRowsOptions = {}
 ): Promise<ExcelRow[]> {
   if (!Number.isInteger(headerRow) || headerRow < 1) {
@@ -22,7 +22,7 @@ export async function extractRows(
   }
 
   const XLSX = await import("@e965/xlsx");
-  const workbook = XLSX.read(new Uint8Array(await file.arrayBuffer()), {
+  const workbook = XLSX.read(new Uint8Array(data), {
     type: "array",
     cellDates: true,
   });
@@ -33,6 +33,9 @@ export async function extractRows(
     header: 1,
     range: headerRow - 1,
     raw: true,
+    // Dates come back as UTC midnight. Without this they're midnight in the local time zone, which
+    // in the Philippines is still the day before in UTC.
+    UTC: true,
     defval: null,
     blankrows: false,
   });

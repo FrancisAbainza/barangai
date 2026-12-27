@@ -1,4 +1,4 @@
-@version 1.5 · December 2026
+@version 1.8 · December 2026
 
 @part Introduction
 
@@ -40,8 +40,8 @@ The AI Assistant always knows the current values of all of these. If a value eve
 - **Submission Info:** the window that shows every detail of one submission, including its status and the barangay's reply.
 - **Reference number:** the code that identifies a submission, such as DR-12 for a document request or CP-3 for a complaint.
 - **Resident Credentials:** the resident profile (personal details and a valid ID photo) that a resident must have verified before entering the portal and using barangay services.
-- **RBIM:** the Registry of Barangay Inhabitants and Migrants, the barangay's registry of residents. The portal checks a resident's primary email and name against it to verify their identity. Admins upload it in Barangay Settings.
-- **Verified / Unverified:** whether a resident's profile has been matched to the RBIM. Only Verified residents can enter the portal.
+- **RBI:** the Registry of Barangay Inhabitants, the barangay's registry of residents. The portal checks a resident's primary email and name against it to verify their identity. Admins upload it in Barangay Settings.
+- **Verified / Unverified:** whether a resident's profile has been matched to the RBI. Only Verified residents can enter the portal.
 
 # The Barangay Maduya Portal at a Glance
 
@@ -59,13 +59,13 @@ The Barangay Maduya Portal is the barangay's one-stop digital portal for baranga
 - Ask the AI Assistant questions about barangay services by typing or speaking.
 - Read the public website and the portal in English or Filipino.
 
-Barangay admins use the same portal to review and act on residents' submissions, publish news and transparency projects, see monthly reports on the portal's activity on the Analytics page, manage user accounts, and update the barangay's fees, contact details and list of officials. Every change admins make is recorded in the Audit Logs, so Super Admins can see who did what and when.
+Barangay admins use the same portal to review and act on residents' submissions, publish news and transparency projects, see monthly reports on the portal's activity on the Analytics page, manage user accounts, and update the barangay's fees, contact details and list of officials. The changes admins make to residents' submissions, posts, user accounts and Barangay Settings are recorded in the Audit Logs, so Super Admins can see who did what and when.
 
 ## The technology behind the portal
 
 The Barangay Maduya Portal is built on three foundations:
 
-- **Artificial Intelligence:** every complaint is sorted by category and urgency (priority) as soon as it is filed, and barangay admins can generate budget, manpower and timeframe estimates for the response.
+- **Artificial Intelligence:** the front photo of a resident's valid ID is checked automatically when they verify their identity, every complaint is sorted by category and urgency (priority) as soon as it is filed, and barangay admins can generate budget, manpower and timeframe estimates for the response.
 - **AI Assistant:** residents and admins can ask about barangay services by typing or speaking. The assistant answers questions and points users to the right page or form.
 - **Cloud-based infrastructure:** requests, reports, bookings and uploaded files are saved online, so users can sign in from any device to check their status and see notifications when it changes.
 
@@ -73,7 +73,7 @@ The Barangay Maduya Portal is built on three foundations:
 
 Every Barangay Maduya Portal account has one of three roles. Your role is shown under your name at the bottom of the portal's sidebar and on your profile page.
 
-- **Resident:** the role every new account starts with. Residents verify their identity against the RBIM, then use the barangay's services and can see only their own submissions.
+- **Resident:** the role every new account starts with. Residents verify their identity against the RBI, then use the barangay's services and can see only their own submissions.
 - **Admin:** barangay staff. Admins review all residents' submissions, publish news and transparency projects, view the monthly reports on the Analytics page, manage the list of officials and Barangay Settings, manage the AI Assistant's knowledge base documents, and can ban or unban resident accounts. They can see their own changes in the Audit Logs tab of their profile.
 - **Super Admin:** an admin who can also change other users' roles, ban or unban admins, delete user accounts, erase a deleted user's data, edit or delete news posts and transparency projects written by other admins, and view the Audit Logs of every admin's changes.
 
@@ -92,7 +92,7 @@ Every new account starts as a Resident, because public registration can't create
 | Edit or delete other admins' posts | No | No | Yes |
 | Analytics (monthly reports) | No | Yes | Yes |
 | Barangay Settings | No | Yes | Yes |
-| Upload the RBIM (in Barangay Settings) | No | Yes | Yes |
+| Upload the RBI (in Barangay Settings) | No | Yes | Yes |
 | User Management | No | View users, ban residents | Full control |
 | AI Assistant Knowledge Base (in Barangay Settings) | No | Yes | Yes |
 | Audit Logs | No | Own changes, on their profile | Every admin's changes |
@@ -119,47 +119,75 @@ To register as a resident:
 2. Click **Register** in the top menu. On a phone, open the menu first. You can also use **Register as a resident** in the Home page's services section, or **Log in / Register** in the footer.
 3. Follow the steps in the sign-up window to create your account. Every new account starts as a resident.
 4. The portal then opens **Verify your resident identity**.
-5. Enter your **First Name** and **Last Name** exactly as they appear in the barangay's Registry of Barangay Inhabitants and Migrants (RBIM).
+5. Enter your **First Name** and **Last Name** exactly as they appear in the barangay's Registry of Barangay Inhabitants (RBI).
 6. Choose a **Valid ID Type**: National ID, TIN, Pag-IBIG, Police Clearance or NBI Clearance.
-7. Upload a clear photo of the front of your valid ID.
-8. Optionally, upload a photo of the back of your ID.
-9. Submit the verification form.
+7. Upload a clear photo of the front of your valid ID. The photo must be a JPG, PNG or WebP image.
+8. Upload a photo of the back of your ID. This is required for a National ID (the back is the side with the QR code) and optional for the other ID types.
+9. Click **Submit Credentials**.
 
-The portal may take a few moments to compare your details with the RBIM. If verification succeeds, it saves your resident profile and takes you to the portal's Home page. You can't open the portal or use resident services until verification succeeds.
+The portal compares your details with the RBI, then checks your ID photo. This may take a few moments, and the button says "Checking your ID" while you wait. If verification succeeds, the message "Your resident identity was verified." appears, and the portal saves your resident profile and takes you to the portal's Home page. You can't open the portal or use resident services until verification succeeds.
 
 ## How resident identity verification works
 
 The portal verifies you in these steps:
 
-- **You submit the form:** First Name, Last Name, Valid ID Type, the front photo of your valid ID and, optionally, the back photo.
-- **The portal gets your account's primary email:** it uses the primary email address stored in your account. That email must appear in the uploaded RBIM workbook.
-- **The portal searches the RBIM:** it looks for RBIM records by email address, ignoring capital letters and extra spaces. The names you entered are normalized the same way.
-- **The portal compares the names:** your first name and last name must each match the first and last name in the RBIM record for your primary email, again ignoring capital letters and extra spaces.
-- **If the information matches:** the RBIM record is copied into your resident profile, including middle name, name suffix, residential address, date of birth, sex, civil status and sector code. Your valid ID type and photos are added, the profile is marked Verified, your first and last names are saved to your portal account, and you're taken to the portal.
-- **If your primary email isn't in the RBIM:** the portal says the primary email wasn't found in the RBIM, and verification can't continue. Open **Manage account** from the account menu, change your primary email to an email listed in the RBIM, then return to the verification page and try again. If you believe the RBIM is wrong, contact the barangay using the hotlines or email shown on the public website.
-- **If your email is in the RBIM but the names don't match:** the portal says the credentials don't match the RBIM record. Check the spelling of your first and last name and enter them exactly as listed in the RBIM; capital letters and extra spaces don't matter. If you believe the RBIM is wrong, contact the barangay. Verification doesn't complete until the primary email and names match.
+- **You submit the form:** First Name, Last Name, Valid ID Type, the front photo of your valid ID, and the back photo, which is required only for a National ID.
+- **The portal gets your account's primary email:** it uses the primary email address stored in your account. That email must appear in the uploaded RBI workbook.
+- **The portal searches the RBI:** it looks for RBI records by email address, ignoring capital letters and extra spaces. The names you entered are normalized the same way.
+- **The portal compares the names:** your first name and last name must each match the first and last name in the RBI record for your primary email, again ignoring capital letters and extra spaces.
+- **If the information matches:** the portal checks the front photo of your valid ID (see How the portal checks your valid ID photo below).
+- **If your valid ID is accepted too:** the RBI record is copied into your resident profile, including your personal information, household, address, education and employment details from the RBI form (Individual Record of Barangay Inhabitants). Your valid ID type and photos are added, the profile is marked Verified, your first and last names are saved to your portal account, and you're taken to the portal.
+- **If your primary email isn't in the RBI:** the portal says "Your primary email was not found in the RBI." and verification can't continue. Click your profile picture at the top of the verification page, open **Manage account**, change your primary email to an email listed in the RBI, then submit the form again. If you believe the RBI is wrong, contact the barangay using the hotlines or email shown on the public website.
+- **If your email is in the RBI but the names don't match:** the portal says "Your credentials do not match the RBI record." Check the spelling of your first and last name and enter them exactly as listed in the RBI; capital letters and extra spaces don't matter. If you believe the RBI is wrong, contact the barangay. Verification doesn't complete until the primary email and names match.
 
-Your valid ID photos are uploaded as part of verification, but they aren't used to decide whether you match an RBIM record.
+The verification page also has the language button, so you can read it in Filipino, and your profile picture, which opens the account menu.
+
+## How the portal checks your valid ID photo
+
+After your email and name match the RBI, an artificial intelligence (AI) service from OpenAI reads the **front** photo of your valid ID. The portal then compares what it read with your RBI record. The same check runs when you save a new valid ID with **Update Valid ID** in My Profile. The back photo isn't checked automatically.
+
+Your valid ID isn't accepted if:
+
+- **It isn't an ID:** the photo doesn't show a valid ID.
+- **It can't be read:** the photo is blurry, has glare or has cut-off edges, so your full name can't be read.
+- **It's a different type:** the ID in the photo isn't the **Valid ID Type** you chose. For example, a driver's license isn't accepted as a National ID.
+- **It looks like a sample or an edited ID:** for example, it has the word "SPECIMEN", or the name, date or portrait was changed.
+- **The name doesn't match:** your first and last name on the ID aren't the same as in the RBI. Capital letters, accents, punctuation and the order of the names don't matter, and "Ma." is read as "Maria".
+- **The birthdate doesn't match:** the birthdate on the ID isn't the same as in the RBI. This is checked only if both the ID and the RBI show a birthdate.
+- **It's expired:** the date the ID is valid until has passed. An ID with no expiry date is fine.
+
+Printed copies and digital IDs are accepted, such as a printed ePhilID, the digital National ID and the Digital TIN ID.
+
+If your ID isn't accepted, the verification page says "Your valid ID was not accepted." with the reason. Nothing is saved, and the rejected photos are deleted. Fix the problem and submit again. If this keeps happening, contact the barangay using the hotlines or email shown on the public website. This check can't prove that an ID is genuine, so the barangay may still look at your ID photos.
 
 ## Information you can and can't change
 
-After verification, the details that come from the RBIM are read-only for you. You can't edit these in the portal:
+After verification, the details that come from the RBI are read-only for you. You can't edit these in the portal:
 
-- Middle name and name suffix.
-- Residential address.
-- Date of birth, sex and civil status.
-- Sector code.
-- Your first and last name as saved from the RBIM.
+- **Name:** first name, middle name, last name and extension name (such as Jr. or III), as saved from the RBI.
+- **Personal information:** PhilSys card or National ID number, type of resident, email, mobile number, date of birth, birth place, sex, civil status, citizenship, sector code and memberships (SSS, GSIS, PhilHealth, Pag-ibig).
+- **Household and address:** household number, family number, relationship to the household head, length of stay, and each part of your residential address.
+- **Education and employment:** whether you are currently studying, highest educational attainment, occupation and employer.
+- **Date accomplished:** the date the RBI form was filled in.
 
-You can update only your **Valid ID Type**, **Valid ID Photo (Front)** and **Valid ID Photo (Back)**. To update your valid ID:
+You can update only your **Valid ID Type**, **Valid ID Photo (Front)** and **Valid ID Photo (Back)** on your profile. To update your valid ID:
 
 1. Open **My Profile**.
 2. Select **Update Valid ID**.
 3. Choose the valid ID type.
-4. Replace or remove the front and back photos as needed.
-5. Select **Save Changes**.
+4. Replace the photos as needed. The front photo is always required, and the back photo is required for a National ID.
+5. Select **Save Changes**. The portal checks the front photo first (see How the portal checks your valid ID photo above). If the ID is accepted, the message "Valid ID updated successfully." appears. If it isn't, the reason appears below the front photo and your old valid ID is kept.
 
-Saving a valid ID doesn't change your name or other details from the RBIM. If a detail from the RBIM is wrong, contact the barangay so an administrator can correct the RBIM workbook and upload the updated registry.
+Saving a valid ID doesn't change your name or other details from the RBI. If a detail from the RBI is wrong, contact the barangay so an administrator can correct the RBI workbook and upload the updated registry.
+
+## Changing your primary email in Manage account
+
+Your sign-in account has a primary email, which you can change in **Manage account** in the account menu. When it changes, the portal checks a resident's profile against the RBI again:
+
+- **The new email and your name match an RBI record:** your profile stays Verified, and its details are refreshed from the RBI. An Unverified profile becomes Verified again.
+- **They don't match:** your profile becomes Unverified, and you must verify your identity again. For example, this happens if the new email isn't in the RBI.
+
+So use the email that the barangay has in the RBI as your primary email. If you need to change it, ask the barangay to update the RBI first. Admin accounts aren't checked against the RBI.
 
 ## Registering as an admin
 
@@ -176,17 +204,17 @@ A Super Admin can assign the roles Resident, Admin and Super Admin. Only a Super
 
 ## What happens when a resident becomes an admin
 
-Making an account an Admin or Super Admin removes its resident profile. This includes the RBIM-derived resident information, the resident status, the valid ID type, and the front and back valid ID photos. The account no longer needs Resident Credentials.
+Making an account an Admin or Super Admin removes its resident profile. This includes the RBI-derived resident information, the resident status, the valid ID type, and the front and back valid ID photos. The account no longer needs Resident Credentials.
 
 A promoted account doesn't use the resident document request forms, complaint filing or the resident payment rules for court reservations. It can reserve the court (admin reservations are approved automatically and need no GCash payment), submit a Community Hub business (verified automatically), review and manage submissions, publish news and transparency projects, and use any other feature its role allows.
 
-## Re-verification after an RBIM update
+## Re-verification after an RBI update
 
-Admins can replace the complete RBIM registry in Barangay Settings. An upload replaces all existing RBIM records, doesn't add to them, and stores the uploaded workbook as the current registry. The portal then rechecks existing resident profiles. It doesn't recheck admin accounts or deleted profiles.
+Admins can replace the complete RBI registry in Barangay Settings. An upload replaces all existing RBI records, doesn't add to them, and stores the uploaded workbook as the current registry. The portal then rechecks existing resident profiles. It doesn't recheck admin accounts or deleted profiles.
 
-For each resident profile, the portal compares the profile's primary email and resident name against the new RBIM. The profile stays Verified only when exactly one RBIM record matches. It becomes Unverified if no record matches the primary email, if the first or last name no longer matches, or if more than one record matches.
+For each resident profile, the portal compares the profile's primary email and resident name against the new RBI. The profile stays Verified only when exactly one RBI record matches. It becomes Unverified if no record matches the primary email, if the first or last name no longer matches, or if more than one record matches.
 
-An Unverified resident is taken to **Verify your resident identity** the next time they enter the portal. To get access again, check your primary account email, enter your first and last name again, submit your valid ID details again, and contact the barangay if the RBIM data is wrong. A profile that still matches is refreshed from the RBIM, and its uploaded valid ID photos are kept.
+An Unverified resident is taken to **Verify your resident identity** the next time they enter the portal. If they already have the portal open, this happens as soon as they open another of its pages, and they can't send new submissions. To get access again, check your primary account email, enter your first and last name again, submit your valid ID again, and contact the barangay if the RBI data is wrong. A profile that still matches is refreshed from the RBI, and its uploaded valid ID photos are kept.
 
 ## Logging in
 
@@ -194,23 +222,23 @@ To log in to the Barangay Maduya Portal:
 
 1. Click **Log in** in the public website's top menu, or **Log in to access services** on the Home page.
 2. Enter your sign-in details in the window that opens.
-3. The portal's Home page opens, or the portal page you were trying to open. If you're a resident and your profile isn't Verified (for example, you're new, or the barangay has since uploaded a new RBIM that no longer matches your details), the **Verify your resident identity** page opens instead, and you must complete verification before you can enter the portal.
+3. The portal's Home page opens, or the portal page you were trying to open. If you're a resident and your profile isn't Verified (for example, you're new, or your primary email and name no longer match the RBI), the **Verify your resident identity** page opens instead, and you must complete verification before you can enter the portal.
 
 ## The account menu and signing out
 
 At the bottom of the portal's sidebar are your profile picture, your full name and your role (Resident, Admin or Super Admin). Click your profile picture to open the account menu:
 
-- **Manage account:** change your account details, such as your profile picture and sign-in details.
+- **Manage account:** change your account details, such as your profile picture, email addresses and password. If you're a resident, changing your primary email makes the portal check your profile against the RBI again (see Changing your primary email in Manage account above).
 - **My Profile:** open your profile page in the portal. A resident's profile has their Resident Credentials and all their submissions. An admin's profile has their businesses, court reservations, news posts, transparency projects and their own Audit Logs.
 - **Sign out:** sign out of the portal.
 
-Your name in the portal comes from your account.
+Your name in the portal comes from your account. A resident's name is set to the first and last name they entered when they were verified, and they can't change it themselves. Admins can change their own name in the **Admin Profile** card of their profile page.
 
 ## Banned and deleted accounts
 
 A barangay admin can ban an account. A banned user can't sign in to the Barangay Maduya Portal until an admin unbans them. If you can't sign in and think your account was banned, contact the barangay using the hotlines or email shown at the top of the public website.
 
-A Super Admin can delete an account. A deleted account can no longer sign in. The records the user submitted stay in the barangay's records unless a Super Admin also erases that user's data.
+You can delete your own account from **Manage account** in the account menu, and a Super Admin can delete any other account. A deleted account can no longer sign in. The records the user submitted stay in the barangay's records unless a Super Admin also erases that user's data. To ask for your records to be deleted too, contact the barangay.
 
 ## Privacy Policy and Terms of Service
 
@@ -219,9 +247,10 @@ The Barangay Maduya Portal's **Privacy Policy** and **Terms of Service** are pub
 The Privacy Policy explains, in line with the Data Privacy Act of 2012 (Republic Act No. 10173):
 
 - **What the portal collects:** your account details, your Resident Credentials and valid ID, the details and files of your submissions, your comments and reactions, your messages to the AI Assistant (and your location, only if you choose to share it), and your light or dark mode choice.
-- **Who can see it:** only you and barangay staff can see your Resident Credentials, valid ID, document requests, court reservations and payment receipts. Other users see your name and profile photo on your comments and reactions, and your business's details once it's verified, but never its permit.
+- **Who can see it:** only you and barangay staff can see your Resident Credentials, valid ID, document requests, court reservations and payment receipts. Other users see your name and profile photo on your comments and reactions, and your business's details once it's verified, but never its permit. A resident who reports a similar issue near an open complaint you filed may see its details and follow it, but never your name.
 - **How long it's kept:** your submissions stay in the barangay's records even after they're completed. Read notifications are deleted automatically 30 days after you read them. The Audit Logs of barangay staff's actions are kept for accountability. Deleting your account doesn't delete your Resident Credentials or submissions automatically; you can ask the barangay to delete them.
-- **Identity verification and the RBIM:** the portal checks your primary email and name against the RBIM, the barangay's resident registry, to verify your identity. Only administrators can see the RBIM workbook, and the details that come from it, such as address, date of birth, sex and civil status, are read-only for residents but visible to authorized barangay administrators.
+- **Identity verification and the RBI:** the portal checks your primary email and name against the RBI, the barangay's resident registry, to verify your identity. It also checks the front photo of your valid ID automatically: that it's a readable, valid ID that isn't expired, and that its name and birthdate match the RBI. Only administrators can see the RBI workbook, and the details that come from it, such as address, date of birth, sex and civil status, are read-only for residents but visible to authorized barangay administrators.
+- **Services that process your information for the portal:** Clerk (accounts and signing in), Neon (database), Cloudflare (uploaded files), OpenAI (the AI Assistant, voice messages, sorting complaints and checking the front photo of your valid ID) and Google Maps (maps and directions).
 - **Your rights:** to be informed, to access, correct or get a copy of your personal information, to object to its processing or ask for it to be blocked or deleted, to claim damages, and to file a complaint with the National Privacy Commission. The portal doesn't sell your information or use it for advertising.
 
 The Terms of Service cover who can use the portal (residents of Barangay Maduya and people with business with the barangay; users under 18 need a parent's or guardian's permission), keeping your account details accurate and private, using only your own valid ID, filing truthful complaints, paying only to the barangay's GCash account, and the rules for comments: nothing false, abusive, obscene, spam or containing someone else's personal information. The barangay may remove content that breaks these rules and suspend accounts that keep breaking them. The Terms also state that the AI Assistant's answers are not official decisions of the barangay, and that every service is still available in person at the Barangay Hall.
@@ -265,14 +294,14 @@ Your language choice is saved in your browser, not your account. It stays when y
 
 ## Your profile page
 
-Open your profile page from the account menu by choosing **My Profile**. The top of every profile page shows the user's photo, name, email and role. What's below depends on the role:
+Open your profile page from the account menu by choosing **My Profile**. The top of every profile page shows the user's photo, name, email and role. A resident's profile also shows whether it is **Verified** or **Unverified**. What's below depends on the role:
 
 - **A resident's profile:** read-only Resident Credentials with an **Update Valid ID** button (shown only on a resident's own profile), then four tabs that list all their submissions: **Document Request**, **Community Hub**, **Court Reservation** and **Complaint**.
-- **An admin's profile:** admins don't have Resident Credentials, so there are no Resident Credentials. The tabs are **Community Hub** and **Court Reservation** (the businesses and court reservations they submitted), **News** and **Transparency** (the news posts and transparency projects they published) and **Audit Logs** (the changes they made in the portal; see the Audit Logs chapter).
+- **An admin's profile:** admins don't have Resident Credentials. On your own profile, an **Admin Profile** card lets you change your **First Name** and **Last Name**: edit them and click **Save Changes**. The tabs are **Community Hub** and **Court Reservation** (the businesses and court reservations the admin submitted), **News** and **Transparency** (the news posts and transparency projects they published) and **Audit Logs** (the changes they made in the portal; see the Audit Logs chapter).
 
-Each row in a tab has the same actions menu as on that service's own page.
+Each row in a tab has the same actions menu as on that service's own page. On a phone, the tabs show only their icons.
 
-Residents can open only their own profile page. Admins can open any user's profile page, including the profile of a deleted user, which shows "Deleted User" with the records that user left behind. When an admin opens another user's profile:
+Residents can open only their own profile page. Admins can open any user's profile page, including the profile of a deleted user, which shows "(Deleted)" after the name and the note "This account has been deleted. Their records are still shown below." When an admin opens another user's profile:
 
 - A resident's Resident Credentials are read-only for all users other than the resident, including admins; the Update Valid ID button appears only on the resident's own profile. A "Resident Registration Not Completed" notice appears if the resident has not completed registration.
 - A **Banned** badge appears beside the role of a banned account.
@@ -296,7 +325,7 @@ Reference numbers appear in the **Reference No.** column of every list and at th
 
 Every submission row has an actions menu, the three-dots button at the end of the row. The menu always has **Submission Info**, plus other actions such as editing or deleting the submission, when its status allows it. On the Document Request, Complaint and Court Reservation pages, you can also click anywhere else on a row to open its Submission Info.
 
-Submission Info shows every detail of the submission: its reference number, its status, who in the barangay is handling it, the details you entered, your uploaded files, and the barangay's reply (a pickup message, a rejection reason, a resolution message or a dismissal reason) with any files the barangay attached. A second tab shows the submitter's Resident Credentials, with a **View Profile** button at the bottom that opens the submitter's profile page. That tab isn't shown for a complaint you follow.
+Submission Info shows every detail of the submission: its reference number, its status, who in the barangay is handling it, the details you entered, your uploaded files, and the barangay's reply (a pickup message, a rejection reason, a resolution message or a dismissal reason) with any files the barangay attached. A second tab shows a summary of the submitter's Resident Credentials: full name, email, profile status, birthdate, sex, civil status, sector code, residential address, valid ID type and valid ID photos. The **View Profile** button at the bottom opens the submitter's full profile page. If an admin sent the submission, the tab says "This account belongs to an admin." instead. That tab isn't shown for a complaint you follow.
 
 For Super Admins, the actions menu of every document request, complaint, court reservation and Community Hub business also has **Audit Logs**, which lists the changes admins made to that submission (see the Audit Logs chapter).
 
@@ -304,14 +333,14 @@ A notification or a button from the AI Assistant can open a submission's Submiss
 
 ## Lists, photos and attachments
 
-Long lists in the portal, such as news posts, projects and submissions, load more items automatically as you scroll down. Click a photo or video to view it larger. Click a document attachment to open or download it.
+Long lists in the portal, such as news posts, projects and submissions, load more items automatically as you scroll down. When there are several photos or videos, use the arrows to move between them. Click a photo to view it larger. In news posts and transparency projects, videos play right in the post. Click a document attachment to open or download it.
 
 ## Maps and directions
 
 Several pages in the Barangay Maduya Portal have maps: the Map tab on the Complaint, Community Hub and Transparency pages, and the location maps inside a complaint's, business's or project's details.
 
-- Click a pin to see a summary of that place, then **View Details** for its full details.
-- **Directions** draws a driving route from your current location to that place. Your browser asks for permission to use your location. The route card has a button to refresh the route from where you are now and a button to clear it.
+- Click a pin to see a summary of that place. On the Complaint and Community Hub maps, the summary also has **View Details** for its full details.
+- **Directions** draws a driving route from your current location to that place. Your browser asks for permission to use your location, and the portal needs it to draw the route. The route card shows the distance and travel time, and has a button to refresh the route from where you are now and a button to clear it. If no road route can be found, the portal says "Unable to find a route to this location."
 - **Show My Location** marks where you are on the map.
 - The maps shade the area outside Barangay Maduya and outline the barangay's boundary.
 
@@ -319,7 +348,7 @@ Several pages in the Barangay Maduya Portal have maps: the Map tab on the Compla
 
 Forms with uploads have a box where you can drag and drop files, or click to select them. Each upload box says which kinds of files it accepts and the size limit.
 
-- **Images:** up to 15 MB each.
+- **Images:** up to 15 MB each. Valid ID photos must be JPG, PNG or WebP images.
 - **Videos:** up to 100 MB each.
 - **Documents:** up to 15 MB each. Accepted document types are PDF, Word (DOC, DOCX), Excel (XLS, XLSX), PowerPoint (PPT, PPTX) and text (TXT).
 
@@ -331,7 +360,7 @@ Each upload field also has a maximum number of files. Remove a file with its X b
 
 ## Why verification and Resident Credentials are required
 
-Resident Credentials are your resident profile in the Barangay Maduya Portal: your personal details and a photo of a valid ID. The barangay checks them against the RBIM (Registry of Barangay Inhabitants and Migrants), the barangay's registry of residents, to verify your identity. A resident profile is either **Verified** or **Unverified**, and portal access and resident service requests require a Verified profile. Until you're verified, the **Verify your resident identity** page opens instead of the portal, so you can't:
+Resident Credentials are your resident profile in the Barangay Maduya Portal: your personal details and photos of a valid ID. The portal checks them against the RBI (Registry of Barangay Inhabitants), the barangay's registry of residents, to verify your identity. A resident profile is either **Verified** or **Unverified**, and portal access and resident service requests require a Verified profile. Until you're verified, the **Verify your resident identity** page opens instead of the portal, so you can't:
 
 - Request any document on the Document Request page.
 - File a complaint on the Complaint page.
@@ -346,18 +375,19 @@ Resident Credentials are only for residents. Admin accounts don't have them and 
 
 The **Verify your resident identity** page opens right after you register. It also opens whenever you try to enter the portal with a profile that isn't Verified.
 
-1. Enter your **First Name** and **Last Name** exactly as they are listed in the RBIM.
+1. Enter your **First Name** and **Last Name** exactly as they are listed in the RBI.
 2. Choose your **Valid ID Type**: National ID, TIN, Pag-IBIG, Police Clearance or NBI Clearance.
-3. Upload your **Valid ID Photo (Front)**. This is required.
-4. Optionally upload your **Valid ID Photo (Back)**.
-5. Submit the form.
+3. Upload your **Valid ID Photo (Front)**. This is required. Use a clear JPG, PNG or WebP photo without glare or cut-off edges.
+4. Upload your **Valid ID Photo (Back)**. This is required for a National ID (the back is the side with the QR code) and optional for the other ID types.
+5. Click **Submit Credentials**. The button says "Checking your ID" while the portal checks your details.
 
 ## What the portal checks
 
-The portal checks your account's primary email and your name against the RBIM:
+The portal checks your account's primary email and your name against the RBI, then checks the front photo of your valid ID:
 
-- **They match:** your resident profile is saved as Verified and you're taken to the portal.
-- **Your email isn't in the RBIM, or the names don't match:** verification doesn't complete. Check your primary email and the details you entered. If you believe the RBIM information is wrong, contact the barangay using the hotlines or email shown at the top of the public website.
+- **Everything matches:** your resident profile is saved as Verified, the message "Your resident identity was verified." appears, and you're taken to the portal.
+- **Your email isn't in the RBI, or the names don't match:** verification doesn't complete. Check your primary email and the details you entered. If you believe the RBI information is wrong, contact the barangay using the hotlines or email shown at the top of the public website.
+- **Your valid ID isn't accepted:** the page says "Your valid ID was not accepted." with the reason. The ID must be readable, the same type you chose, not expired, not a sample or edited, and must have the same name and birthdate as your RBI record. Nothing is saved, so fix the problem and submit again. See How the portal checks your valid ID photo in the Accounts and Signing In chapter.
 
 Until your profile is Verified, you can't enter the portal or send resident service requests.
 
@@ -365,29 +395,33 @@ Until your profile is Verified, you can't enter the portal or send resident serv
 
 You enter only these on the **Verify your resident identity** page:
 
-- **First Name** and **Last Name:** as listed in the RBIM.
+- **First Name** and **Last Name:** as listed in the RBI.
 - **Valid ID Type:** National ID, TIN, Pag-IBIG, Police Clearance or NBI Clearance.
-- **Valid ID Photo (Front):** required, one image up to 15 MB.
-- **Valid ID Photo (Back):** optional, one image up to 15 MB.
+- **Valid ID Photo (Front):** required, one JPG, PNG or WebP image up to 15 MB.
+- **Valid ID Photo (Back):** required for a National ID and optional for the other ID types, one JPG, PNG or WebP image up to 15 MB.
 
-The other details in your resident profile, such as your address, date of birth, sex and civil status, come from your RBIM record. They are read-only: you can't edit them in the portal. If any of them is wrong, contact the barangay so the RBIM can be corrected.
+The other details in your resident profile, such as your address, household, date of birth, civil status, education and occupation, come from your RBI record. Open **My Profile** to see them all. They are read-only: you can't edit them in the portal. If any of them is wrong, contact the barangay so the RBI can be corrected.
 
 ## Updating your Resident Credentials
 
-You can update your **Valid ID Type** and your valid ID photos at any time. Open **My Profile**, select **Update Valid ID**, choose the type, replace or remove the photos as needed, and select **Save Changes**. Replacing a valid ID photo removes the old photo. Saving a new ID doesn't change your name or any other detail from the RBIM. Your profile details are refreshed from the RBIM when the barangay uploads a new one (see the next section), and may also be refreshed when you successfully resubmit verification.
+You can update your **Valid ID Type** and your valid ID photos at any time. Open **My Profile**, select **Update Valid ID**, choose the type, replace the photos as needed, and select **Save Changes**. The front photo is always required, and the back photo is required for a National ID. The portal checks the front photo before saving, the same way as during verification: if the ID isn't accepted, the reason appears below the front photo and your old valid ID is kept. Replacing a valid ID photo removes the old photo.
 
-## When the barangay updates the RBIM
+Saving a new ID doesn't change your name or any other detail from the RBI. Those details are refreshed from the RBI when the barangay uploads a new one (see the next section), when your account's primary email changes, and when you verify your identity again.
 
-When an admin uploads a new RBIM in Barangay Settings, it replaces the previous registry. The portal then rechecks every existing resident profile against the new records:
+## When the barangay updates the RBI
 
-- **One matching RBIM record:** your profile is refreshed from that record and stays Verified. Your uploaded ID photos are kept.
-- **No match, a name or email mismatch, or more than one matching record:** your profile becomes Unverified. The next time you try to enter the portal, you're sent back to the **Verify your resident identity** page, and you must resolve the mismatch before you can use the portal again.
+When an admin uploads a new RBI in Barangay Settings, it replaces the previous registry. The portal then rechecks every existing resident profile against the new records:
 
-If you're sent back to verification, check that your primary email and name are correct. If you believe the RBIM information is wrong, contact the barangay using the hotlines or email shown at the top of the public website.
+- **One matching RBI record:** your profile is refreshed from that record and stays Verified. Your uploaded ID photos are kept.
+- **No match, a name or email mismatch, or more than one matching record:** your profile becomes Unverified, and you can't send new submissions. The next time you enter the portal, or open another of its pages if it's already open, you're sent back to the **Verify your resident identity** page, and you must resolve the mismatch before you can use the portal again.
+
+Your profile is also rechecked when you change your primary email in **Manage account**, so it can become Unverified if the new email isn't in the RBI.
+
+If you're sent back to verification, check that your primary email and name are correct. If you believe the RBI information is wrong, contact the barangay using the hotlines or email shown at the top of the public website.
 
 ## Who can see your Resident Credentials
 
-Only you and the barangay's authorized admins can see your Resident Credentials, including the personal details that come from the RBIM, which are read-only for you. Admins see them in the Requester Info, Complainant Info or Owner Info tab of your submissions, including your valid ID photos. Other residents can never see your Resident Credentials. Residents who follow a complaint you filed don't see who filed it.
+Only you and the barangay's authorized admins can see your Resident Credentials, including the personal details that come from the RBI, which are read-only for you. Admins see a summary of them, including your valid ID photos, in the Requester Info, Complainant Info or Owner Info tab of your submissions, and all of them on your profile page. Other residents can never see your Resident Credentials. Residents who follow a complaint you filed don't see who filed it.
 
 # The Resident Home Page
 
@@ -418,34 +452,45 @@ The Document Request page lets residents apply online for barangay certificates 
 
 1. Click **Document Request** in the sidebar.
 2. Click the card of the document you need. Its request form opens, for example "Request Barangay Clearance".
-3. Fill in the form. Every document request form asks for a **Purpose** and how to **Receive** **Document Via**. Some documents also ask for a description of your situation, supporting documents or a payment receipt.
+3. Fill in the form. Every document request form asks for a **Purpose** and how to **Receive** **Document Via**, and has a **Supporting Documents** upload. Some documents also ask for a description of your situation, proof that you're eligible for free certification, or a payment receipt.
 4. Click **Submit Request**. The message "Request submitted successfully." confirms it was sent.
-5. The request appears in **My Requests** with the status **Pending** and a reference number that starts with DR.
+5. The request appears in **My Requests** with the status **Pending** and a reference number that starts with DR. My Requests shows each request's Reference No., Document Type, Submission Date, Status and Actions.
 
 When a document request form's purpose list includes **Other**, choosing it shows a **Specify** **Purpose** field, which you must fill in.
 
-**Supporting Documents** is optional on No Objection, Solo Parent, Indigency, Medical / Lab Assistance, Additional Transactions, Residency and Clearance requests. On the Barangay Clearance form, the field is unavailable for Business Clearance and Medical / Lab Assistance purposes; the standalone Medical / Lab Assistance form still has the optional field. If a request marks supporting documents as required, you must provide at least one document.
+**Supporting Documents** accepts up to 5 images or documents. Whether you need to upload any depends on the request:
+
+- **Barangay Clearance for a business** (Small, Medium or Large Business): required. Upload a photocopy of your lease contract and your DTI or SEC registration.
+- **Medical / Lab Assistance:** required. Upload both your Barangay Clearance and your Certificate of Indigency.
+- **All other requests:** optional. This covers the other Barangay Clearance purposes, Certificate of Residency, Certificate of No Objection, Certificate of Indigency, Solo Parent Certification and Additional Transactions.
 
 ## Pickup at Barangay Hall or Online Soft Copy
 
 Every document request form has a **Receive Document Via** field with two choices:
 
-- **Pickup at Barangay Hall:** you collect the printed document at the Barangay Hall. You must choose a **Preferred Claim Date & Time**. Appointments are available Monday to Friday, 8:00 AM to 5:00 PM, on any day from today up to seven days after today. The picker offers 30-minute slots, and the first time you can pick is at least 15 minutes after the current time. If no slot is left today, it suggests the next weekday morning. Saturdays and Sundays can't be picked. When the document is ready, its status becomes Ready for Pickup, and you claim it at the Barangay Hall. After you claim it, the barangay marks it Claimed.
+- **Pickup at Barangay Hall:** you collect the printed document at the Barangay Hall. You must choose a **Preferred Claim Date & Time**. Appointments are available Monday to Friday, 8:00 AM to 5:00 PM, on any day from today up to seven days after today. The picker offers 30-minute slots, and the first time you can pick is at least 15 minutes after the current time. If no slot is left today, it suggests the next weekday at 9:00 AM. Saturdays and Sundays can't be picked. When the document is ready, its status becomes Ready for Pickup, and you claim it at the Barangay Hall. After you claim it, the barangay marks it Claimed.
 - **Online Soft Copy:** you receive a digital copy in the portal, so there's no claim date. When the document is ready, the barangay sets the request to Ready for Pickup and attaches the soft copy. Open the request's Submission Info to view and download it. Opening the Submission Info of a ready Online Soft Copy marks the request as Claimed automatically, with the date and time you opened it.
 
-A Pickup at Barangay Hall request that stays Ready for Pickup for seven days is marked **Expired** automatically, so collect your document within that time. This applies only to pickup requests, not to Online Soft Copy requests or other document request statuses. If your request has expired, contact the barangay.
+A Pickup at Barangay Hall request that stays Ready for Pickup for seven days is marked **Expired** automatically, so collect your document within that time. This applies only to pickup requests, not to Online Soft Copy requests or other document request statuses. The portal doesn't send a notification when a request expires, so check its status in My Requests. If your request has expired, contact the barangay.
 
 ## Barangay Clearance request
 
-The Barangay Clearance request form has a **Purpose**, **Receive Document Via**, an eligibility question for free certification, with **Proof of Eligibility** directly below it, an optional **Supporting** **Documents** field (unavailable for Business Clearance and Medical / Lab Assistance), a **Payment** **Receipt (GCash Only)** upload for paid purposes, and a **Preferred Claim Date & Time** for pickups.
+The Barangay Clearance request form asks for these, in this order:
+
+- **Purpose:** choose one from the lists below.
+- **Free certification:** for a paid purpose only, whether you're eligible for free certification. If you are, **Proof of Eligibility** appears below the question and is required.
+- **Supporting Documents:** required for the three business purposes (a photocopy of your lease contract and your DTI or SEC registration) and optional for the others. Up to 5 images or documents.
+- **Receive Document Via:** Pickup at Barangay Hall or Online Soft Copy.
+- **Payment Receipt (GCash Only):** for a paid purpose that isn't free for you.
+- **Preferred Claim Date & Time:** for pickups.
 
 Barangay Clearance purposes that have a fee:
 
 - Clearance for Local Employment
 - Bank / Loan Requirements
-- Small Business
-- Medium Business
-- Large Business
+- Business Clearance - Small Business
+- Business Clearance - Medium Business
+- Business Clearance - Large Business
 
 Barangay Clearance purposes that are free:
 
@@ -454,11 +499,11 @@ Barangay Clearance purposes that are free:
 - Hospital Support
 - PAO (Public Attorney's Office)
 
-The fee for each paid purpose is shown beside it in the Purpose list, and the **Amount due** for the selected purpose is shown below the list. Free purposes show "Free". Small, Medium and Large Business each have their own fee. The barangay sets the fees in Barangay Settings, and the AI Assistant can tell you the current amounts.
+The fee for each paid purpose is shown beside it in the Purpose list, and the **Amount due** for the selected purpose is shown below the list. Free purposes show "Free". The Small, Medium and Large Business clearances each have their own fee. The barangay sets the fees in Barangay Settings, and the AI Assistant can tell you the current amounts.
 
 ## Free certification and paying with GCash
 
-The Barangay Clearance and Additional Transactions forms ask whether you're eligible for free certification. Eligible groups are **PWDs**, **Senior Citizens**, **4Ps beneficiaries**, **Solo Parents** and **Pregnant Women**. **Proof of Eligibility** appears directly below the eligibility option, and you must provide it when you select that option. Upload at least one file; you can add up to five files. If the certification is free, payment is waived. Barangay Clearance purposes that are always free (Scholarship, Financial Support, Hospital Support and PAO) stay free.
+For a paid purpose, the Barangay Clearance and Additional Transactions forms ask "Are you eligible for a free certification?" Eligible groups are **PWDs**, **Senior Citizens**, **4Ps beneficiaries**, **Solo Parents** and **Pregnant Women**. If you say you're eligible, **Proof of Eligibility** appears below the question and is required: upload at least one image or document, up to five files, such as a PWD ID, Senior Citizen ID, 4Ps certificate, Solo Parent ID or proof of pregnancy. If the certification is free, payment is waived. Barangay Clearance purposes that are always free (Scholarship, Financial Support, Hospital Support and PAO) don't show the question.
 
 For a paid purpose that isn't free for you, send the amount due to the barangay's GCash number shown on the form (account name: Barangay Maduya), take a screenshot of the GCash receipt, and upload it in **Payment Receipt (GCash Only)**. Only one receipt image can be uploaded.
 
@@ -514,7 +559,7 @@ The Medical / Lab Assistance request form asks for:
 
 - **Purpose:** Hospitalization Assistance, Laboratory / Diagnostic Test Assistance, Medicine Assistance, Surgery Assistance, or Other (specify).
 - **Brief Description of the Situation:** required.
-- **Supporting Documents:** optional. You can submit without attachments, or upload up to 5 images or documents, for example a medical referral, a laboratory request or a hospital bill.
+- **Supporting Documents:** required. Upload both your Barangay Clearance and your Certificate of Indigency, up to 5 images or documents in all. You can request both of these on the Document Request page if you don't have them yet.
 - **Receive Document Via**, plus a **Preferred Claim Date & Time** for pickups.
 
 ## Additional Transactions requests
@@ -532,22 +577,22 @@ A document request in the Barangay Maduya Portal has one of six statuses:
 - **Ready for Pickup:** the document is ready. Submission Info shows the barangay's message in a Ready for Pickup box, any attachments such as the soft copy, and "Prepared by" with the admin's name. For a pickup, go to the Barangay Hall to claim it. For an Online Soft Copy, open Submission Info to get it.
 - **Claimed:** you've received the document. Submission Info shows the **Claimed On** date and time, and "Released by" with the admin's name.
 - **Rejected:** the barangay couldn't approve the request. Submission Info shows the reason in a Rejected box, any attachments, and "Rejected by" with the admin's name.
-- **Expired:** a Pickup at Barangay Hall request that stayed Ready for Pickup for seven days. The portal marks it Expired automatically.
+- **Expired:** a Pickup at Barangay Hall request that stayed Ready for Pickup for seven days. The portal marks it Expired automatically. Submission Info still shows the barangay's pickup message, in a box titled "Expired - Pickup Details", and "Prepared by" with the admin's name.
 
-You get a notification in the portal each time the barangay changes your document request's status.
+You get a notification in the portal each time the barangay changes your document request's status. You don't get one when a request becomes Expired, because the portal does that automatically.
 
 ## Viewing a document request
 
 To view a document request, click its row in **My Requests**, or open its actions menu and choose **Submission Info**. The Submission Info window has two tabs:
 
-- **Request Info:** Reference No., Status, who is handling it, Purpose, Brief Description of the Situation, Payment Receipt, Supporting Documents, Receive Document Via, Preferred Claim Date & Time, Submission Date, Claimed On, and the barangay's pickup message or rejection reason.
-- **Requester Info:** the requester's Resident Credentials.
+- **Request Info:** Reference No., Status, who is handling it, Purpose, Brief Description of the Situation, Eligible for Free Certification, Proof of Eligibility, Payment Receipt, Supporting Documents, Receive Document Via, Preferred Claim Date & Time, Submission Date, Claimed On, and the barangay's pickup message or rejection reason. It shows only the details that apply to the request.
+- **Requester Info:** a summary of the requester's Resident Credentials, with a **View Profile** button for the full profile.
 
 ## Deleting, changing or resubmitting a document request
 
-You can edit your own document request while its status is **Pending**. Open its actions menu in My Requests, choose **Edit**, change the details, and save your changes. Once the barangay starts processing the request (Processing or later), you can no longer edit it. For help with a request that is already being processed, contact the barangay using the hotlines or email shown on the public website, or visit the Barangay Hall.
+You can edit your own document request while its status is **Pending**. Open its actions menu in My Requests, choose **Edit request**, change the details, and click **Save Changes**. The message "Request updated successfully." confirms it. Once the barangay starts processing the request (Processing or later), you can no longer edit it. For help with a request that is already being processed, contact the barangay using the hotlines or email shown on the public website, or visit the Barangay Hall.
 
-Editing and deleting are separate actions. A Pending request can also be deleted: open its actions menu, choose **Delete request**, and confirm. This permanently deletes the request and all its files, and it can't be undone, so use Edit when you only want to change something. Once the request is Processing or later, you can't delete it either; contact the barangay instead.
+Editing and deleting are separate actions. A Pending request can also be deleted: open its actions menu, choose **Delete request**, and confirm. This permanently deletes the request and all its files, and it can't be undone, so use **Edit request** when you only want to change something. Once the request is Processing or later, you can't delete it either; contact the barangay instead.
 
 If a request was rejected, read the reason in Submission Info, fix the problem (for example, upload a clearer receipt or update your valid ID in My Profile), and submit a new request.
 
@@ -587,7 +632,7 @@ When you file a complaint, the Barangay Maduya Portal's artificial intelligence 
 - **Category:** Noise, Sanitation, Public Safety, Traffic, Infrastructure, Water/Electricity, Domestic, Environment or Others.
 - **Priority:** Low, Medium, High or Urgent, based on how urgently barangay officials should respond.
 
-You don't choose the category or priority yourself, and they can't be changed after the complaint is filed. Urgent complaints appear first in the barangay admins' Needs Attention list.
+You don't choose the category or priority yourself, and barangay admins can't change them either. If you edit a complaint while it's still Pending, the portal reads it again, so its category and priority may change. Urgent complaints appear first in the barangay admins' Needs Attention list.
 
 ## How complaint priority is decided
 
@@ -639,11 +684,16 @@ You get a notification in the portal each time the barangay changes the status o
 
 ## Viewing a complaint
 
-Click a complaint's row, or choose **Submission Info** in its actions menu. The window has a **Complaint Info** tab (Reference No., Status, who is handling it, followers, Category, Priority, Description, Location with a map, Evidence, Submission Date, and the resolution or dismissal details) and a **Complainant Info** tab with the complainant's Resident Credentials. The Complainant Info tab isn't shown for complaints you follow.
+Click a complaint's row, or choose **Submission Info** in its actions menu. The window has a **Complaint Info** tab (Reference No., Status, who is handling it, followers, Category, Priority, Description, Location with a map, Evidence, Submission Date, and the resolution or dismissal details) and a **Complainant Info** tab with a summary of the complainant's Resident Credentials. The Complainant Info tab isn't shown for complaints you follow.
 
 ## Editing or deleting a complaint
 
-You can edit a complaint you filed while its status is **Pending**: open its actions menu, choose **Edit**, and save your changes. Complaints you only follow are read-only and have no Edit option, and a complaint can no longer be edited once the barangay has started acting on it.
+You can edit a complaint you filed while its status is **Pending**. Open its actions menu, choose **Edit complaint**, change the details, and click **Save Changes**. The message "Complaint updated successfully." confirms it. Complaints you only follow are read-only and can't be edited, and a complaint can no longer be edited once the barangay has started acting on it.
+
+When you save an edited complaint, the portal reads it again:
+
+- **Category and priority:** they are assigned again from the new details, so they may change.
+- **Similar complaints nearby:** if other residents filed similar open complaints near the location, the portal asks "Is this the same issue?", the same as when you file a new one. Click **Save as Separate Complaint** to keep your own complaint with the changes. Click **This is the same issue** to follow the existing complaint instead: your own complaint is deleted, and the message "Your complaint was deleted and you were added to the existing complaint." confirms it. Click **Back** to return to the form.
 
 Editing and deleting are different actions. You can delete a complaint only if you filed it, its status is still **Pending**, and no other residents follow it. Open its actions menu, choose **Delete complaint**, and confirm. This permanently deletes the complaint and all its files. If other residents follow your complaint, it can't be deleted, because it would disappear from their My Complaints too.
 
@@ -655,14 +705,14 @@ The Court Reservation page lets residents book the barangay court for sports act
 
 ## Checking court availability
 
-Click **Availability** and choose a date. You can check any date from today up to three months ahead, except Fridays, and the date picker doesn't allow dates before today. The Court Availability window shows a timeline of the court's hours, 8:00 AM to 10:00 PM, with booked times in red, and two lists: **Available** times and **Booked** times. For today's date, times that have already passed are unavailable. "Fully booked." means no time is open; "No bookings yet." means the whole day is free.
+Click **Availability** and choose a date. You can check any date from today on, except Fridays, but reservations can be made only up to three months ahead. The Court Availability window shows a timeline of the court's hours, 8:00 AM to 10:00 PM, with booked times in red, and two lists: **Available** times and **Booked** times. "Fully booked." means no time is open; "No bookings yet." means the date has no approved reservations. The Available list leaves out gaps shorter than an hour, because a reservation lasts at least 1 hour. For today's date, hours that have already passed are gray in the timeline and aren't in the Available list. "No times left today." means the court can't be reserved any more today.
 
 Only **Approved** reservations count as booked. Other residents' Pending requests don't block a time until the barangay approves them. You can also ask the AI Assistant, for example "Is the court free on Saturday evening?" or "Bakante ba ang court bukas?"
 
 ## Court reservation rules
 
 - **Date:** today through three months ahead, excluding Fridays. Dates before today can't be picked.
-- **Start Time:** from 8:00 AM through 9:00 PM. For today's date, times that have already passed can't be picked.
+- **Start Time:** any time from 8:00 AM through 9:00 PM, for example 8:00 AM or 4:30 PM. For today's date, it must be later than the current time, or the form shows "Start time must be in the future."
 - **Duration:** whole hours only, at least 1 hour.
 - **End time:** the court is open from 8:00 AM to 10:00 PM, so a reservation must end by 10:00 PM. The Duration list only offers lengths that end by 10:00 PM.
 - **No overlaps:** a reservation can't overlap an approved reservation. The form lists "Already booked on this date" and warns "This overlaps an existing reservation" if your time conflicts.
@@ -670,7 +720,7 @@ Only **Approved** reservations count as booked. Other residents' Pending request
 
 ## Court fees: day rate and night rate
 
-The court has two hourly rates, set by the barangay in Barangay Settings: a **day rate** for 6:00 AM to 6:00 PM and a **night rate** for 6:00 PM to 6:00 AM. Each hour of a reservation is billed separately. An hour is billed at the day rate only if it falls entirely between 6:00 AM and 6:00 PM. An hour with even one minute outside those hours, such as an hour that crosses 6:00 PM or 6:00 AM, is billed at the night rate.
+The court has two hourly rates, set by the barangay in Barangay Settings: a **day rate** for 8:00 AM to 6:00 PM and a **night rate** for 6:00 PM to 10:00 PM. Each hour of a reservation is billed separately. An hour is billed at the day rate only if it ends by 6:00 PM. An hour that goes past 6:00 PM, even by one minute, is billed at the night rate.
 
 Examples of how court reservation hours are billed:
 
@@ -704,9 +754,9 @@ If another reservation for an overlapping time is approved first, the barangay c
 
 ## Viewing, deleting or changing a court reservation
 
-Click a reservation's row or choose **Submission Info** to see its **Reservation Info** (Reference No., Status, Date, Time, Purpose, Total Amount, GCash Payment, Submission Date and any rejection reason) and **Requester Info**.
+Click a reservation's row or choose **Submission Info** to see its **Reservation Info** (Reference No., Status, Date, Time, Purpose, Total Amount, GCash Payment, Submission Date and any rejection reason) and **Requester Info** (a summary of the requester's Resident Credentials).
 
-You can edit your own court reservation while it's **Pending**: open its actions menu, choose **Edit**, and save your changes. Once a reservation is Approved or Rejected, it can't be edited. You can delete a court reservation only while it's **Pending**: open its actions menu, choose **Delete** **reservation**, and confirm. Editing and deleting are separate actions, so you don't need to delete a Pending reservation just to change it. If a reservation was rejected, make a new reservation. The portal doesn't process refunds; contact the barangay about your payment.
+You can edit your own court reservation while it's **Pending**: open its actions menu, choose **Edit reservation**, change the details, and click **Save Changes**. The message "Reservation updated successfully." confirms it. Once a reservation is Approved or Rejected, it can't be edited. You can delete a court reservation only while it's **Pending**: open its actions menu, choose **Delete** **reservation**, and confirm. Editing and deleting are separate actions, so you don't need to delete a Pending reservation just to change it. If a reservation was rejected, make a new reservation. The portal doesn't process refunds; contact the barangay about your payment.
 
 # Community Hub
 
@@ -736,7 +786,7 @@ The AI Assistant can also find businesses for you, such as "Where's the nearest 
 1. Click **Community Hub** in the sidebar, then **Add Business**. The "Submit Your Business" form opens.
 2. **Name:** at least 3 characters.
 3. **Description:** at least 10 characters, describing what the business offers.
-4. **Category:** choose one (see the list below). If you choose **Others**, a **Custom category** field appears, and you must fill it in.
+4. **Category:** choose one (see the list below). If you choose **Others**, a **Custom Category** field appears, and you must fill it in, up to 80 characters.
 5. **Contact Number:** 10 to 12 digits, for example 09171234567, or with the country code, for example +639171234567. The field accepts only digits and a + at the start, so leave out spaces and dashes.
 6. **Social Media Link** (optional): the full web address, for example https://facebook.com/yourbusiness.
 7. **Operating Days:** tick at least one day from Mon to Sun.
@@ -765,8 +815,8 @@ You get a notification each time the barangay changes your business's status.
 
 Open the actions menu on your business's card, or in the Community Hub tab of **My Profile**:
 
-- **Submission Info:** the **Business Info** tab (Reference No., Status, any rejection reason, Category, Description, Contact Number, Social Media Link, Operating Hours, Location, Photos, Business Permit and Submission Date) and the **Owner Info** tab with your Resident Credentials.
-- **Edit:** update your business's details at any time. Saving your changes submits the business for review again (see below).
+- **Submission Info:** the **Business Info** tab (Reference No., Status, any rejection reason, Category, Description, Contact Number, Social Media Link, Operating Hours, Location, Photos, Business Permit and Submission Date) and the **Owner Info** tab with a summary of your Resident Credentials.
+- **Edit:** update your business's details at any time in the "Edit Business" window, then click **Save Changes**. The message "Business updated successfully." confirms it. If you're a resident, saving your changes submits the business for review again (see below).
 - **Delete business:** permanently delete the business and all its files, in any status. This can't be undone.
 
 ## Editing your business sends it back for review
@@ -798,16 +848,17 @@ Posts the barangay has pinned appear at the top, marked "Pinned". All other post
 
 Use the search box to search posts by title or content, and the category list to show only Announcements, Events or Emergencies. Scroll down to load more posts.
 
-Each news post shows the author's name and role, the date and time it was posted, its category, title and content, any photos or videos (click to view them larger), and any attached documents to open or download. The public Home page shows the three latest posts in a carousel with **View full** **post** buttons, and the portal's Home page shows the three latest posts.
+Each news post shows the author's name and role, the date and time it was posted, its category, title and content, any photos or videos, and any attached documents to open or download. Click a photo to view it larger. Videos play right in the post. When a post has several photos or videos, use the arrows to move between them. The public Home page shows the three latest posts in a carousel with **View full** **post** buttons, and the portal's Home page shows the three latest posts.
 
-Long post descriptions have a **See more** control: click it to expand the full text. Videos in news posts can start playing automatically as they come into view, and web addresses written in a post are clickable.
+Long posts have a **See more** control: click it to show the full text, and **See less** to shorten it again. Videos in news posts can start playing automatically as they come into view, and web addresses written in a post are clickable.
 
 ## Reacting to and commenting on news posts
 
 - **Like** and **Dislike:** signed-in users can react to a post. Click the same button again to remove your reaction, or click the other button to switch. The numbers of likes, dislikes and comments are shown on the post.
 - **Comment:** opens the post's Comments window. Write a comment and send it. To reply, click **Reply** under a comment. Replies are grouped under the original comment, one level deep.
 - **Deleting a comment:** you can delete your own comments. Deleting a comment also deletes the replies under it. No one can delete another user's comment.
-- **Signed-out visitors** can read comments but must click **Sign In** to comment or react.
+- **Signed-out visitors** can read comments but must click **Sign In** to comment. Like and Dislike work only when you're signed in.
+- **On a phone**, the Like, Dislike, Comment and Share buttons show only their icons.
 
 ## Sharing a news post
 
@@ -821,13 +872,13 @@ The Governance Transparency page shows the projects and programs of Barangay Mad
 
 Each transparency project shows its title, category, description, budget (in Philippine pesos, when the barangay listed one), a **View Location** button that opens the project's location on a map with **Directions**, photos or videos, attached documents, the author and the posting date. Projects are listed newest first.
 
-Long project descriptions have a **See more** control to expand the text. Videos can start playing automatically as they come into view, and web addresses written in a project's text are clickable.
+Long project descriptions have a **See more** control to show the full text, and **See less** to shorten it again. Click a photo to view it larger; videos play right on the project. Videos can start playing automatically as they come into view, and web addresses written in a project's text are clickable.
 
 Transparency project categories: Infrastructure, Health, Education, Livelihood, Social Welfare, Peace and Order, Environment and Others.
 
 ## Finding transparency projects
 
-Use the search box to search projects by title or description, and the category list to show one category. The **List** tab shows the project cards. The **Map** tab shows projects that have a location as pins; click a pin for the project's summary (location, budget and posting date) with **Directions** and **View Details**.
+Use the search box to search projects by title or description, and the category list to show one category. The **List** tab shows the project cards. The **Map** tab shows projects that have a location as pins; click a pin for the project's summary (location, budget and posting date) with **Directions**. To see the project's photos, documents and full description, find it in the **List** tab.
 
 The budget shown is the project's budget as posted by the barangay, not necessarily the amount actually spent. Projects don't have a status such as ongoing or completed unless their description says so. The AI Assistant can list projects and give budget totals overall and per category, for example "Magkano lahat ng budget sa infrastructure?"
 
@@ -903,7 +954,7 @@ If several people use the portal on the same phone, the phone gets the alerts of
 
 ## When you don't get a notification
 
-You don't get a notification when you submit, edit or delete something yourself, when a status is set to the same status it already had, or when an Online Soft Copy is marked Claimed because you opened it. These don't send phone notifications either. When you stop following a complaint with **Remove from My Complaints**, that complaint's notifications are removed too. The portal doesn't send notifications by email or text message. To get alerts outside the portal, turn on phone notifications.
+You don't get a notification when you submit, edit or delete something yourself, when a status is set to the same status it already had, when an Online Soft Copy is marked Claimed because you opened it, or when a pickup request becomes Expired after seven days. These don't send phone notifications either. When you stop following a complaint with **Remove from My Complaints**, that complaint's notifications are removed too. The portal doesn't send notifications by email or text message. To get alerts outside the portal, turn on phone notifications.
 
 # About Us
 
@@ -986,7 +1037,7 @@ Barangay admins use the Barangay Maduya Portal to handle residents' submissions 
 - Generate AI Insights for complaints.
 - Create news posts and transparency projects, and edit or delete their own.
 - See monthly reports on document requests, complaints, court reservations, Community Hub businesses, news posts and new users on the **Analytics** page.
-- Manage Barangay Settings: fees, the GCash number, the goal, mission and vision, contact information, the Barangay and SK officials, the AI Assistant's knowledge base documents, and the RBIM upload.
+- Manage Barangay Settings: fees, the GCash number, the goal, mission and vision, contact information, the Barangay and SK officials, the AI Assistant's knowledge base documents, and the RBI upload.
 - View all users in User Management and ban or unban resident accounts.
 - Reserve the court (approved automatically, no payment) and submit businesses (verified automatically).
 - See the changes they made themselves in the **Audit Logs** tab of their profile.
@@ -1017,12 +1068,12 @@ The admin views of the Document Request, Complaint, Court Reservation and Commun
 - **Stat cards:** the total number of submissions and how many are pending.
 - **Search box** and a **sort** list: Newest first or Oldest first, by submission date.
 - **Filters:** a window of filters with a count of active filters, **Clear filters** and **Done**. Every page has an "Only show ... I'm handling" option.
-- **Submission Info:** click a row to see all details, including the resident's Resident Credentials and valid ID photos in the Requester Info, Complainant Info or Owner Info tab. The **View Profile** button at the bottom of that tab opens the resident's profile page with all their submissions.
+- **Submission Info:** click a row to see all details, including a summary of the resident's Resident Credentials and valid ID photos in the Requester Info, Complainant Info or Owner Info tab. The **View Profile** button at the bottom of that tab opens the resident's profile page with their full Resident Credentials and all their submissions. For a submission an admin sent, the tab says "This account belongs to an admin."
 - **Set status:** in the row's actions menu. Choosing a status that needs a message, such as Ready for Pickup, Rejected, Resolved or Dismissed, opens a window for it first.
 - **Delete:** admins can delete any submission at any status. Deleting is permanent and also removes the submission's files. The resident gets a notification that it was deleted (for a complaint, its followers too), and the submission's earlier notifications stay on their Notifications page.
 - **Audit Logs** (Super Admins only): in the row's actions menu, the changes admins made to that submission (see the Audit Logs chapter).
 
-Every status change, and every deletion by an admin, is recorded in the Audit Logs.
+Every status change an admin makes, and every deletion by an admin, is recorded in the Audit Logs. Changes the portal makes automatically, such as marking a request Expired or an Online Soft Copy Claimed, aren't recorded.
 
 ## Handlers and status changes
 
@@ -1046,7 +1097,7 @@ The admin view of the Document Request page lists every resident's document requ
 
 ## Reviewing a document request
 
-Open the request's Submission Info. In **Request Info**, check the purpose, the description of the situation, the payment receipt (for a paid Barangay Clearance or Additional Transactions request), any proof of eligibility uploaded for free certification, any supporting documents (for Indigency, Solo Parent and Medical / Lab Assistance requests), how the resident wants to receive it, and their preferred claim date and time. In **Requester Info**, check the resident's details and valid ID. A paid request for pickup may have no receipt, because the resident can pay when they claim it. A request for free certification needs no payment.
+Open the request's Submission Info. In **Request Info**, check the purpose, the description of the situation, the payment receipt (for a paid Barangay Clearance or Additional Transactions request), any proof of eligibility uploaded for free certification, the supporting documents, how the resident wants to receive it, and their preferred claim date and time. In **Requester Info**, check the resident's details and valid ID. Any request can have supporting documents, but they're required for two kinds: a business clearance needs a photocopy of the lease contract and the DTI or SEC registration, and a Medical / Lab Assistance request needs the Barangay Clearance and Certificate of Indigency. The portal only checks that at least one file was uploaded, so check that both documents are there. A paid request for pickup may have no receipt, because the resident can pay when they claim it. A request for free certification needs no payment.
 
 ## Document request workflow
 
@@ -1059,7 +1110,7 @@ To process a resident's document request, open the request's actions menu (the t
 
 Setting a Claimed request back to Ready for Pickup keeps its existing pickup message and attachments, without opening the Pickup Details window again.
 
-A **Pickup at Barangay Hall** request that stays Ready for Pickup for seven days is marked **Expired** automatically. This applies only to pickup requests.
+A **Pickup at Barangay Hall** request that stays Ready for Pickup for seven days is marked **Expired** automatically. This applies only to pickup requests. The resident isn't notified, and it isn't recorded in the Audit Logs. If the resident still needs the document, use **Set status** to set the request to Ready for Pickup again: the Pickup Details window opens for a new message, which replaces the old message and attachments.
 
 # Managing Complaints
 
@@ -1081,7 +1132,7 @@ To act on a resident's complaint, open the complaint's actions menu (the three-d
 - **Resolved:** opens the **Resolution Details** window. Enter a **Message** (required) telling the complainant how the concern was resolved, for example "The reported issue has been addressed by barangay personnel." Optionally attach proof of resolution, up to 5 images or documents. Click **Mark as Resolved**.
 - **Dismissed:** opens the **Dismissal Details** window. Enter a **Reason** (required), for example "This complaint could not be validated based on the submitted evidence." Optionally attach up to 5 images or documents. Click **Dismiss Complaint**.
 
-A complaint's category and priority are set automatically when it's filed and can't be changed in the portal. When other residents follow a complaint, Submission Info shows "Also reported by" and how many residents. Followers are notified of every status change, along with the complainant. Deleting a complaint removes it from its followers' My Complaints too, and the complainant and followers get a notification that it was deleted.
+A complaint's category and priority are set automatically when it's filed, and admins can't change them. When a complainant edits a complaint that is still Pending, the portal sets the category and priority again from the new details, and removes any saved AI Insight. When other residents follow a complaint, Submission Info shows "Also reported by" and how many residents. Followers are notified of every status change, along with the complainant. Deleting a complaint removes it from its followers' My Complaints too, and the complainant and followers get a notification that it was deleted.
 
 ## AI Insight for complaints
 
@@ -1095,7 +1146,7 @@ The **AI Insight** tab in a complaint's Submission Info is only for admins. Clic
 - **Required Resources:** materials, equipment or resources needed.
 - **Prevention Advice:** how to prevent similar complaints in the future.
 
-The insight is saved with the complaint, so other admins see it too. Click **Regenerate** for a new one. Residents never see AI Insights. Treat the estimates as a planning aid and check them before acting.
+The insight is saved with the complaint, so other admins see it too. Click **Regenerate** for a new one. If the complainant edits the complaint, the saved insight is removed, so generate it again. Residents never see AI Insights. Treat the estimates as a planning aid and check them before acting.
 
 # Managing Court Reservations
 
@@ -1135,7 +1186,7 @@ The admin view of the Community Hub lists every business, in every status.
 
 ## Verifying and rejecting businesses
 
-To verify or reject a resident's business, open its Submission Info. In **Business Info**, check its details and the **Business Permit** document; in **Owner Info**, check the owner's Resident Credentials. Then open the business's actions menu (the three-dots button on its row or card) on the Community Hub page, choose **Set status**, and pick the new status. The owner gets a notification each time you change it:
+To verify or reject a resident's business, open its Submission Info. In **Business Info**, check its details and the **Business Permit** document; in **Owner Info**, check the summary of the owner's Resident Credentials and their valid ID photos. Then open the business's actions menu (the three-dots button on its row or card) on the Community Hub page, choose **Set status**, and pick the new status. The owner gets a notification each time you change it:
 
 - **Processing:** you're reviewing it.
 - **Verified:** the business appears in the Community Hub for all users.
@@ -1260,46 +1311,53 @@ For how many submissions are in a status right now, whenever they were submitted
 
 ## The User Management page
 
-User Management is for admins only; residents who open it are sent back to the Home page. It has two stat cards, **Residents** (registered residents) and **Admins** (Admins and Super Admins), and two tabs: **Active Users** and **Deleted Users**.
+User Management is for admins only; residents who open it are sent back to the Home page. It has two stat cards, **Residents** (registered residents) and **Admins** (Admins and Super Admins), and three tabs: **Active Users**, **Banned Users** and **Deleted Users**.
 
-## Active Users
+## Active Users and Banned Users
 
-The **Active Users** tab lists every account. Search by name or email, and filter by role: All Roles, Resident, Admin or Super Admin. The columns are User (name and email), Role, Status (a "Banned" badge for banned accounts), Joined, Last Sign In and Actions. Click a user's row to open their profile page. The actions menu has:
+The **Active Users** tab lists the accounts that can sign in, and the **Banned Users** tab lists the banned ones. Banning an account moves it to Banned Users, and unbanning it moves it back. Both tabs work the same way:
+
+- **Search:** by name or email.
+- **Role filter:** All Roles, Resident, Admin or Super Admin.
+- **Profile status filter:** All Profile Statuses, Verified or Unverified. Use Unverified to find residents who haven't verified their identity yet, or whose details no longer match the RBI.
+- **Columns:** User (name and email), Role, Resident Profile Status, Joined, Last Sign In and Actions. A resident who hasn't submitted their Resident Credentials yet is Unverified, and admins show a dash because they don't have a resident profile.
+
+Click a user's row to open their profile page. The actions menu has:
 
 - **View Profile:** open the user's profile page: a resident's Resident Credentials and submissions, or an admin's businesses, court reservations, news posts and transparency projects. Available to all admins.
 - **Role** (Super Admins only): **Set as Admin**, **Set as Super Admin** or **Set as Resident**. This is also how a new account becomes an admin (see Registering as an admin). Making an account an Admin or Super Admin deletes any resident profile it has, including the uploaded valid ID photos, because admins don't have them. If the change doesn't show for the user right away, they can reload the page or sign out and back in.
-- **Ban User** / **Unban User:** a banned user can't sign in to the portal until they're unbanned. Admins can ban and unban residents. Only a Super Admin can ban or unban an admin. No one can ban their own account.
-- **Delete User** (Super Admins only): permanently deletes the user's account. No one can delete their own account. The user's submitted data stays in the system and appears under Deleted Users, where it can be erased separately.
+- **Ban User** / **Unban User:** a banned user can't sign in to the portal until they're unbanned. Admins can ban and unban residents. Only a Super Admin can ban or unban an admin. No one can ban their own account. To unban someone, find them in the **Banned Users** tab.
+- **Delete User** (Super Admins only): permanently deletes the user's account. You can't delete your own account here. The user's submitted data stays in the system and appears under Deleted Users, where it can be erased separately.
 
 The same Role, Ban and Delete actions are in the actions menu beside the user's name on their profile page. Role changes, bans, unbans, account deletions and data erasures are all recorded in the Audit Logs.
 
 ## Deleted Users
 
-The **Deleted Users** tab lists accounts that were deleted, with their name, email, role, join date and deletion date. Search by name or email, and click a row to open the user's profile. The actions menu has:
+The **Deleted Users** tab lists accounts that were deleted. Its columns are User (name and email), Role, Joined, Deleted and Actions. Search by name or email, and click a row to open the user's profile. The actions menu has:
 
-- **View Profile:** shows "Deleted User" with the records the user left behind.
+- **View Profile:** shows the records the user left behind, with "(Deleted)" after the name and the note "This account has been deleted. Their records are still shown below."
 - **Delete All User Data** (Super Admins only): permanently deletes every record the user left in the portal: news posts, comments, reactions, resident profile, document requests, complaints and complaint follows, transparency posts, businesses, court reservations, notifications, light or dark mode setting, phone notification devices, and their entry in the Deleted Users list, along with every file they uploaded. This can't be undone.
 
 # Barangay Settings
 
 ## About Barangay Settings
 
-The Barangay Settings page is for admins only. It manages fees, the goal, mission and vision, contact information, the Barangay and SK officials, the RBIM (the resident registry) and the AI Assistant's knowledge base. Each section from Document Pricing to Contact Information has its own save button, and "Settings updated." confirms a save. The officials lists, the knowledge base and the RBIM upload have no section save button: each addition, change, removal or upload is saved as soon as you make it. Uploading an RBIM also replaces the imported resident records. Everything in Barangay Settings is also given to the AI Assistant with every question, so keeping it current keeps the assistant's answers correct.
+The Barangay Settings page is for admins only. It manages fees, the goal, mission and vision, contact information, the Barangay and SK officials, the RBI (the resident registry) and the AI Assistant's knowledge base. Each section from Document Pricing to Contact Information has its own save button, and "Settings updated." confirms a save. The officials lists, the knowledge base and the RBI upload have no section save button: each addition, change, removal or upload is saved as soon as you make it. Uploading an RBI also replaces the imported resident records. Everything in Barangay Settings is also given to the AI Assistant with every question, so keeping it current keeps the assistant's answers correct.
 
-Every save that changes a setting is recorded in the Audit Logs, with each changed field's old and new value, for example a clearance fee or the court's night rate. Adding, editing, removing and reordering officials, and uploading or replacing the RBIM registry, are recorded too.
+Every save that changes a setting is recorded in the Audit Logs, with each changed field's old and new value, for example a clearance fee or the court's night rate. Adding, editing, removing and reordering officials, and uploading or replacing the RBI registry, are recorded too.
 
 ## Document Pricing
 
 - **GCash Number:** 10 to 13 characters, for example 0917-123-4567. It's shown to residents on the Barangay Clearance and Additional Transactions request forms and the court reservation form, with the account name Barangay Maduya.
-- **Clearance fees:** one fee for each paid Barangay Clearance purpose: Clearance for Local Employment, Bank / Loan Requirements, Small Business, Medium Business and Large Business. The free purposes (Scholarship, Financial Support, Hospital Support and PAO) are always free.
+- **Clearance fees:** one fee for each paid Barangay Clearance purpose: Clearance for Local Employment, Bank / Loan Requirements, Business Clearance - Small Business, Business Clearance - Medium Business and Business Clearance - Large Business. The free purposes (Scholarship, Financial Support, Hospital Support and PAO) are always free.
 - **Additional Transactions fees:** one fee for each purpose, Tel Net Tower and Fiber Optic Cable.
 
 Click **Save Document Pricing**. New fees apply to the request forms immediately. Residents see the current amounts in the forms. A fee field can be cleared while you edit it, but an empty field isn't a valid fee: the form shows "Enter a fee" until you type an amount.
 
 ## Court Reservation Fees
 
-- **Day Rate (6:00 AM - 6:00 PM):** charged per hour. Only hours that fall entirely within 6:00 AM to 6:00 PM use this rate.
-- **Night Rate (6:00 PM - 6:00 AM):** charged per hour, including any hour that crosses 6:00 AM or 6:00 PM by at least 1 minute.
+- **Day Rate (8:00 AM - 6:00 PM):** charged per hour. Only hours that end by 6:00 PM use this rate.
+- **Night Rate (6:00 PM - 10:00 PM):** charged per hour, including any hour that goes past 6:00 PM by at least 1 minute.
 
 Click **Save Court Fees**. New rates apply to new reservations; existing reservations keep the total calculated when they were made. A rate field can be cleared while you edit it, but an empty field isn't a valid rate: the form shows "Enter a rate" until you type an amount.
 
@@ -1312,61 +1370,61 @@ Edit the barangay's **Goal**, **Mission** and **Vision**, up to 2,000 characters
 - **Hotline 1** (required): also shown as the emergency hotline on the public Home page.
 - **Hotline 2** (optional): leave it blank if the barangay has only one hotline.
 - **Email:** the barangay's email address.
-- **Address:** shown in the public Home page's footer.
+- **Address:** the Barangay Hall's address.
 
-Phone numbers may contain digits, spaces, dashes, parentheses and +, for example (046) 412 4977. The hotlines and email are shown at the top of every public page. Click **Save Contact Information**.
+Phone numbers may contain digits, spaces, dashes, parentheses and +, for example (046) 412 4977. The hotlines and email are shown at the top of every public page, and the contact details are also in the public Home page's footer. Click **Save Contact Information**.
 
 ## Barangay Officials and Sangguniang Kabataan
 
 The **Barangay Officials** and **Sangguniang Kabataan** lists manage the officials shown on the About Us page and the public Home page.
 
-- **Add Official** (Barangay Officials) or **Add SK** (Sangguniang Kabataan): enter the **Full Name** (at least 2 characters), **Position** (for example Kagawad) and **Photo** (required, one image). New officials go to the end of the list.
+- **Add Official** (Barangay Officials) or **Add SK** (Sangguniang Kabataan): opens a window where you enter the **Full Name** (at least 2 characters), **Position** (for example Kagawad) and **Photo** (required, one image). New officials go to the end of the list.
 - **Edit:** change an official's name, position or photo.
 - **Remove:** removes the official from the list after you confirm. This can't be undone.
 - **Reorder:** drag an official by the handle to a new position. The new order is saved automatically.
 
 The order is the order shown on About Us and the Home page. The first official in the Barangay Officials list is featured on the public Home page as the head of the barangay, so put the Punong Barangay first.
 
-## Uploading the RBIM
+## Uploading the RBI
 
-**Purpose of uploading the RBIM.** The Registry of Barangay Inhabitants and Migrants (RBIM) is used to confirm whether a user is a registered resident of Barangay Maduya. An administrator uploads the RBIM Excel file with the **Upload RBIM** option in Barangay Settings. The system:
+**Purpose of uploading the RBI.** The Registry of Barangay Inhabitants (RBI) is used to confirm whether a user is a registered resident of Barangay Maduya. An administrator uploads the RBI Excel file in the **Registry of Barangay Inhabitants (RBI)** section of Barangay Settings. The system:
 
 - Uses the spreadsheet to replace the current list of barangay residents.
-- Stores the uploaded workbook as the current RBIM document.
-- Compares a resident's primary email address and name with the uploaded RBIM records.
+- Stores the uploaded workbook as the current RBI document.
+- Compares a resident's primary email address and name with the uploaded RBI records.
 - Marks resident profiles as Verified when the information matches.
 - Marks existing profiles as Unverified when the resident is not found or the information no longer matches.
-- Allows only barangay administrators to view or download the RBIM workbook.
+- Allows only barangay administrators to view or download the RBI workbook.
 
-The portal also uses the RBIM to verify users during registration: it checks whether the registrant's primary email address and name match an existing record in the RBIM (see the Resident Credentials and Verification chapter).
+The portal also uses the RBI to verify users during registration: it checks whether the registrant's primary email address and name match an existing record in the RBI, and whether the name and birthdate on their valid ID match that record (see the Resident Credentials and Verification chapter).
 
-Uploading a new RBIM is necessary when there are updates to the barangay's resident records. Before uploading, make sure the Excel file contains the latest resident information and is in the supported .xls or .xlsx format. The upload box shows the size limit.
+**How to upload the RBI.** Open **Barangay Settings** and scroll to **Registry of Barangay Inhabitants (RBI)**. Drag and drop the Excel file onto the box ("Drag & drop an Excel file here, or click to select"), or click the box to select it. The upload starts right away. The message "RBI registry uploaded." with the number of records imported confirms it. The section then shows the current workbook's file name, who uploaded it and when. Click the file name to download it.
+
+Uploading a new RBI is necessary when there are updates to the barangay's resident records. Before uploading, make sure the Excel file contains the latest resident information and is in the supported .xls or .xlsx format, up to 15 MB.
 
 The workbook must contain a worksheet named **Sheet1**, and the header row must be row 1. The sheet uses these column headers:
 
-- email
-- first_name
-- middle_name
-- last_name
-- name_suffix
-- residential_address
-- date_of_birth (must contain a valid date)
-- sex
-- civil_status
-- sector_code
+- **Location and household:** region, province, household_number, city_municipality, barangay, family_number
+- **Personal information:** philsys_number, resident_type, last_name, first_name, middle_name, extension_name, email, mobile_number, relationship_to_household_head, citizenship
+- **Stay and address:** length_of_stay (for example "Since Birth", "5 years" or "8 months"), house_number, street_name, subdivision_or_purok
+- **Birth and status:** date_of_birth, birth_place, sex, civil_status, sector_code, memberships
+- **Education and employment:** currently_studying, highest_educational_attainment, education_status (Graduate or Under Graduate), occupation, employer_name
+- **Form date:** date_accomplished
 
-Uploading replaces every current RBIM record. When an RBIM is uploaded, a profile stays Verified only if exactly one RBIM record matches it. A profile that matches more than one RBIM record becomes Unverified.
+These columns follow the RBI form (Revised Form B, Individual Record of Barangay Inhabitants). The date_of_birth and date_accomplished columns must contain valid dates or be blank. In sector_code and memberships, separate several answers with commas, for example "Solo Parent, 4Ps". Format philsys_number and mobile_number as text in Excel, so that Excel doesn't drop the leading zero or change the last digits.
 
-> IMPORTANT: Uploading a new RBIM replaces the previous resident records and workbook; it doesn't add to them. Any resident profile that can't be matched against the new registry may lose its Verified status, so upload the complete, current registry, not only new or changed records.
+Uploading replaces every current RBI record. When an RBI is uploaded, a profile stays Verified only if exactly one RBI record matches it. A profile that matches more than one RBI record becomes Unverified.
+
+> IMPORTANT: Uploading a new RBI replaces the previous resident records and workbook; it doesn't add to them. Any resident profile that can't be matched against the new registry may lose its Verified status, so upload the complete, current registry, not only new or changed records.
 
 **What happens to existing resident profiles.** After the upload, the portal rechecks them against the new records:
 
-- **One matching RBIM record:** the resident's profile is refreshed from that record and stays Verified. Their uploaded ID photos are kept.
-- **No match, a name or email mismatch, or more than one matching record:** the profile becomes Unverified. The resident is sent back to the **Verify your resident identity** page the next time they try to enter the portal, and must resolve the mismatch before they can use the portal again.
+- **One matching RBI record:** the resident's profile is refreshed from that record and stays Verified. Their uploaded ID photos are kept.
+- **No match, a name or email mismatch, or more than one matching record:** the profile becomes Unverified. The resident can't send new submissions, is sent back to the **Verify your resident identity** page the next time they enter the portal or open another of its pages, and must resolve the mismatch before they can use the portal again. To see who is affected, open **User Management** and filter by **Unverified**.
 - **Deleted profiles** are skipped.
 - **Admin accounts** aren't part of this recheck.
 
-Residents who are sent back to verification may contact the barangay if they believe the RBIM information about them is wrong.
+Residents who are sent back to verification may contact the barangay if they believe the RBI information about them is wrong.
 
 ## AI Assistant Knowledge Base
 
@@ -1382,7 +1440,9 @@ The Audit Logs are the Barangay Maduya Portal's record of the changes admins mak
 - **Admins** can see only their own changes, in the **Audit Logs** tab of their profile. The Audit Logs page is only for Super Admins; an admin who opens its link is sent back to the Home page.
 - **Residents** can't see the Audit Logs. Residents' own actions, such as submitting a request or posting a comment, aren't recorded in them.
 
-Audit log entries can't be edited or deleted in the portal. They stay even after the admin's account is deleted, with "(deleted)" after the admin's name.
+Some things admins do in the portal aren't recorded either: reserving the court or editing their own reservation, adding their own business, changing their own name, and commenting on or reacting to posts. Changes the portal makes automatically, such as marking a request Expired, aren't recorded.
+
+Audit log entries can't be edited or deleted in the portal. They stay even after the admin's account is deleted, with "(Deleted)" after the admin's name.
 
 ## What the Audit Logs record
 
@@ -1397,7 +1457,7 @@ Each entry has a **Category**, what the change was about, and an **Action**, wha
 | News & Announcements | Posting, editing and deleting news posts |
 | Transparency | Posting, editing and deleting transparency projects |
 | Officials | Adding, editing, removing and reordering Barangay and SK officials |
-| Barangay Settings | Saved changes to fees, court rates, the GCash number, the goal, mission and vision, and contact information, and uploading or replacing the RBIM registry |
+| Barangay Settings | Saved changes to fees, court rates, the GCash number, the goal, mission and vision, and contact information, and uploading or replacing the RBI registry |
 | AI Knowledge Base | Adding and removing knowledge base documents. Older entries, from when each upload replaced the previous document, have the action Replaced |
 | User | Role changes, bans and unbans, account deletions, and erasing a deleted user's data |
 
@@ -1549,10 +1609,10 @@ When an admin deletes a resident's submission, the resident (and, for a complain
 
 - **Document request:** the requester while it's **Pending**. Once the barangay starts processing it (Processing or later), it can't be edited. Admins can't edit document requests.
 - **Complaint:** the complainant while it's **Pending**. A complaint a resident only follows is read-only. Admins can't edit complaints.
-- **Court reservation:** the requester while it's **Pending**. Once it is Approved or Rejected, it can't be edited. Admins can edit only the court reservations they submitted themselves.
+- **Court reservation:** the requester while it's **Pending**. Once it is Approved or Rejected, it can't be edited. Admins can't edit residents' reservations, and an admin's own reservation is approved automatically, so it can't be edited unless it's set back to Pending.
 - **Community Hub business:** the owner at any status. Admins can't edit residents' businesses.
 
-To edit a submission, open its actions menu on the page where it is listed and choose **Edit**. Editing a Community Hub business sends it back to Pending for the barangay to review again. Editing and deleting are separate actions: a Pending submission can be edited or deleted, and the delete rules are in the previous section.
+To edit a submission, open its actions menu on the page where it is listed and choose **Edit request**, **Edit complaint**, **Edit reservation** or, for a business, **Edit**. Then change the details and click **Save Changes**. Editing a complaint makes the portal assign its category and priority again. When a resident edits a Community Hub business, it goes back to Pending for the barangay to review again. Editing and deleting are separate actions: a Pending submission can be edited or deleted, and the delete rules are in the previous section.
 
 ## Handler labels in Submission Info
 
@@ -1560,7 +1620,7 @@ Submission Info names the admin handling a submission with a label that depends 
 
 - **Being processed by:** a document request or business that is Processing.
 - **Being handled by:** a complaint that is In Progress.
-- **Prepared by:** a document request that is Ready for Pickup.
+- **Prepared by:** a document request that is Ready for Pickup or Expired.
 - **Released by:** a document request that is Claimed.
 - **Approved by:** an approved court reservation.
 - **Verified by:** a verified Community Hub business.
@@ -1590,11 +1650,12 @@ On the admin views of the Document Request, Complaint, Court Reservation and Com
 
 | Form | Upload field | Required | Max files | File types |
 |---|---|---|---|---|
-| Verify your resident identity | Valid ID Photo (Front) | Yes | 1 | Images |
-| Verify your resident identity | Valid ID Photo (Back) | No | 1 | Images |
+| Verify your resident identity, Update Valid ID | Valid ID Photo (Front) | Yes | 1 | JPG, PNG or WebP images |
+| Verify your resident identity, Update Valid ID | Valid ID Photo (Back) | For a National ID | 1 | JPG, PNG or WebP images |
 | Barangay Clearance, Additional Transactions | Payment Receipt (GCash Only) | For paid soft copies | 1 | Images |
-| Barangay Clearance, Additional Transactions | Proof of eligibility (free certification) | For free certification | 5 | As shown in the upload box |
-| Indigency, Solo Parent, Medical / Lab | Supporting Documents | No | 5 | Images, documents |
+| Barangay Clearance, Additional Transactions | Proof of Eligibility | For free certification | 5 | Images, documents |
+| Business clearances, Medical / Lab Assistance | Supporting Documents | Yes | 5 | Images, documents |
+| All other document requests | Supporting Documents | No | 5 | Images, documents |
 | Complaint | Evidence | No | 5 | Images, videos |
 | Court Reservation | GCash Payment | Yes (residents) | 1 | Images |
 | Community Hub business | Business Photos | No | 10 | Images |
@@ -1606,11 +1667,11 @@ On the admin views of the Document Request, Complaint, Court Reservation and Com
 | Official | Photo | Yes | 1 | Images |
 | Admin replies (pickup, rejection, resolution, dismissal) | Attachments | No | 5 | Images, documents |
 | AI Assistant Knowledge Base (Barangay Settings) | Knowledge base documents | No | No limit | PDF only, up to 15 MB each |
-| Barangay Settings | Upload RBIM | No | 1 | Excel (.xls, .xlsx), up to 15 MB |
+| Barangay Settings | Registry of Barangay Inhabitants (RBI) | No | 1 | Excel (.xls, .xlsx), up to 15 MB |
 
 ## File size and type limits
 
-Every upload in the Barangay Maduya Portal accepts images up to 15 MB each, videos up to 100 MB each, and documents up to 15 MB each. Accepted document types are PDF (.pdf), Word (.doc, .docx), Excel (.xls, .xlsx), PowerPoint (.ppt, .pptx) and plain text (.txt). If a file is too large, isn't a supported type, or there are more files than the field allows, the portal shows a message and doesn't add it.
+Uploads in the Barangay Maduya Portal can be images up to 15 MB each, videos up to 100 MB each, and documents up to 15 MB each, depending on what the field accepts. Valid ID photos must be JPG, PNG or WebP images. Accepted document types are PDF (.pdf), Word (.doc, .docx), Excel (.xls, .xlsx), PowerPoint (.ppt, .pptx) and plain text (.txt). If a file is too large, isn't a supported type, or there are more files than the field allows, the portal shows a message and doesn't add it.
 
 ## Other form limits
 
@@ -1620,6 +1681,7 @@ Every upload in the Barangay Maduya Portal accepts images up to 15 MB each, vide
 - **Preferred Claim Date & Time:** Monday to Friday, 8:00 AM to 5:00 PM, in 30-minute slots, from today up to seven days after today (the first time is at least 15 minutes from now).
 - **Court reservation:** dates from today to three months ahead (no Fridays), start times from 8:00 AM through 9:00 PM, whole hours of at least 1 hour, ending by 10:00 PM.
 - **News and project Title:** at least 3 characters. **Content / Description:** at least 10 characters.
+- **Custom business category:** up to 80 characters.
 - **Goal, Mission and Vision:** up to 2,000 characters each.
 - **AI Assistant voice message:** up to 60 seconds.
 
@@ -1629,18 +1691,24 @@ Every upload in the Barangay Maduya Portal accepts images up to 15 MB each, vide
 
 You choose this value on the **Verify your resident identity** page:
 
-- **Valid ID Type:** National ID, TIN, Pag-IBIG, Police Clearance, NBI Clearance.
+- **Valid ID Type:** National ID (front and back photos required), TIN, Pag-IBIG, Police Clearance, NBI Clearance (front photo required, back photo optional).
 
-These values come from the RBIM and are read-only for residents. These are source values from the RBIM, not options you can select. The portal shows what the RBIM supplies and doesn't enforce a list. The usual options are:
+These values come from the RBI and are read-only for residents. These are source values from the RBI, not options you can select. The portal shows what the RBI supplies and doesn't enforce a list. The usual options are:
 
 - **Sex:** Male, Female.
-- **Civil Status:** Single, Married, Live-in, Widowed, Annulled, Separated.
+- **Civil Status:** Single, Married, Widow/er, Separated, Divorced.
+- **Type of Resident:** Permanent, Temporary, ISF.
+- **Relationship to Household Head:** Puno, Asawa, Anak, Manugang, Apo, Magulang, Katulong, Ampon, Iba Pa.
+- **Sector Code:** Solo Parent, Senior, PWD, 4Ps, OFW, OSCY, LGBTQ+, Kasambahay. A resident can have more than one.
+- **Memberships:** SSS, GSIS, PhilHealth, Pag-ibig. A resident can have more than one.
+- **Currently Studying:** Yes, No.
+- **Highest Educational Attainment:** None, Day Care, Pre-elementary, Elementary, High School, College, Post Grad, Vocational, together with Graduate or Under Graduate.
 
 ## Document request options
 
 - **Document types:** Barangay Clearance, Certificate of Residency, Certificate of No Objection, Certificate of Indigency, Solo Parent Certification, Medical / Lab Assistance, and the Additional Transactions card (Tel Net Tower, Fiber Optic Cable).
 - **Receive Document Via:** Pickup at Barangay Hall, Online Soft Copy.
-- **Barangay Clearance purposes:** Clearance for Local Employment (paid), Bank / Loan Requirements (paid), Small Business (paid), Medium Business (paid), Large Business (paid), Scholarship (free), Financial Support (free), Hospital Support (free), PAO (Public Attorney's Office) (free).
+- **Barangay Clearance purposes:** Clearance for Local Employment (paid), Bank / Loan Requirements (paid), Business Clearance - Small Business (paid), Business Clearance - Medium Business (paid), Business Clearance - Large Business (paid), Scholarship (free), Financial Support (free), Hospital Support (free), PAO (Public Attorney's Office) (free).
 - **Additional Transactions purposes:** Tel Net Tower (paid), Fiber Optic Cable (paid).
 - **Free certification eligibility** (Barangay Clearance and Additional Transactions): PWDs, Senior Citizens, 4Ps beneficiaries, Solo Parents, Pregnant Women.
 - **Certificate of Residency purposes:** Employment Requirement, School Requirement, Loan or Bank Transaction, Government Transaction, Travel Requirement, Medical or Financial Assistance, Other.
@@ -1671,23 +1739,41 @@ These values come from the RBIM and are read-only for residents. These are sourc
 
 ### How do I create an account? (Paano gumawa ng account?)
 
-Click **Register** on the public website's top menu and follow the steps in the sign-up window. Then, on the **Verify your resident identity** page, enter your first and last name as listed in the RBIM, choose a valid ID type and upload a photo of the front of your ID (the back is optional). If the portal finds you in the RBIM, you're taken to the portal and can use the barangay's services.
+Click **Register** on the public website's top menu and follow the steps in the sign-up window. Then, on the **Verify your resident identity** page, enter your first and last name as listed in the RBI, choose a valid ID type and upload a photo of the front of your ID. A National ID also needs a photo of the back. Click **Submit Credentials**. If the portal finds you in the RBI and accepts your ID, you're taken to the portal and can use the barangay's services.
 
 ### Why does the portal show Verify your resident identity instead of the Home page?
 
-Portal access requires a Verified resident profile. You'll see the verification page if you've just registered, or if your profile became Unverified, for example because the barangay uploaded a new RBIM and your record no longer matched. Complete verification to enter the portal.
+Portal access requires a Verified resident profile. You'll see the verification page if you've just registered, or if your profile became Unverified, for example because the barangay uploaded a new RBI and your record no longer matched, or because you changed your account's primary email. Complete verification to enter the portal.
 
 ### My identity couldn't be verified. What should I do?
 
-Check your account's primary email and the first and last name you entered. Verification needs your primary email to be in the RBIM and your name to match it. If you believe the RBIM information about you is wrong, contact the barangay using the hotlines or email shown at the top of the public website. You can't enter the portal or send resident service requests until you're verified.
+Read the reason at the top of the verification form:
 
-### What if the RBIM information about me is incorrect?
+- **"Your primary email was not found in the RBI."** Click your profile picture, open **Manage account**, and change your primary email to the one the barangay has in the RBI.
+- **"Your credentials do not match the RBI record."** Enter your first and last name exactly as they are in the RBI.
+- **"Your valid ID was not accepted."** Fix the problem it describes and submit again (see the next question).
 
-Open **Manage account** if only your primary email is wrong. For an incorrect name or other RBIM information, contact the barangay so an administrator can correct the RBIM and upload the updated registry.
+If you believe the RBI information about you is wrong, contact the barangay using the hotlines or email shown at the top of the public website. You can't enter the portal or send resident service requests until you're verified.
+
+### Why was my valid ID not accepted? (Bakit hindi tinanggap ang ID ko?)
+
+The portal reads the front photo of your valid ID automatically and shows the reason if it isn't accepted. Upload a clear photo of your own ID, without glare or cut-off edges, and choose the matching **Valid ID Type**. The ID must not be expired, and its name and birthdate must match your RBI record. If your ID is correct but still isn't accepted, or if the RBI is wrong, contact the barangay using the hotlines or email shown on the public website.
+
+### Do I need to upload the back of my ID? (Kailangan ba ang likod ng ID?)
+
+Yes, if you use a National ID: upload the side with the QR code. For a TIN, Pag-IBIG, Police Clearance or NBI Clearance, the back photo is optional.
+
+### Which IDs can I use to verify my identity? (Anong valid ID ang pwede?)
+
+National ID, TIN, Pag-IBIG, Police Clearance or NBI Clearance. Printed copies and digital IDs are accepted, such as a printed ePhilID, the digital National ID and the Digital TIN ID. Other IDs, such as a driver's license, passport or school ID, aren't accepted for verification in the portal.
+
+### What if the RBI information about me is incorrect?
+
+Open **Manage account** if only your primary email is wrong. For an incorrect name or other RBI information, contact the barangay so an administrator can correct the RBI and upload the updated registry.
 
 ### Why was I asked to verify again after I was already verified?
 
-When an admin uploads a new RBIM, the portal rechecks every resident profile against it. A profile that has exactly one matching record stays Verified. A profile with no match, a name or email mismatch, or more than one matching record becomes Unverified, and the resident is sent back to verification the next time they try to enter the portal. Resolve the mismatch to get access again, or contact the barangay if the RBIM is wrong.
+The portal rechecks your resident profile when an admin uploads a new RBI, and when your account's primary email changes. After an RBI upload, a profile that has exactly one matching record stays Verified. A profile with no match, a name or email mismatch, or more than one matching record becomes Unverified, and the resident is sent back to verification the next time they enter the portal or open another of its pages. Resolve the mismatch to get access again, or contact the barangay if the RBI is wrong.
 
 ### Why don't I see the document request forms or the File a Complaint button?
 
@@ -1699,7 +1785,7 @@ There's no separate admin sign-up. Create an account through the normal Register
 
 ### How do I change my primary email, or correct my name or address?
 
-To change your primary email, open **Manage account** from the account menu. Your name and the other details in your resident profile, such as address, date of birth, sex and civil status, come from the RBIM and can't be edited in the portal. If they are wrong, contact the barangay using the hotlines or email shown at the top of the public website, so the RBIM can be corrected. You can update your valid ID type and photos from **My Profile**.
+To change your primary email, open **Manage account** from the account menu. If you're a resident, ask the barangay to put the new email in the RBI first: your profile becomes Unverified if your new primary email isn't in the RBI. Your name and the other details in your resident profile, such as address, date of birth, sex and civil status, come from the RBI and can't be edited in the portal. If they are wrong, contact the barangay using the hotlines or email shown at the top of the public website, so the RBI can be corrected. You can update your valid ID type and photos from **My Profile**.
 
 ### Can other residents see my valid ID or personal details?
 
@@ -1712,6 +1798,10 @@ Check that you're using the right sign-in details. If your account was banned by
 ### Where can I read the Privacy Policy and Terms of Service?
 
 Click **Privacy Policy** or **Terms of Service** in the Privacy and Terms section or at the bottom of the public Home page, or the links in the sign-in and sign-up windows. Both pages are public, so you can read them without signing in.
+
+### How do I delete my account? (Paano burahin ang account ko?)
+
+Open **Manage account** from the account menu and choose to delete your account there. You can also ask the barangay to delete it. A deleted account can't be restored.
 
 ### What happens to my information if my account is deleted?
 
@@ -1733,11 +1823,19 @@ Yes. Click the language button at the bottom of the portal's sidebar, or **Filip
 
 ### How do I request a barangay clearance? (Paano mag-request ng barangay clearance?)
 
-Click Document Request in the sidebar, click the Barangay Clearance card, choose your purpose and how to receive it, answer the free certification question (and upload proof if you're eligible), upload your GCash receipt if you must pay (required for Online Soft Copy, optional for pickup), choose a claim date and time for pickup, and click Submit Request.
+Click Document Request in the sidebar and click the Barangay Clearance card. Choose your purpose and, if it has a fee, answer the free certification question (and upload proof if you're eligible). For a business clearance, upload a photocopy of your lease contract and your DTI or SEC registration under Supporting Documents. Choose how to receive the document, upload your GCash receipt if you must pay (required for Online Soft Copy, optional for pickup), choose a claim date and time for pickup, and click Submit Request.
+
+### What do I need for a business clearance? (Ano ang kailangan para sa business clearance?)
+
+Request a Barangay Clearance and choose Business Clearance - Small Business, Medium Business or Large Business as the purpose. Under **Supporting Documents**, upload a photocopy of your lease contract and your DTI or SEC registration, as images or documents. These clearances have a fee, which is shown on the form.
+
+### What do I need for Medical / Lab Assistance? (Ano ang kailangan para sa medical assistance?)
+
+Under **Supporting Documents** on the Medical / Lab Assistance form, upload both your Barangay Clearance and your Certificate of Indigency. If you don't have them yet, request them first on the Document Request page. The form also asks for a purpose and a brief description of your situation.
 
 ### How much is a barangay clearance? (Magkano ang barangay clearance?)
 
-Scholarship, Financial Support, Hospital Support and PAO (Public Attorney's Office) clearances are free. Clearance for Local Employment, Bank / Loan Requirements, Small Business, Medium Business and Large Business have fees set by the barangay. The current fee is shown beside each purpose on the Barangay Clearance form, and the AI Assistant can tell you the current amounts.
+Scholarship, Financial Support, Hospital Support and PAO (Public Attorney's Office) clearances are free. Clearance for Local Employment, Bank / Loan Requirements, and the Small, Medium and Large Business clearances have fees set by the barangay. The current fee is shown beside each purpose on the Barangay Clearance form, and the AI Assistant can tell you the current amounts.
 
 ### Who can get free certification for a Barangay Clearance or Additional Transactions request?
 
@@ -1753,7 +1851,7 @@ Pay with GCash. Send the amount to the barangay's GCash number shown on the form
 
 ### When can I claim my document at the Barangay Hall? (Kailan pwedeng i-claim?)
 
-Pickup appointments are Monday to Friday, 8:00 AM to 5:00 PM, on any day from today up to seven days after today, in 30-minute slots. If no slot is left today, the picker suggests the next weekday morning. Wait until your request's status is Ready for Pickup, then go to the Barangay Hall. If a pickup request stays Ready for Pickup for seven days, it is marked Expired.
+Pickup appointments are Monday to Friday, 8:00 AM to 5:00 PM, on any day from today up to seven days after today, in 30-minute slots. If no slot is left today, the picker suggests the next weekday at 9:00 AM. Wait until your request's status is Ready for Pickup, then go to the Barangay Hall. If a pickup request stays Ready for Pickup for seven days, it is marked Expired.
 
 ### How long does a document request take?
 
@@ -1769,11 +1867,11 @@ For an Online Soft Copy, the request is marked Claimed automatically when you op
 
 ### What does Expired mean on my document request?
 
-Expired applies to Pickup at Barangay Hall requests. If a request stays Ready for Pickup for seven days, the portal marks it Expired automatically. Online Soft Copy requests aren't affected. Contact the barangay if your request expired and you still need the document.
+Expired applies to Pickup at Barangay Hall requests. If a request stays Ready for Pickup for seven days, the portal marks it Expired automatically, without sending a notification. Online Soft Copy requests aren't affected. Contact the barangay if your request expired and you still need the document.
 
 ### Can I cancel or edit my document request?
 
-You can edit it while it's still Pending: open its actions menu in My Requests and choose Edit. Editing is separate from deleting: a Pending request can also be deleted with Delete request, but you don't have to delete it to change it. Once it's Processing or later, you can no longer edit or delete it; contact the barangay using the hotlines or email shown on the public website, or visit the Barangay Hall.
+You can edit it while it's still Pending: open its actions menu in My Requests, choose **Edit request**, and click **Save Changes** when you're done. Editing is separate from deleting: a Pending request can also be deleted with Delete request, but you don't have to delete it to change it. Once it's Processing or later, you can no longer edit or delete it; contact the barangay using the hotlines or email shown on the public website, or visit the Barangay Hall.
 
 ### My document request was rejected. What now?
 
@@ -1791,7 +1889,7 @@ You can't file a blotter in the Barangay Maduya Portal or through the AI Assista
 
 ### Why can't I choose my complaint's category or priority?
 
-The portal's artificial intelligence assigns the category and priority automatically from your subject and description, so every complaint is triaged the same way. They can't be changed after filing.
+The portal's artificial intelligence assigns the category and priority automatically from your subject and description, so every complaint is triaged the same way. No one can choose them by hand, including barangay admins. If you edit your complaint while it's still Pending, the portal assigns them again from the new details.
 
 ### Why did my complaint get a lower priority than I expected? (Bakit Medium lang ang complaint ko?)
 
@@ -1799,7 +1897,7 @@ Priority depends on what the complaint describes, not on how strongly it's worde
 
 ### What happens when I click "This is the same issue"?
 
-Your own report isn't submitted. The existing complaint near that location is added to your My Complaints, read-only, and you're notified whenever its status changes. To stop following it, choose **Remove from My Complaints** in its actions menu.
+Your own report isn't submitted. The existing complaint near that location is added to your My Complaints, read-only, and you're notified whenever its status changes. If you click it while editing a complaint you already filed, your own complaint is deleted and replaced with the existing one. To stop following a complaint, choose **Remove from My Complaints** in its actions menu.
 
 ### Will other residents know I filed a complaint?
 
@@ -1807,7 +1905,7 @@ No. Residents who follow your complaint see its details and status but never who
 
 ### Can I edit my complaint?
 
-Yes, if you filed it and it's still Pending: open its actions menu and choose Edit. Complaints you only follow are read-only. Editing is separate from deleting: you can delete a complaint only while it's Pending and no other residents follow it.
+Yes, if you filed it and it's still Pending: open its actions menu, choose **Edit complaint**, and click **Save Changes** when you're done. The portal assigns the category and priority again, and may ask whether it's the same issue as another complaint nearby. Complaints you only follow are read-only. Editing is separate from deleting: you can delete a complaint only while it's Pending and no other residents follow it.
 
 ### Why can't I delete my complaint?
 
@@ -1817,11 +1915,11 @@ You can delete a complaint only while it's **Pending** and no other residents fo
 
 ### Is the court available on a certain date? (Bakante ba ang court?)
 
-Click Availability on the Court Reservation page and pick the date, or ask the AI Assistant. You can check dates from today up to three months ahead, except Fridays. Only approved reservations block a time.
+Click Availability on the Court Reservation page and pick the date, or ask the AI Assistant. You can check any date from today on, except Fridays, and reserve up to three months ahead. Only approved reservations block a time.
 
 ### Why was part of my reservation charged the night rate?
 
-An hour is charged the day rate only if it falls entirely between 6:00 AM and 6:00 PM. Any hour that crosses 6:00 PM or 6:00 AM, even by one minute, is charged the night rate. For example, 5:30 to 6:30 PM is a night-rate hour.
+The day rate is for 8:00 AM to 6:00 PM, and the night rate is for 6:00 PM to 10:00 PM. Any hour that goes past 6:00 PM, even by one minute, is charged the night rate. For example, 5:30 to 6:30 PM is a night-rate hour.
 
 ### Can I reserve the court for 1.5 hours, or after 10:00 PM?
 
@@ -1829,7 +1927,7 @@ No. Reservations are in whole hours, at least 1 hour, and must end by 10:00 PM. 
 
 ### Can I edit my court reservation?
 
-Yes, while it's Pending: open its actions menu in My Reservations and choose Edit. Once it's Approved or Rejected, it can't be edited. Editing is separate from deleting, which is also possible only while the reservation is Pending.
+Yes, while it's Pending: open its actions menu in My Reservations, choose **Edit reservation**, and click **Save Changes** when you're done. Once it's Approved or Rejected, it can't be edited. Editing is separate from deleting, which is also possible only while the reservation is Pending.
 
 ### The time was available, but my reservation was rejected or couldn't be approved. Why?
 
@@ -1905,6 +2003,18 @@ Super Admins can open the submission's actions menu and choose **Audit Logs**, o
 
 Open **My Profile** from the account menu and choose the **Audit Logs** tab, or ask the AI Assistant, for example "Ano ang mga binago ko ngayong linggo?"
 
+### How do I change my name as an admin?
+
+Open **My Profile** from the account menu. In the **Admin Profile** card, edit your **First Name** and **Last Name**, then click **Save Changes**.
+
+### How do I find residents who aren't verified, or accounts that are banned?
+
+Open **User Management**. To find residents who aren't verified, set the profile status filter to **Unverified**. Banned accounts are in the **Banned Users** tab.
+
+### How do I upload a new RBI?
+
+Open **Barangay Settings**, scroll to **Registry of Barangay Inhabitants (RBI)**, and drop the Excel file onto the box or click the box to select it. The new workbook replaces every current RBI record, and residents who no longer match it become Unverified, so upload the complete, current registry.
+
 ### Can audit log entries be edited or deleted?
 
 No. Audit log entries can't be edited or deleted in the portal, and they stay even after an admin's account is deleted.
@@ -1979,7 +2089,7 @@ Check the file's size and type: images up to 15 MB, videos up to 100 MB, documen
 - **Priority:** how urgently the barangay should respond to a complaint: Low, Medium, High or Urgent. It's assigned automatically from the danger the complaint describes and how many residents are affected, not from how it's worded.
 - **Punong Barangay:** the head of the barangay, also called the barangay captain.
 - **Purok:** a zone or subdivision within a barangay.
-- **RBIM:** the Registry of Barangay Inhabitants and Migrants, the barangay's list of registered residents, uploaded by admins in Barangay Settings and used to verify residents' identity. It is separate from Resident Credentials, which are an individual resident's profile and valid ID.
+- **RBI:** the Registry of Barangay Inhabitants, the barangay's list of registered residents, uploaded by admins in Barangay Settings and used to verify residents' identity. It is separate from Resident Credentials, which are an individual resident's profile and valid ID.
 - **Reference number:** the code that identifies a submission: DR, CP, CR or CH followed by a number.
 - **Resident:** the default account role, for residents using the barangay's services.
 - **Resident Credentials:** a resident's profile of personal details and valid ID, which must be Verified before the resident can enter the portal.
@@ -1987,5 +2097,5 @@ Check the file's size and type: images up to 15 MB, videos up to 100 MB, documen
 - **Solo Parent Certification:** certification of solo parent status for benefits under the Solo Parents' Welfare Act.
 - **Submission Info:** the window with all details, status and the barangay's reply for one submission.
 - **Super Admin:** an admin who can also manage roles, delete accounts and user data, edit or delete any admin's posts, and view every admin's changes in the Audit Logs.
-- **Unverified:** the status of a resident profile that doesn't match the RBIM. The resident is sent to the Verify your resident identity page instead of the portal.
-- **Verified:** the status of a resident profile that matches the RBIM, or of a Community Hub business the barangay approved, making it visible in the directory.
+- **Unverified:** the status of a resident profile that doesn't match the RBI. The resident can't send new submissions, and is sent to the Verify your resident identity page instead of the portal.
+- **Verified:** the status of a resident profile that matches the RBI, or of a Community Hub business the barangay approved, making it visible in the directory.

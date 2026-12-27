@@ -11,8 +11,10 @@ import { PRIVATE_UPLOAD_PREFIXES, PUBLIC_UPLOAD_PREFIXES } from "@/lib/storage";
 
 const UPLOAD_PREFIXES: readonly string[] = [...PUBLIC_UPLOAD_PREFIXES, ...PRIVATE_UPLOAD_PREFIXES];
 
-function isRBIMKey(key: string) {
-  return key.startsWith("rbim-registry/");
+// "rbim-registry/" is where the workbook was stored before RBIM was renamed to RBI. A workbook
+// uploaded then stays there until the next upload replaces it, so it has to stay admin-only too.
+function isRBIKey(key: string) {
+  return key.startsWith("rbi-registry/") || key.startsWith("rbim-registry/");
 }
 
 // The prefix checks below compare the start of the key, so a ".." segment could otherwise
@@ -37,7 +39,7 @@ export async function POST(req: Request) {
   // Made here rather than by the client so an upload can't overwrite another file, and it
   // includes the uploader so DELETE can tell whose file it is.
   const key = `${prefix}/${userId}/${crypto.randomUUID()}-${name.replaceAll("/", "_")}`;
-  if ((isPublicKey(key) && !isAdmin) || (isRBIMKey(key) && !isAdmin)) {
+  if ((isPublicKey(key) && !isAdmin) || (isRBIKey(key) && !isAdmin)) {
     return new Response("Forbidden", { status: 403 });
   }
 
@@ -63,7 +65,7 @@ export async function GET(req: Request) {
   if (!isPublicKey(key)) {
     const { userId, isAdmin } = await getAuthRole();
     if (!userId) return new Response("Unauthorized", { status: 401 });
-    if (isRBIMKey(key) && !isAdmin) return new Response("Forbidden", { status: 403 });
+    if (isRBIKey(key) && !isAdmin) return new Response("Forbidden", { status: 403 });
   }
 
   const url = await getSignedUrl(
@@ -86,7 +88,7 @@ export async function DELETE(req: Request) {
 
   const { key } = await req.json();
   if (!isValidKey(key)) return new Response("Invalid key", { status: 400 });
-  if (isRBIMKey(key) && !isAdmin) return new Response("Forbidden", { status: 403 });
+  if (isRBIKey(key) && !isAdmin) return new Response("Forbidden", { status: 403 });
 
   // Residents can delete only their own uploads. Files uploaded before keys included their
   // uploader can only be deleted by admins.

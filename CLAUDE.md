@@ -35,11 +35,11 @@ Next.js 16 App Router app for a Philippine barangay: a public site plus a `/port
 - Server actions enforce authorization themselves with `src/lib/auth.ts`: `getAuthRole`, `requireAdmin`, `requireSuperAdmin`, and `requireSubmitter` for submitting requests.
 - Most feature pages pick `admin-<domain>.tsx` or `resident-<domain>.tsx` by role. That only decides the UI, so actions must also withhold data the viewer shouldn't see (e.g. `fetchComplaintsPage` blanks the complainant on followed complaints).
 
-### Resident verification (RBIM)
+### Resident verification (RBI)
 
-Residents can't enter `/portal` until their profile is `Verified`; `src/app/portal/layout.tsx` redirects them to `/verification`. Verification matches their Clerk primary email plus first and last name against `rbim_records`, the registry an admin uploads as a spreadsheet in Barangay Settings (`src/lib/rbim-identity.ts`).
+Residents can't enter `/portal` until their profile is `Verified`; `src/app/portal/layout.tsx` redirects them to `/verification`, and `PortalAccessGuard` repeats the check on each page change, since the layout isn't rendered again then. Verification matches their Clerk primary email plus first and last name against `rbi_records`, the registry an admin uploads as a spreadsheet in Barangay Settings (`src/lib/rbi-identity.ts`). The matched record is copied into the profile, so both tables spread the same `rbiFormColumns` in the schema, which follow the paper RBI Form B. A new column also needs its header in `src/lib/excel/rbi.ts`; `docs/rbi_records_dev.xlsx` is a sample workbook.
 
-A profile's status is recomputed in several places, so keep them consistent: `saveResidentProfile`, `saveRBIMRecords` (replaces all records, then rechecks every profile) and the Clerk webhook on `user.updated`. `requireSubmitter` also rechecks the match on each submission. Admins skip all of this.
+A profile's status is recomputed in several places, so keep them consistent: `saveResidentProfile`, `saveRBIRecords` (replaces all records, then rechecks every profile) and the Clerk webhook on `user.updated`. `requireSubmitter` also rechecks the match on each submission. Admins skip all of this.
 
 ### Data flow
 
@@ -51,7 +51,7 @@ Client components call server actions in `src/actions/<domain>.ts` through React
 - **No interactive transactions:** the database client is `neon-http`. Use `db.batch` for writes that must succeed together.
 - **`"use server"` files:** don't re-export types with `export type { X }`; it causes a runtime ReferenceError. Declaring types there is fine.
 - **Dates:** filters and calendar days are Philippine time, so build boundaries with an explicit `+08:00` offset rather than relying on the server's time zone.
-- `barangay_settings` and `rbim_registry` are singleton rows with `id = 1`.
+- `barangay_settings` and `rbi_registry` are singleton rows with `id = 1`.
 
 ### Side effects of a status change or deletion
 
@@ -64,7 +64,7 @@ Actions that change or delete a submission also have to:
 
 ### File storage
 
-The browser uploads straight to R2 with presigned URLs from `/api/r2`, using the helpers in `src/lib/storage.ts`. Every upload location must be listed there in `PUBLIC_UPLOAD_PREFIXES` (anyone can view, only admins can upload) or `PRIVATE_UPLOAD_PREFIXES`, or the upload is rejected. Files are stored in JSON columns as `Omit<MediaItem, "file">[]`. Any signed-in user with the key can read a private file, except `rbim-registry/`, which is admin-only.
+The browser uploads straight to R2 with presigned URLs from `/api/r2`, using the helpers in `src/lib/storage.ts`. Every upload location must be listed there in `PUBLIC_UPLOAD_PREFIXES` (anyone can view, only admins can upload) or `PRIVATE_UPLOAD_PREFIXES`, or the upload is rejected. Files are stored in JSON columns as `Omit<MediaItem, "file">[]`. Any signed-in user with the key can read a private file, except `rbi-registry/` (and its old name `rbim-registry/`), which is admin-only.
 
 ### Dialogs in the URL
 

@@ -11,9 +11,9 @@ import {
 } from "@/components/ui/card";
 import type { ResidentProfileFormValues } from "@/schemas/resident-profile-schema";
 import type { MediaItem } from "@/components/file-uploader";
-import { uploadFile, deleteFile } from "@/lib/storage";
+import { deleteRemovedFiles, uploadAddedFiles } from "@/lib/storage";
 import {
-  checkResidentCredentialsInRBIM,
+  checkResidentCredentialsInRBI,
   saveResidentProfile,
 } from "@/actions/resident-profile";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -25,60 +25,65 @@ interface ResidentProfileSectionProps {
   defaultValues?: Partial<ResidentProfileFormValues>;
 }
 
+type VerificationFailure = { title: string; description: string };
+
+const RBI_FAILURES: Record<"email_not_found" | "name_mismatch", VerificationFailure> = {
+  email_not_found: {
+    title: "Your primary email was not found in the RBI.",
+    description:
+      "Click your avatar, select Manage account, and change your primary email to an email listed in the RBI. Contact the barangay if you think this is a mistake.",
+  },
+  name_mismatch: {
+    title: "Your credentials do not match the RBI record.",
+    description:
+      "The first and last names you provided do not match the record for your primary email. Review your credentials and contact the barangay if you think this is a mistake.",
+  },
+};
+
+// The alert is above the form, so it can be off screen when the resident submits on a phone.
+function scrollToAlert(alert: HTMLDivElement | null) {
+  alert?.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
 export default function ResidentProfileSection({
   userId,
   defaultValues,
 }: ResidentProfileSectionProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [verificationFailure, setVerificationFailure] = useState<
-    "email_not_found" | "name_mismatch" | null
-  >(null);
-
-  const syncMedia = async (items: MediaItem[], original: MediaItem[]) => {
-    const uploaded: MediaItem[] = await Promise.all(
-      items.map(async (item) => {
-        if (!item.file) return item;
-        const key = await uploadFile(item.file, "profile/valid-id");
-        return { ...item, key, file: undefined };
-      })
-    );
-
-    const originalKeys = original.map((item) => item.key).filter(Boolean);
-    const finalKeys = new Set(uploaded.map((item) => item.key).filter(Boolean));
-    const removedKeys = originalKeys.filter((key) => !finalKeys.has(key));
-    await Promise.all(removedKeys.map((key) => deleteFile(key!)));
-
-    return uploaded;
-  };
+  const [verificationFailure, setVerificationFailure] = useState<VerificationFailure | null>(null);
 
   const { mutateAsync: submitProfile } = useMutation({
     mutationFn: async (data: ResidentProfileFormValues) => {
       setVerificationFailure(null);
-      const verification = await checkResidentCredentialsInRBIM({
+      const verification = await checkResidentCredentialsInRBI({
         firstName: data.firstName,
         lastName: data.lastName,
       });
       if (verification.status !== "verified") return verification;
 
-      const uploadedValidIdFront = await syncMedia(
-        data.validIdFront,
-        (defaultValues?.validIdFront as MediaItem[]) ?? []
-      );
-      const uploadedValidIdBack = await syncMedia(
-        data.validIdBack ?? [],
-        (defaultValues?.validIdBack as MediaItem[]) ?? []
-      );
+      const validIdFront = await uploadAddedFiles(data.validIdFront, "profile/valid-id");
+      const validIdBack = await uploadAddedFiles(data.validIdBack ?? [], "profile/valid-id");
+      const result = await saveResidentProfile({ ...data, validIdFront, validIdBack });
 
-      return saveResidentProfile({
-        ...data,
-        validIdFront: uploadedValidIdFront,
-        validIdBack: uploadedValidIdBack,
-      });
+      // Keep only the photos that the profile uses: the new ones once saved, otherwise the old ones.
+      const savedPhotos = [...(defaultValues?.validIdFront ?? []), ...(defaultValues?.validIdBack ?? [])];
+      const submittedPhotos: MediaItem[] = [...validIdFront, ...validIdBack];
+      if (result.status === "verified") await deleteRemovedFiles(savedPhotos, submittedPhotos);
+      else await deleteRemovedFiles(submittedPhotos, savedPhotos);
+
+      return result;
     },
     onSuccess: (result) => {
+      if (result.status === "id_rejected") {
+        setVerificationFailure({
+          title: "Your valid ID was not accepted.",
+          description: `${result.message} If this keeps happening, contact the barangay.`,
+        });
+        return;
+      }
       if (result.status !== "verified") {
-        setVerificationFailure(result.status);
+        setVerificationFailure(RBI_FAILURES[result.status]);
         return;
       }
 
@@ -102,19 +107,12 @@ export default function ResidentProfileSection({
       <CardContent>
         {verificationFailure && (
           <div
+            ref={scrollToAlert}
             role="alert"
             className="mb-4 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
           >
-            <p className="font-semibold">
-              {verificationFailure === "email_not_found"
-                ? "Your primary email was not found in the RBIM."
-                : "Your credentials do not match the RBIM record."}
-            </p>
-            <p className="mt-1 leading-relaxed">
-              {verificationFailure === "email_not_found"
-                ? "Click your avatar, select Manage account, and change your primary email to an email listed in the RBIM. Contact the barangay if you think this is a mistake."
-                : "The first and last names you provided do not match the record for your primary email. Review your credentials and contact the barangay if you think this is a mistake."}
-            </p>
+            <p className="font-semibold">{verificationFailure.title}</p>
+            <p className="mt-1 leading-relaxed">{verificationFailure.description}</p>
           </div>
         )}
         <ResidentProfileForm onSubmit={submitProfile} defaultValues={defaultValues} />

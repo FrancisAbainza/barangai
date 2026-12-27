@@ -2,6 +2,8 @@ import { formatTimeRange, COURT_CLOSE, COURT_OPEN_START, type CourtTimeRange } f
 
 interface CourtAvailabilityGraphProps {
   bookedRanges: CourtTimeRange[];
+  // The times before this have passed.
+  firstOpenTime: number;
 }
 
 const TIMELINE_TICKS = [
@@ -23,10 +25,15 @@ function toWidthPercent(minutes: number) {
   return `${(minutes / (COURT_CLOSE - COURT_OPEN_START)) * 100}%`;
 }
 
-export default function CourtAvailabilityGraph({ bookedRanges }: CourtAvailabilityGraphProps) {
+export default function CourtAvailabilityGraph({ bookedRanges, firstOpenTime }: CourtAvailabilityGraphProps) {
   return (
     <div className="space-y-1" role="img" aria-label="Court availability from 8 AM to 10 PM">
       <div className="relative h-6 overflow-hidden rounded-md border border-emerald-600/30 bg-emerald-500/15">
+        <div
+          title="Already passed"
+          className="absolute inset-y-0 left-0 bg-muted"
+          style={{ width: toWidthPercent(firstOpenTime - COURT_OPEN_START) }}
+        />
         {bookedRanges.map((range) => (
           <div
             key={range.start}

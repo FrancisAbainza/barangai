@@ -31,7 +31,7 @@ export function statusBadgeVariant(status: DocumentRequest["status"]) {
 }
 
 export function handlerLabel(status: DocumentRequest["status"]) {
-  if (status === "Ready for Pickup") return "Prepared by";
+  if (status === "Ready for Pickup" || status === "Expired") return "Prepared by";
   if (status === "Claimed") return "Released by";
   if (status === "Rejected") return "Rejected by";
   return "Being processed by";

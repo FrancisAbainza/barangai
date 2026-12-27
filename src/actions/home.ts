@@ -5,7 +5,7 @@ import { requireAdmin } from "@/lib/auth";
 import { getUserDisplayInfoMap } from "@/lib/clerk-users";
 import { db } from "@/db/config";
 import { businessesTable, complaintsTable, courtReservationsTable, documentRequestsTable } from "@/db/schema";
-import { and, asc, count, eq, inArray } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
 
 export type MyActivitySummary = {
   documentRequests: { total: number; active: number };
@@ -73,8 +73,7 @@ export type NeedsAttentionItem = {
   href: string;
 };
 
-const NEEDS_ATTENTION_CANDIDATE_LIMIT = 5;
-const NEEDS_ATTENTION_TOTAL_LIMIT = 8;
+const NEEDS_ATTENTION_LIMIT = 8;
 
 // Batch-fetches display names for a set of Clerk user IDs; display info lives in
 // Clerk, not the DB, so every domain here needs the same join-in-memory step.
@@ -86,31 +85,32 @@ async function getNameMap(userIds: string[]): Promise<Map<string, string>> {
 export async function getNeedsAttentionQueue(): Promise<NeedsAttentionItem[]> {
   await requireAdmin();
 
+  // Each kind's query returns enough rows, in the list's order, to fill the whole list by itself.
   const [documentRequests, complaints, courtReservations, businesses] = await Promise.all([
     db
       .select()
       .from(documentRequestsTable)
       .where(inArray(documentRequestsTable.status, ["Pending", "Processing"]))
       .orderBy(asc(documentRequestsTable.createdAt))
-      .limit(NEEDS_ATTENTION_CANDIDATE_LIMIT),
+      .limit(NEEDS_ATTENTION_LIMIT),
     db
       .select()
       .from(complaintsTable)
       .where(inArray(complaintsTable.status, ["Pending", "In Progress"]))
-      .orderBy(asc(complaintsTable.createdAt))
-      .limit(NEEDS_ATTENTION_CANDIDATE_LIMIT),
+      .orderBy(desc(eq(complaintsTable.priority, "Urgent")), asc(complaintsTable.createdAt))
+      .limit(NEEDS_ATTENTION_LIMIT),
     db
       .select()
       .from(courtReservationsTable)
       .where(eq(courtReservationsTable.status, "Pending"))
       .orderBy(asc(courtReservationsTable.createdAt))
-      .limit(NEEDS_ATTENTION_CANDIDATE_LIMIT),
+      .limit(NEEDS_ATTENTION_LIMIT),
     db
       .select()
       .from(businessesTable)
       .where(inArray(businessesTable.status, ["Pending", "Processing"]))
       .orderBy(asc(businessesTable.createdAt))
-      .limit(NEEDS_ATTENTION_CANDIDATE_LIMIT),
+      .limit(NEEDS_ATTENTION_LIMIT),
   ]);
 
   const nameMap = await getNameMap([
@@ -173,7 +173,7 @@ export async function getNeedsAttentionQueue(): Promise<NeedsAttentionItem[]> {
 
   return items
     .sort((a, b) => a.rank - b.rank || a.createdAt.getTime() - b.createdAt.getTime())
-    .slice(0, NEEDS_ATTENTION_TOTAL_LIMIT)
+    .slice(0, NEEDS_ATTENTION_LIMIT)
     .map(({ rank: _rank, ...item }) => item);
 }
 

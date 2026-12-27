@@ -6,7 +6,7 @@ import { READ_NOTIFICATION_RETENTION_DAYS } from "@/lib/pages/notifications";
 
 export default function PrivacyPage() {
   return (
-    <LegalPage icon={ShieldCheck} title="Privacy Policy" lastUpdated="October 30, 2026">
+    <LegalPage icon={ShieldCheck} title="Privacy Policy" lastUpdated="December 27, 2026">
       <p className="leading-relaxed text-foreground/85">
         {barangayName} protects your personal information in line with the Data Privacy Act of 2012 (Republic Act No.
         10173). This policy explains what the {barangayName}{" "}online portal (the &quot;Portal&quot;) collects, why we
@@ -56,7 +56,10 @@ export default function PrivacyPage() {
 
       <LegalSection title="2. How We Use It">
         <ul>
-          <li>To confirm your identity and residency</li>
+          <li>
+            To confirm your identity and residency, including an automatic check that the photo of your valid ID is
+            readable, not expired, and matches your name and birthdate in the Barangay&apos;s records
+          </li>
           <li>
             To process your document requests, complaints, court reservations and business listings, and to contact you
             about them
@@ -106,8 +109,8 @@ export default function PrivacyPage() {
             <strong>Cloudflare</strong> for storing uploaded photos and files
           </li>
           <li>
-            <strong>OpenAI</strong> for the AI assistant, turning voice messages into text, and suggesting a category
-            and priority for complaints
+            <strong>OpenAI</strong> for the AI assistant, turning voice messages into text, suggesting a category and
+            priority for complaints, and checking the front photo of your valid ID
           </li>
           <li>
             <strong>Google Maps</strong> for maps and for turning map locations into addresses
@@ -151,7 +154,10 @@ export default function PrivacyPage() {
         <ul>
           <li>be informed about how your personal information is collected and used</li>
           <li>access the personal information we hold about you</li>
-          <li>correct information that is wrong or outdated (you can also edit your resident profile yourself)</li>
+          <li>
+            correct information that is wrong or outdated (you can also update your valid ID yourself from your profile
+            page)
+          </li>
           <li>object to its processing, or ask us to block or delete it</li>
           <li>get a copy of it in a commonly used format</li>
           <li>claim damages if you are harmed by the misuse of your personal information</li>

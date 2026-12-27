@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -30,6 +30,7 @@ import type { ResidentProfile } from "@/db/schema";
 import type { MediaItem } from "@/components/file-uploader";
 import { deleteRemovedFiles, uploadAddedFiles } from "@/lib/storage";
 import {
+  requiresValidIdBack,
   residentIdUpdateSchema,
   type ResidentIdUpdateFormValues,
   VALID_ID_TYPES,
@@ -46,6 +47,7 @@ export default function UpdateResidentIdDialog({
     control,
     handleSubmit,
     reset,
+    setError,
   } = useForm<ResidentIdUpdateFormValues>({
     resolver: zodResolver(residentIdUpdateSchema),
     defaultValues: {
@@ -54,24 +56,38 @@ export default function UpdateResidentIdDialog({
       validIdBack: (profile.validIdBack as MediaItem[]) ?? [],
     },
   });
+  const isBackRequired = requiresValidIdBack(useWatch({ control, name: "validIdType" }));
 
   const { mutateAsync: submitIdUpdate, isPending } = useMutation({
     mutationFn: async (data: ResidentIdUpdateFormValues) => {
       const validIdFrontItems = await uploadAddedFiles(data.validIdFront, "profile/valid-id");
       const validIdBackItems = await uploadAddedFiles(data.validIdBack ?? [], "profile/valid-id");
-      await updateResidentId(profile.userId, {
+      const result = await updateResidentId(profile.userId, {
         validIdType: data.validIdType,
         validIdFront: validIdFrontItems,
         validIdBack: validIdBackItems,
       });
 
+      if (result.status === "id_rejected") {
+        await Promise.all([
+          deleteRemovedFiles(validIdFrontItems, profile.validIdFront),
+          deleteRemovedFiles(validIdBackItems, profile.validIdBack),
+        ]);
+        return { rejection: result.message, cleanupFailed: false };
+      }
+
       const cleanupResults = await Promise.all([
         deleteRemovedFiles(profile.validIdFront as MediaItem[], validIdFrontItems),
         deleteRemovedFiles(profile.validIdBack as MediaItem[], validIdBackItems),
       ]);
-      return cleanupResults.some(Boolean);
+      return { rejection: null, cleanupFailed: cleanupResults.some(Boolean) };
     },
-    onSuccess: (cleanupFailed) => {
+    onSuccess: ({ rejection, cleanupFailed }) => {
+      if (rejection) {
+        setError("validIdFront", { message: rejection });
+        return;
+      }
+
       toast.success("Valid ID updated successfully.");
       if (cleanupFailed) toast.error("Some replaced ID photos could not be deleted.");
       setOpen(false);
@@ -114,6 +130,7 @@ export default function UpdateResidentIdDialog({
             <Controller
               name="validIdType"
               control={control}
+              rules={{ deps: ["validIdBack"] }}
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel>Valid ID Type</FieldLabel>
@@ -140,6 +157,7 @@ export default function UpdateResidentIdDialog({
               render={({ field, fieldState }) => (
                 <FileUploadField
                   label="Valid ID Photo (Front)"
+                  description="Use a JPG, PNG or WebP photo. An AI service (OpenAI) checks it automatically."
                   files={field.value}
                   onFilesChange={field.onChange}
                   error={fieldState.error}
@@ -154,7 +172,8 @@ export default function UpdateResidentIdDialog({
               control={control}
               render={({ field, fieldState }) => (
                 <FileUploadField
-                  label="Valid ID Photo (Back)"
+                  label={isBackRequired ? "Valid ID Photo (Back)" : "Valid ID Photo (Back, optional)"}
+                  description={isBackRequired ? "Upload the side with the QR code." : undefined}
                   files={field.value ?? []}
                   onFilesChange={field.onChange}
                   error={fieldState.error}

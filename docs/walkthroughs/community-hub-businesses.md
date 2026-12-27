@@ -127,7 +127,7 @@ await db.insert(businessesTable).values({
 });
 ```
 
-Saves the business, with the session's user as its owner. A resident's starts as Pending ([schema.ts:287](../../src/db/schema.ts#L287)). An admin's is Verified straight away, with them as its handler. Submitting sends no notification and isn't audit logged.
+Saves the business, with the session's user as its owner. A resident's starts as Pending ([schema.ts:329](../../src/db/schema.ts#L329)). An admin's is Verified straight away, with them as its handler. Submitting sends no notification and isn't audit logged.
 
 ### Back in the browser
 

@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/db/config";
-import { rbimRecordsTable } from "@/db/schema";
+import { rbiRecordsTable } from "@/db/schema";
 import { normalizeEmail, normalizeName } from "@/lib/normalization";
 
 export type ResidentIdentityCheckResult =
@@ -11,12 +11,12 @@ export type ResidentIdentityCheckResult =
 export type ResidentIdentityResult =
   | {
       status: "verified";
-      record: typeof rbimRecordsTable.$inferSelect;
+      record: typeof rbiRecordsTable.$inferSelect;
       matchingRecordCount: number;
     }
   | Exclude<ResidentIdentityCheckResult, { status: "verified" }>;
 
-export async function verifyResidentIdentityAgainstRBIM({
+export async function verifyResidentIdentityAgainstRBI({
   email,
   firstName,
   lastName,
@@ -35,8 +35,8 @@ export async function verifyResidentIdentityAgainstRBIM({
 
   const records = await db
     .select()
-    .from(rbimRecordsTable)
-    .where(eq(sql`lower(trim(${rbimRecordsTable.email}))`, normalizeEmail(email)));
+    .from(rbiRecordsTable)
+    .where(eq(sql`lower(trim(${rbiRecordsTable.email}))`, normalizeEmail(email)));
 
   if (records.length === 0) return { status: "email_not_found" };
 

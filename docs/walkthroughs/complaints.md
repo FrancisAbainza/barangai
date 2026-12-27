@@ -179,7 +179,7 @@ await db.insert(complaintsTable).values({
 });
 ```
 
-`requireSubmitter` stops a signed-out caller, or a resident without Resident Credentials ([auth.ts:30-41](../../src/lib/auth.ts#L30-L41)). Then it saves the complaint, with the session's user as the complainant. `status` defaults to Pending ([schema.ts:184](../../src/db/schema.ts#L184)). Filing sends no notification and isn't audit logged.
+`requireSubmitter` stops a signed-out caller, or a resident without Resident Credentials ([auth.ts:30-41](../../src/lib/auth.ts#L30-L41)). Then it saves the complaint, with the session's user as the complainant. `status` defaults to Pending ([schema.ts:225](../../src/db/schema.ts#L225)). Filing sends no notification and isn't audit logged.
 
 ### Back in the browser
 
