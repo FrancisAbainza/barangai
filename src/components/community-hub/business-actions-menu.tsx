@@ -24,7 +24,14 @@ import DeleteBusinessDialog from "@/components/community-hub/dialogs/delete-busi
 import RejectBusinessDialog from "@/components/community-hub/dialogs/reject-business-dialog";
 import RecordAuditLogsDialog from "@/components/audit-logs/record-audit-logs-dialog";
 
-export default function BusinessActionsMenu({ business }: { business: BusinessWithOwner }) {
+export default function BusinessActionsMenu({
+  business,
+  showSubmissionInfo = false,
+}: {
+  business: BusinessWithOwner;
+  // For the cards, since clicking one opens the public view. Clicking a table row opens it already.
+  showSubmissionInfo?: boolean;
+}) {
   const [viewOpen, setViewOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -37,7 +44,6 @@ export default function BusinessActionsMenu({ business }: { business: BusinessWi
   const isOwnBusiness = business.ownerId === user?.id;
 
   const { saveStatus, isSaving } = useSetBusinessStatus(business);
-
 
   function handleStatusSelect(status: Business["status"]) {
     if (status === "Rejected") {
@@ -59,7 +65,7 @@ export default function BusinessActionsMenu({ business }: { business: BusinessWi
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          {(isAdmin || isOwnBusiness) && (
+          {showSubmissionInfo && (
             <DropdownMenuItem onSelect={() => setViewOpen(true)}>
               <Eye />
               Submission Info
@@ -109,7 +115,7 @@ export default function BusinessActionsMenu({ business }: { business: BusinessWi
         </DropdownMenuContent>
       </DropdownMenu>
 
-      {(isAdmin || isOwnBusiness) && (
+      {showSubmissionInfo && (
         <ViewSubmissionDialog business={business} open={viewOpen} onOpenChange={setViewOpen} />
       )}
       {isOwnBusiness && (

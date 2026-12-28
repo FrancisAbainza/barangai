@@ -56,8 +56,8 @@ interface BusinessSubmissionsTableProps {
   hasNextPage: boolean;
   fetchNextPage: () => void;
   isFetchingNextPage: boolean;
-  // Makes rows clickable, e.g. to open the business's Submission Info dialog.
-  onRowClick?: (business: BusinessWithOwner) => void;
+  // Opens the business's Submission Info dialog.
+  onRowClick: (business: BusinessWithOwner) => void;
 }
 
 export default function BusinessSubmissionsTable({
@@ -104,8 +104,8 @@ export default function BusinessSubmissionsTable({
               {businesses.map((business) => (
                 <TableRow
                   key={business.id}
-                  className={onRowClick && "cursor-pointer"}
-                  onClick={() => onRowClick?.(business)}
+                  className="cursor-pointer"
+                  onClick={() => onRowClick(business)}
                 >
                   <TableCell className="font-medium">{formatReferenceNumber(business.id)}</TableCell>
                   <TableCell>

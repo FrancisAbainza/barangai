@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { CalendarDays } from "lucide-react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +16,7 @@ import {
 import EmptyState from "@/components/empty-state";
 import LoadMoreTrigger from "@/components/load-more-trigger";
 import CourtReservationActionsMenu from "@/components/court-reservation/court-reservation-actions-menu";
+import ViewCourtReservationDialog from "@/components/court-reservation/dialogs/view-court-reservation-dialog";
 import { getCourtReservationsByUser } from "@/actions/court-reservations";
 import {
   statusBadgeVariant,
@@ -25,6 +27,8 @@ import {
 } from "@/lib/pages/court-reservations";
 
 export default function UserCourtReservationsTable({ userId }: { userId: string }) {
+  const [viewId, setViewId] = useState<number | null>(null);
+
   const {
     data,
     isLoading,
@@ -39,6 +43,7 @@ export default function UserCourtReservationsTable({ userId }: { userId: string 
   });
 
   const reservations = data?.pages.flatMap((page) => page.items) ?? [];
+  const viewed = reservations.find(({ id }) => id === viewId);
 
   if (!isLoading && reservations.length === 0) {
     return (
@@ -74,7 +79,7 @@ export default function UserCourtReservationsTable({ userId }: { userId: string 
           ) : (
             <>
               {reservations.map((reservation) => (
-                <TableRow key={reservation.id}>
+                <TableRow key={reservation.id} className="cursor-pointer" onClick={() => setViewId(reservation.id)}>
                   <TableCell className="font-medium">{formatReferenceNumber(reservation.id)}</TableCell>
                   <TableCell className="font-medium">
                     {formatReservationDate(reservation.date)}
@@ -89,7 +94,8 @@ export default function UserCourtReservationsTable({ userId }: { userId: string 
                   <TableCell>
                     <Badge variant={statusBadgeVariant(reservation.status)}>{reservation.status}</Badge>
                   </TableCell>
-                  <TableCell className="text-right">
+                  {/* Clicks in the menu (and its portaled dialogs) bubble to the row, which would open its dialog too. */}
+                  <TableCell className="text-right" onClick={(event) => event.stopPropagation()}>
                     <CourtReservationActionsMenu reservation={reservation} />
                   </TableCell>
                 </TableRow>
@@ -108,6 +114,8 @@ export default function UserCourtReservationsTable({ userId }: { userId: string 
           )}
         </TableBody>
       </Table>
+
+      {viewed && <ViewCourtReservationDialog reservation={viewed} open onOpenChange={(open) => !open && setViewId(null)} />}
     </div>
   );
 }

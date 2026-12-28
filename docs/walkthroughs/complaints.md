@@ -260,7 +260,7 @@ The dialog closes. The second resident's own report was never created, and their
 - [complaints.ts:184](../../src/actions/complaints.ts#L184) `isFollowed` is true for a complaint someone else filed.
 - [complaints.ts:209-219](../../src/actions/complaints.ts#L209-L219) For those, the complainant's id, name and email and the AI response plan are blanked on the server, and `isFollowing` is set, so the browser never receives them.
 
-The complaint shows in their list read-only. Its actions menu offers **Remove from My Complaints** ([complaint-actions-menu.tsx:147-152](../../src/components/complaint/complaint-actions-menu.tsx#L147-L152)) instead of **Delete complaint**, which calls `unfollowComplaint` and deletes their notifications about it.
+The complaint shows in their list read-only. Its actions menu offers **Remove from My Complaints** ([complaint-actions-menu.tsx:128-133](../../src/components/complaint/complaint-actions-menu.tsx#L128-L133)) instead of **Delete complaint**, which calls `unfollowComplaint` and deletes their notifications about it.
 
 ### The other choices
 
@@ -406,7 +406,7 @@ When either resident opens the complaint from their notification, its Submission
 
 ### From the actions menu
 
-The ⋯ menu of each row also has **Set status**, even for finished complaints, which have no **Set Status** tab. Resolved and Dismissed open their own dialogs, with the same forms ([complaint-actions-menu.tsx:62-72](../../src/components/complaint/complaint-actions-menu.tsx#L62-L72)). Everything saves through `useSetComplaintStatus`, so an outdated table can't overwrite another admin's change either. When a complaint leaves Resolved or Dismissed, step 26 clears the message, and the hook then deletes the old attachments from R2 (`replacedFiles`). One that can't be deleted doesn't undo the change.
+The ⋯ menu of each row also has **Set status**, even for finished complaints, which have no **Set Status** tab. Resolved and Dismissed open their own dialogs, with the same forms ([complaint-actions-menu.tsx:59-69](../../src/components/complaint/complaint-actions-menu.tsx#L59-L69)). Everything saves through `useSetComplaintStatus`, so an outdated table can't overwrite another admin's change either. When a complaint leaves Resolved or Dismissed, step 26 clears the message, and the hook then deletes the old attachments from R2 (`replacedFiles`). One that can't be deleted doesn't undo the change.
 
 ## Generating a response plan
 

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useUser } from "@clerk/nextjs";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Eye, ListChecks, ListX, MoreHorizontal, Pencil, ScrollText, Trash2 } from "lucide-react";
+import { ListChecks, ListX, MoreHorizontal, Pencil, ScrollText, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -20,7 +20,6 @@ import { unfollowComplaint, type ComplaintWithComplainant } from "@/actions/comp
 import { complaintStatusEnum, type Complaint } from "@/db/schema";
 import { isAdminRole, isSuperAdminRole } from "@/lib/roles";
 import { useSetComplaintStatus } from "@/hooks/use-set-complaint-status";
-import ViewComplaintDialog from "@/components/complaint/dialogs/view-complaint-dialog";
 import DeleteComplaintDialog from "@/components/complaint/dialogs/delete-complaint-dialog";
 import AdminResolveComplaintDialog from "@/components/complaint/dialogs/admin-resolve-complaint-dialog";
 import AdminDismissComplaintDialog from "@/components/complaint/dialogs/admin-dismiss-complaint-dialog";
@@ -32,7 +31,6 @@ export default function ComplaintActionsMenu({
 }: {
   complaint: ComplaintWithComplainant;
 }) {
-  const [viewOpen, setViewOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [resolveOpen, setResolveOpen] = useState(false);
@@ -46,7 +44,6 @@ export default function ComplaintActionsMenu({
   const isOwnComplaint = complaint.complainantId === user?.id;
 
   const { saveStatus, isSaving } = useSetComplaintStatus(complaint);
-
 
   const { mutate: unfollow, isPending: isUnfollowing } = useMutation({
     mutationFn: () => unfollowComplaint(complaint.id),
@@ -71,7 +68,8 @@ export default function ComplaintActionsMenu({
     saveStatus({ status });
   }
 
-  if (!isAdmin && !isOwnComplaint && !complaint.isFollowing) return null;
+  // A resident can only edit or delete their own Pending complaint, or unfollow another resident's.
+  if (!isAdmin && !(isOwnComplaint && complaint.status === "Pending") && !complaint.isFollowing) return null;
 
   return (
     <>
@@ -83,11 +81,6 @@ export default function ComplaintActionsMenu({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={() => setViewOpen(true)}>
-            <Eye />
-            Submission Info
-          </DropdownMenuItem>
-
           {isOwnComplaint && complaint.status === "Pending" && (
             <DropdownMenuItem onSelect={() => setEditOpen(true)}>
               <Pencil />
@@ -141,7 +134,6 @@ export default function ComplaintActionsMenu({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <ViewComplaintDialog complaint={complaint} open={viewOpen} onOpenChange={setViewOpen} />
       {isOwnComplaint && complaint.status === "Pending" && (
         <EditComplaintDialog complaint={complaint} open={editOpen} onOpenChange={setEditOpen} />
       )}

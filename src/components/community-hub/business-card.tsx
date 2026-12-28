@@ -64,7 +64,7 @@ export default function BusinessCard({ business }: { business: BusinessWithOwner
               </div>
             </div>
             <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-              <BusinessActionsMenu business={business} />
+              <BusinessActionsMenu business={business} showSubmissionInfo />
             </div>
           </div>
 

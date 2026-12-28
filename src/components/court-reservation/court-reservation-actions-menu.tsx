@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useUser } from "@clerk/nextjs";
-import { Eye, ListChecks, MoreHorizontal, Pencil, ScrollText, Trash2 } from "lucide-react";
+import { ListChecks, MoreHorizontal, Pencil, ScrollText, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -19,7 +19,6 @@ import { courtReservationStatusEnum, type CourtReservation } from "@/db/schema";
 import { canChangeStatus } from "@/lib/pages/court-reservations";
 import { isAdminRole, isSuperAdminRole } from "@/lib/roles";
 import { useSetCourtReservationStatus } from "@/hooks/use-set-court-reservation-status";
-import ViewCourtReservationDialog from "@/components/court-reservation/dialogs/view-court-reservation-dialog";
 import DeleteCourtReservationDialog from "@/components/court-reservation/dialogs/delete-court-reservation-dialog";
 import RejectCourtReservationDialog from "@/components/court-reservation/dialogs/reject-court-reservation-dialog";
 import RefundCourtReservationDialog from "@/components/court-reservation/dialogs/refund-court-reservation-dialog";
@@ -34,7 +33,6 @@ export default function CourtReservationActionsMenu({
 }: {
   reservation: CourtReservationWithRequester;
 }) {
-  const [viewOpen, setViewOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
@@ -60,7 +58,8 @@ export default function CourtReservationActionsMenu({
     saveStatus({ status });
   }
 
-  if (!isAdmin && !isOwnReservation) return null;
+  // A resident can only edit or delete their own Pending reservation.
+  if (!isAdmin && !(isOwnReservation && reservation.status === "Pending")) return null;
 
   return (
     <>
@@ -72,11 +71,6 @@ export default function CourtReservationActionsMenu({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={() => setViewOpen(true)}>
-            <Eye />
-            Submission Info
-          </DropdownMenuItem>
-
           {isOwnReservation && reservation.status === "Pending" && (
             <DropdownMenuItem onSelect={() => setEditOpen(true)}>
               <Pencil />
@@ -122,7 +116,6 @@ export default function CourtReservationActionsMenu({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <ViewCourtReservationDialog reservation={reservation} open={viewOpen} onOpenChange={setViewOpen} />
       {isOwnReservation && reservation.status === "Pending" && (
         <EditCourtReservationDialog
           reservation={reservation}

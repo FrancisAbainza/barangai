@@ -323,7 +323,9 @@ Reference numbers appear in the **Reference No.** column of every list and at th
 
 ## Submission Info and the actions menu
 
-Every submission row has an actions menu, the three-dots button at the end of the row. The menu always has **Submission Info**, plus other actions such as editing or deleting the submission, when its status allows it. On the Document Request, Complaint and Court Reservation pages, you can also click anywhere else on a row to open its Submission Info.
+To open a submission's **Submission Info**, click its row in any table of document requests, complaints, court reservations or businesses, including the tables in **My Profile**. For a business shown as a card in the Community Hub, open the card's actions menu and choose **Submission Info** instead, because clicking the card opens the business's public details.
+
+The actions menu is the three-dots button at the end of a row or on a business card. It has the other actions, such as editing or deleting the submission, when its status allows them. If there's nothing you can do with a submission, for example because your request is no longer Pending, its row has no three-dots button.
 
 Submission Info shows every detail of the submission: its reference number, its status, who in the barangay is handling it, the details you entered, your uploaded files, and the barangay's reply (a pickup message, a rejection reason, a resolution message or a dismissal reason) with any files the barangay attached. A second tab shows a summary of the submitter's Resident Credentials: full name, email, profile status, birthdate, sex, civil status, sector code, residential address, valid ID type and valid ID photos. The **View Profile** button at the bottom opens the submitter's full profile page. If an admin sent the submission, the tab says "This account belongs to an admin." instead. That tab isn't shown for a complaint you follow.
 
@@ -599,7 +601,7 @@ You get a notification in the portal each time the barangay changes your documen
 
 ## Viewing a document request
 
-To view a document request, click its row in **My Requests**, or open its actions menu and choose **Submission Info**. The Submission Info window has two tabs:
+To view a document request, click its row in **My Requests**. The Submission Info window has two tabs:
 
 - **Request Info:** Reference No., Status, who is handling it, Purpose, Brief Description of the Situation, Eligible for Free Certification, Proof of Eligibility, Payment Receipt, Payment Reference Number, Supporting Documents, Receive Document Via, Submission Date, Claimed On, and the barangay's pickup message or rejection reason. It shows only the details that apply to the request.
 - **Requester Info:** a summary of the requester's Resident Credentials, with a **View Profile** button for the full profile.
@@ -700,7 +702,7 @@ You get a notification in the portal each time the barangay changes the status o
 
 ## Viewing a complaint
 
-Click a complaint's row, or choose **Submission Info** in its actions menu. The window has a **Complaint Info** tab (Reference No., Status, who is handling it, followers, Category, Priority, Description, Location with a map, Evidence, Submission Date, and the resolution or dismissal details) and a **Complainant Info** tab with a summary of the complainant's Resident Credentials. The Complainant Info tab isn't shown for complaints you follow.
+Click a complaint's row to open its **Submission Info**. The window has a **Complaint Info** tab (Reference No., Status, who is handling it, followers, Category, Priority, Description, Location with a map, Evidence, Submission Date, and the resolution or dismissal details) and a **Complainant Info** tab with a summary of the complainant's Resident Credentials. The Complainant Info tab isn't shown for complaints you follow.
 
 ## Editing or deleting a complaint
 
@@ -780,7 +782,7 @@ You can't use the GCash receipt of an Expired or Refunded court reservation for 
 
 ## Viewing, deleting or changing a court reservation
 
-Click a reservation's row or choose **Submission Info** to see its **Reservation Info** (Reference No., Status, Date, Time, Purpose, Total Amount, GCash Payment, Payment Reference Number, Submission Date and any rejection reason or refund) and **Requester Info** (a summary of the requester's Resident Credentials).
+Click a reservation's row to open its **Submission Info**, which has its **Reservation Info** (Reference No., Status, Date, Time, Purpose, Total Amount, GCash Payment, Payment Reference Number, Submission Date and any rejection reason or refund) and **Requester Info** (a summary of the requester's Resident Credentials).
 
 You can edit your own court reservation while it's **Pending**: open its actions menu, choose **Edit reservation**, change the details, and click **Save Changes**. The message "Reservation updated successfully." confirms it. Once a reservation is Approved, Rejected, Expired or Refunded, it can't be edited. You can delete a court reservation only while it's **Pending**: open its actions menu, choose **Delete** **reservation**, and confirm. Editing and deleting are separate actions, so you don't need to delete a Pending reservation just to change it. If a reservation was rejected, make a new reservation. You can use the same GCash receipt again if there was nothing wrong with it.
 
@@ -841,7 +843,7 @@ You get a notification each time the barangay changes your business's status.
 
 Open the actions menu on your business's card, or in the Community Hub tab of **My Profile**:
 
-- **Submission Info:** the **Business Info** tab (Reference No., Status, any rejection reason, Category, Description, Contact Number, Social Media Link, Operating Hours, Location, Photos, Business Permit and Submission Date) and the **Owner Info** tab with a summary of your Resident Credentials.
+- **Submission Info** (on the card; in My Profile, click the business's row instead): the **Business Info** tab (Reference No., Status, any rejection reason, Category, Description, Contact Number, Social Media Link, Operating Hours, Location, Photos, Business Permit and Submission Date) and the **Owner Info** tab with a summary of your Resident Credentials.
 - **Edit:** update your business's details at any time in the "Edit Business" window, then click **Save Changes**. The message "Business updated successfully." confirms it. If you're a resident, saving your changes submits the business for review again (see below).
 - **Delete business:** permanently delete the business and all its files, in any status. This can't be undone.
 
@@ -1285,7 +1287,7 @@ The admin view of the Community Hub lists every business, in every status.
 
 ## Verifying and rejecting businesses
 
-To verify or reject a resident's business, open its Submission Info by clicking **Review next** in the review banner, or by choosing **Submission Info** in the business's actions menu. In **Business Info**, check its details and the **Business Permit** document; in **Owner Info**, check the summary of the owner's Resident Credentials and their valid ID photos. Then choose the new status in the **Set Status** tab. The tab is there while the business is Pending or Processing. To change a business that's already Verified or Rejected, open the business's actions menu (the three-dots button on its row or card) on the Community Hub page and choose **Set status**. The owner gets a notification each time you change it:
+To verify or reject a resident's business, open its Submission Info by clicking **Review next** in the review banner, or by clicking the business's row in the **Table** tab. In **Business Info**, check its details and the **Business Permit** document; in **Owner Info**, check the summary of the owner's Resident Credentials and their valid ID photos. Then choose the new status in the **Set Status** tab. The tab is there while the business is Pending or Processing. To change a business that's already Verified or Rejected, open the business's actions menu (the three-dots button on its row or card) on the Community Hub page and choose **Set status**. The owner gets a notification each time you change it:
 
 - **Processing:** you're still checking it. Click **Mark as Processing**. The business stays in your review banner until you finish it.
 - **Verified:** click **Verify Business**. The business appears in the Community Hub for all users.

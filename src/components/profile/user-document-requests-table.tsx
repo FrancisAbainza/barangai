@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { FileText } from "lucide-react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
@@ -15,10 +16,13 @@ import {
 import EmptyState from "@/components/empty-state";
 import LoadMoreTrigger from "@/components/load-more-trigger";
 import DocumentRequestActionsMenu from "@/components/document-request/document-request-actions-menu";
+import ViewDocumentRequestDialog from "@/components/document-request/dialogs/view-document-request-dialog";
 import { getDocumentRequestsByUser } from "@/actions/document-requests";
 import { statusBadgeVariant, formatDate, formatReferenceNumber } from "@/lib/pages/document-requests";
 
 export default function UserDocumentRequestsTable({ userId }: { userId: string }) {
+  const [viewId, setViewId] = useState<number | null>(null);
+
   const {
     data,
     isLoading,
@@ -33,6 +37,7 @@ export default function UserDocumentRequestsTable({ userId }: { userId: string }
   });
 
   const requests = data?.pages.flatMap((page) => page.items) ?? [];
+  const viewed = requests.find(({ id }) => id === viewId);
 
   if (!isLoading && requests.length === 0) {
     return (
@@ -66,14 +71,15 @@ export default function UserDocumentRequestsTable({ userId }: { userId: string }
           ) : (
             <>
               {requests.map((request) => (
-                <TableRow key={request.id}>
+                <TableRow key={request.id} className="cursor-pointer" onClick={() => setViewId(request.id)}>
                   <TableCell className="font-medium">{formatReferenceNumber(request.id)}</TableCell>
                   <TableCell className="font-medium">{request.documentType}</TableCell>
                   <TableCell className="text-muted-foreground">{formatDate(request.createdAt)}</TableCell>
                   <TableCell>
                     <Badge variant={statusBadgeVariant(request.status)}>{request.status}</Badge>
                   </TableCell>
-                  <TableCell className="text-right">
+                  {/* Clicks in the menu (and its portaled dialogs) bubble to the row, which would open its dialog too. */}
+                  <TableCell className="text-right" onClick={(event) => event.stopPropagation()}>
                     <DocumentRequestActionsMenu request={request} />
                   </TableCell>
                 </TableRow>
@@ -92,6 +98,8 @@ export default function UserDocumentRequestsTable({ userId }: { userId: string }
           )}
         </TableBody>
       </Table>
+
+      {viewed && <ViewDocumentRequestDialog request={viewed} open onOpenChange={(open) => !open && setViewId(null)} />}
     </div>
   );
 }

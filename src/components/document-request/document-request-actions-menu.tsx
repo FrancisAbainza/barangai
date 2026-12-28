@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useUser } from "@clerk/nextjs";
-import { Eye, ListChecks, MoreHorizontal, Pencil, ScrollText, Trash2 } from "lucide-react";
+import { ListChecks, MoreHorizontal, Pencil, ScrollText, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -19,7 +19,6 @@ import { documentRequestStatusEnum, type DocumentRequest } from "@/db/schema";
 import { isAdminRole, isSuperAdminRole } from "@/lib/roles";
 import { PICKUP_DELIVERY_METHOD } from "@/lib/pages/document-requests";
 import { useSetDocumentRequestStatus } from "@/hooks/use-set-document-request-status";
-import ViewDocumentRequestDialog from "@/components/document-request/dialogs/view-document-request-dialog";
 import DeleteDocumentRequestDialog from "@/components/document-request/dialogs/delete-document-request-dialog";
 import AdminReadyForPickupDialog from "@/components/document-request/dialogs/admin-ready-for-pickup-dialog";
 import AdminRejectDocumentRequestDialog from "@/components/document-request/dialogs/admin-reject-document-request-dialog";
@@ -31,7 +30,6 @@ export default function DocumentRequestActionsMenu({
 }: {
   request: DocumentRequestWithRequester;
 }) {
-  const [viewOpen, setViewOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [readyForPickupOpen, setReadyForPickupOpen] = useState(false);
@@ -44,7 +42,6 @@ export default function DocumentRequestActionsMenu({
   const isOwnRequest = request.requesterId === user?.id;
 
   const { saveStatus, isSaving } = useSetDocumentRequestStatus(request);
-
 
   function handleStatusSelect(status: DocumentRequest["status"]) {
     // Coming back from Claimed keeps the pickup details that were already filled in.
@@ -59,7 +56,8 @@ export default function DocumentRequestActionsMenu({
     saveStatus({ status });
   }
 
-  if (!isAdmin && !isOwnRequest) return null;
+  // A resident can only edit or delete their own Pending request.
+  if (!isAdmin && !(isOwnRequest && request.status === "Pending")) return null;
 
   return (
     <>
@@ -71,11 +69,6 @@ export default function DocumentRequestActionsMenu({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={() => setViewOpen(true)}>
-            <Eye />
-            Submission Info
-          </DropdownMenuItem>
-
           {isOwnRequest && request.status === "Pending" && (
             <DropdownMenuItem onSelect={() => setEditOpen(true)}>
               <Pencil />
@@ -129,7 +122,6 @@ export default function DocumentRequestActionsMenu({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <ViewDocumentRequestDialog request={request} open={viewOpen} onOpenChange={setViewOpen} />
       {isOwnRequest && request.status === "Pending" && (
         <EditDocumentRequestDialog request={request} open={editOpen} onOpenChange={setEditOpen} />
       )}

@@ -279,7 +279,7 @@ The admin's lists fetch again. From now on the business is Verified, so step 11'
 
 ## Editing it
 
-A month later, the owner changes their hours. They pick **Edit** from their business's actions menu, which only the owner gets ([business-actions-menu.tsx:95-98](../../src/components/community-hub/business-actions-menu.tsx#L95-L98)).
+A month later, the owner changes their hours. They pick **Edit** from their business's actions menu, which only the owner gets ([business-actions-menu.tsx:82-87](../../src/components/community-hub/business-actions-menu.tsx#L82-L87)).
 
 ### In the browser
 
