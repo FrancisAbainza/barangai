@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -16,6 +17,8 @@ interface DocumentRequestRejectionFormProps {
   defaultValues?: Partial<DocumentRequestRejectionFormValues>;
   onSubmit: (data: DocumentRequestRejectionFormValues) => Promise<void>;
   onCancel?: () => void;
+  // Shown beside the submit button.
+  secondaryButton?: ReactNode;
 }
 
 const baseDefaults: DocumentRequestRejectionFormValues = {
@@ -27,6 +30,7 @@ export default function DocumentRequestRejectionForm({
   defaultValues,
   onSubmit,
   onCancel,
+  secondaryButton,
 }: DocumentRequestRejectionFormProps) {
   const {
     register,
@@ -67,12 +71,13 @@ export default function DocumentRequestRejectionForm({
           )}
         />
 
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           {onCancel && (
             <Button type="button" variant="outline" onClick={onCancel}>
               Cancel
             </Button>
           )}
+          {secondaryButton}
           <Button type="submit" variant="destructive" className="gap-2">
             {isSubmitting ? (
               <>

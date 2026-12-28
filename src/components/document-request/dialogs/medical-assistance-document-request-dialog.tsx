@@ -38,7 +38,6 @@ export default function MedicalAssistanceDocumentRequestDialog({
         situationDescription: data.situationDescription,
         supportingDocuments,
         receiveVia: data.receiveVia,
-        preferredClaimAt: new Date(data.preferredClaimAt),
       });
     },
     onSuccess: () => {

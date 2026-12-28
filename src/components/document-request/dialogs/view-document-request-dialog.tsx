@@ -1,20 +1,28 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useUser } from "@clerk/nextjs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Ban, FileText, IdCard, PackageCheck, UserCog, UserRound } from "lucide-react";
+import { Ban, FileText, IdCard, ListChecks, PackageCheck, UserCog, UserRound } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import MediaLightbox from "@/components/media-lightbox";
 import MediaPreviewList from "@/components/media-preview-list";
 import ReceiptCheckResult from "@/components/receipt-check-result";
+import SetDocumentRequestStatus from "@/components/document-request/set-document-request-status";
 import { formatPaymentReferenceNumber } from "@/lib/payment-receipt";
 import { isAdminRole } from "@/lib/roles";
 import { fetchFile } from "@/lib/storage";
@@ -36,6 +44,11 @@ interface ViewDocumentRequestDialogProps {
   request: DocumentRequestWithRequester;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  // Called after an admin sets the status here, which also closes the dialog.
+  onStatusSaved?: () => void;
+  // Adds a button to the Set Status tab for going on with another request instead.
+  onSkip?: () => void;
+  isSkipping?: boolean;
 }
 
 function ValidIdPreview({ label, item }: { label: string; item: MediaItem | undefined }) {
@@ -58,6 +71,9 @@ export default function ViewDocumentRequestDialog({
   request,
   open,
   onOpenChange,
+  onStatusSaved,
+  onSkip,
+  isSkipping,
 }: ViewDocumentRequestDialogProps) {
   const paymentReceipt = request.paymentReceipt as MediaItem[];
   const supportingDocuments = request.supportingDocuments as MediaItem[];
@@ -74,6 +90,7 @@ export default function ViewDocumentRequestDialog({
   // An online soft copy counts as claimed once its requester opens it while it's Ready for Pickup.
   const { user } = useUser();
   const isAdmin = isAdminRole(user?.publicMetadata?.role as string | undefined);
+  const canSetStatus = isAdmin && (request.status === "Pending" || request.status === "Processing");
   const queryClient = useQueryClient();
   const { mutate: claimSoftCopy } = useMutation({
     mutationFn: () => claimSoftCopyDocumentRequest(request.id),
@@ -89,14 +106,30 @@ export default function ViewDocumentRequestDialog({
     if (shouldClaimSoftCopy) claimSoftCopy();
   }, [shouldClaimSoftCopy, claimSoftCopy]);
 
+  // Skipping shows another request in the same dialog, which may be scrolled down.
+  const contentRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    contentRef.current?.scrollTo(0, 0);
+  }, [request.id]);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent ref={contentRef} className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{request.documentType} Request</DialogTitle>
+          <DialogTitle>
+            {request.documentType} Request ({formatReferenceNumber(request.id)})
+          </DialogTitle>
+          {isAdmin && (
+            <DialogDescription>Requested by {request.requesterName}</DialogDescription>
+          )}
         </DialogHeader>
 
-        <Tabs defaultValue="request">
+        {/* An admin starts over, with empty forms, when the request changes. Not a resident, whose
+            soft copy becomes Claimed while they may have it open. */}
+        <Tabs
+          key={canSetStatus ? `${request.id}-${request.updatedAt.getTime()}` : request.id}
+          defaultValue="request"
+        >
           <TabsList className="w-full">
             <TabsTrigger value="request" className="flex-1" aria-label="Request Info">
               <FileText />
@@ -106,6 +139,12 @@ export default function ViewDocumentRequestDialog({
               <IdCard />
               <span className="hidden sm:inline">Requester Info</span>
             </TabsTrigger>
+            {canSetStatus && (
+              <TabsTrigger value="status" className="flex-1" aria-label="Set Status">
+                <ListChecks />
+                <span className="hidden sm:inline">Set Status</span>
+              </TabsTrigger>
+            )}
           </TabsList>
 
           <TabsContent value="request" className="space-y-4 pt-2">
@@ -190,13 +229,6 @@ export default function ViewDocumentRequestDialog({
               <FieldLabel>Receive Document Via</FieldLabel>
               <p className="text-sm">{request.receiveVia}</p>
             </Field>
-
-            {request.preferredClaimAt && (
-              <Field>
-                <FieldLabel>Preferred Claim Date &amp; Time</FieldLabel>
-                <p className="text-sm">{formatDateTime(request.preferredClaimAt)}</p>
-              </Field>
-            )}
 
             <Field>
               <FieldLabel>Submission Date</FieldLabel>
@@ -339,6 +371,21 @@ export default function ViewDocumentRequestDialog({
               </Button>
             </DialogFooter>
           </TabsContent>
+
+          {canSetStatus && (
+            // Stays mounted, so going back to check the request keeps what was typed here.
+            <TabsContent value="status" forceMount className="pt-2 data-[state=inactive]:hidden">
+              <SetDocumentRequestStatus
+                request={request}
+                onSaved={() => {
+                  onOpenChange(false);
+                  onStatusSaved?.();
+                }}
+                onSkip={onSkip}
+                isSkipping={isSkipping}
+              />
+            </TabsContent>
+          )}
         </Tabs>
       </DialogContent>
     </Dialog>

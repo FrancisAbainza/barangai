@@ -55,7 +55,6 @@ export default function ClearanceDocumentRequestDialog({
         proofOfEligibility,
         eligibleForFreeCertification: data.eligibleForFreeCertification,
         receiveVia: data.receiveVia,
-        preferredClaimAt: new Date(data.preferredClaimAt),
       });
       return result?.error;
     },

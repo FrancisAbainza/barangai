@@ -202,7 +202,6 @@ export const documentRequestsTable = pgTable(
     eligibleForFreeCertification: boolean().notNull().default(false),
     receiveVia: varchar({ length: 255 }).notNull(),
     // Only set for "Pickup at Barangay Hall".
-    preferredClaimAt: timestamp(),
     status: documentRequestStatusEnum().notNull().default("Pending"),
     handlerId: varchar({ length: 255 }),
     readyForPickupAt: timestamp(),

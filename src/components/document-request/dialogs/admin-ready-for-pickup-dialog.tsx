@@ -1,12 +1,9 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import type { DocumentRequestPickupFormValues } from "@/schemas/document-request-pickup-schema";
 import DocumentRequestPickupForm from "@/components/document-request/forms/document-request-pickup-form";
-import { uploadFile } from "@/lib/storage";
-import { setDocumentRequestStatus } from "@/actions/document-requests";
+import { useSetDocumentRequestStatus } from "@/hooks/use-set-document-request-status";
+import { defaultPickupMessage, ONLINE_SOFT_COPY_DELIVERY_METHOD } from "@/lib/pages/document-requests";
 import type { DocumentRequest } from "@/db/schema";
 
 interface AdminReadyForPickupDialogProps {
@@ -20,33 +17,7 @@ export default function AdminReadyForPickupDialog({
   open,
   onOpenChange,
 }: AdminReadyForPickupDialogProps) {
-  const queryClient = useQueryClient();
-
-  const { mutateAsync: submitPickupDetails } = useMutation({
-    mutationFn: async (data: DocumentRequestPickupFormValues) => {
-      const attachments = await Promise.all(
-        data.attachments.map(async (item) => {
-          if (!item.file) return item;
-          const key = await uploadFile(item.file, "document-requests/pickup-attachments");
-          return { ...item, key, file: undefined };
-        })
-      );
-
-      const result = await setDocumentRequestStatus(request.id, "Ready for Pickup", {
-        message: data.message,
-        attachments,
-      });
-      if (result?.error) throw new Error(result.error);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["document-requests"] });
-      toast.success("Request marked as Ready for Pickup.");
-      onOpenChange(false);
-    },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Failed to update status. Please try again.");
-    },
-  });
+  const { saveStatus } = useSetDocumentRequestStatus(request, () => onOpenChange(false));
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -56,10 +27,9 @@ export default function AdminReadyForPickupDialog({
         </DialogHeader>
 
         <DocumentRequestPickupForm
-          onSubmit={async (data) => {
-            // onError already shows it, and an uncaught error opens Next.js's error screen in development.
-            await submitPickupDetails(data).catch(() => {});
-          }}
+          isSoftCopy={request.receiveVia === ONLINE_SOFT_COPY_DELIVERY_METHOD}
+          defaultValues={{ message: defaultPickupMessage(request) }}
+          onSubmit={(data) => saveStatus({ status: "Ready for Pickup", ...data })}
           onCancel={() => onOpenChange(false)}
         />
       </DialogContent>

@@ -4,7 +4,7 @@ This traces the code behind [document requests](../features/document-requests.md
 
 The other five document types follow the same path with their own dialog and form. They have no payment receipt, and three of them upload supporting documents the same way the receipt is uploaded here.
 
-Line numbers are as of November 4, 2026. If they've shifted, search for the quoted code.
+Line numbers are as of November 4, 2026, except in the two admin sections (steps 13-28) and "Other paths", which are as of December 28, 2026. If they've shifted, search for the quoted code.
 
 ## Submitting a request
 
@@ -70,7 +70,6 @@ const isPickup = watch("receiveVia") === PICKUP_DELIVERY_METHOD;
 These re-run whenever the resident changes the purpose or delivery method. With "Clearance for Local Employment" and Online Soft Copy, `isFree` and `isPickup` are both false:
 
 - Line 137 shows the receipt field, since the purpose isn't free. Line 145 leaves out "(optional)", since it isn't a pickup.
-- Line 164 hides the preferred claim time, which only pickups need.
 
 **6.** [file-uploader.tsx:166-175](../../src/components/file-uploader.tsx#L166-L175)
 
@@ -103,7 +102,6 @@ onSubmit={handleSubmit((data) =>
 **Submit Request** runs `handleSubmit`, which checks the values against `clearanceDocumentRequestFormSchema` first:
 
 - [clearance-document-request-schema.ts:18-24](../../src/schemas/clearance-document-request-schema.ts#L18-L24) A paid purpose delivered as a soft copy needs a receipt. Without one, the field shows "Upload your GCash payment receipt" and nothing is sent.
-- [clearance-document-request-schema.ts:25](../../src/schemas/clearance-document-request-schema.ts#L25) runs `checkPreferredClaimAt` ([preferred-claim-schema.ts:11](../../src/schemas/preferred-claim-schema.ts#L11)), which needs a claim time only for pickups.
 
 The values pass, so `onSubmit` runs. Line 89's `fieldset disabled={isSubmitting}` locks the form until it finishes.
 
@@ -139,11 +137,10 @@ await createDocumentRequest({
   paymentReceipt,
   paymentReferenceNumber: data.paymentReferenceNumber,
   receiveVia: data.receiveVia,
-  preferredClaimAt: new Date(data.preferredClaimAt),
 });
 ```
 
-`createDocumentRequest` is a server action, so this sends a request to the server and waits for it. The claim time is turned into a `Date` here in the browser, since the server runs in UTC. A soft copy has no claim time, and the empty string arrives as `null` (the comment at [document-requests.ts:27-28](../../src/actions/document-requests.ts#L27-L28)).
+`createDocumentRequest` is a server action, so this sends a request to the server and waits for it.
 
 ### On the server
 
@@ -162,13 +159,11 @@ Runs `requireSubmitter()`:
 **11.** [document-requests.ts:35-46](../../src/actions/document-requests.ts#L35-L46)
 
 ```ts
-const isPickup = data.receiveVia === PICKUP_DELIVERY_METHOD;
 await db.insert(documentRequestsTable).values({
   documentType: data.documentType,
   requesterId: userId,
   // …
   receiveVia: data.receiveVia,
-  preferredClaimAt: isPickup ? data.preferredClaimAt : null,
 });
 ```
 
@@ -196,104 +191,115 @@ If anything in steps 8-11 threw, lines 49-51 show "Failed to submit request. Ple
 
 ## Marking it Processing
 
-An admin opens `/portal/document-request`, finds the request (DR-12) in the table, and picks **Set status → Processing** from its actions menu ([admin-document-request.tsx:382](../../src/components/document-request/admin-document-request.tsx#L382)).
+An admin opens `/portal/document-request` and clicks **Review next** in the banner. It opens the request (DR-12), and after checking it, the admin sets it to **Processing** in the **Set Status** tab.
 
 ### In the browser
 
-**13.** [document-request-actions-menu.tsx:119-125](../../src/components/document-request/document-request-actions-menu.tsx#L119-L125)
+**13.** [admin-document-request.tsx:166-174](../../src/components/document-request/admin-document-request.tsx#L166-L174)
 
 ```tsx
-{documentRequestStatusEnum.enumValues
-  .filter((status) => status !== "Claimed" || request.receiveVia === PICKUP_DELIVERY_METHOD)
-  .map((status) => (
-    <DropdownMenuItem
-      key={status}
-      disabled={status === request.status || isChangingStatus}
-      onSelect={() => handleStatusSelect(status)}
+const {
+  data: queue,
+  dataUpdatedAt: queueUpdatedAt,
+  refetch: refetchQueue,
+} = useQuery({
+  queryKey: ["document-requests", "admin", "queue"],
+  queryFn: () => getDocumentRequestQueue(seenIds.current),
+  refetchInterval: 60_000,
+});
 ```
 
-The submenu lists every status but the current one, which is disabled. Claimed is offered only for pickups, since a soft copy is claimed when the resident opens it (step 31).
+Loads what the banner and the stat cards below it show, and loads it again every minute. On the server, `getDocumentRequestQueue` ([document-requests.ts:378-407](../../src/actions/document-requests.ts#L378-L407)) gets every Pending request and the Processing ones that this admin is handling, oldest first. Another admin's are only in the table. The next one is the first that isn't in `seenIds`, the requests that the admin already skipped or saved (line 394). Otherwise, one that was just set to Processing would come right back. The banner always shows the first one in the queue, and `next` is for the prompt in step 21.
 
-**14.** [document-request-actions-menu.tsx:73-83](../../src/components/document-request/document-request-actions-menu.tsx#L73-L83)
+`SubmissionQueueBanner` shows that as "5 requests to review" and "Next: Barangay Clearance for Juan Dela Cruz, submitted December 28, 2026" (`nextRequestLabel`, [lib/pages/document-requests.ts:77-83](../../src/lib/pages/document-requests.ts#L77-L83)).
+
+**14.** [admin-document-request.tsx:183-199](../../src/components/document-request/admin-document-request.tsx#L183-L199)
 
 ```tsx
-function handleStatusSelect(status: DocumentRequest["status"]) {
-  // Coming back from Claimed keeps the pickup details that were already filled in.
-  if (status === "Ready for Pickup" && request.status !== "Claimed") {
-    setReadyForPickupOpen(true);
-    return;
-  }
-  if (status === "Rejected") {
-    setRejectOpen(true);
-    return;
-  }
-  changeStatus(status);
+async function reviewNext() {
+  // …
+  const { data: latestQueue, isError } = await refetchQueue();
+  // …
+  const next = latestQueue?.next;
+  // …
+  queryClient.setQueryData(["document-requests", "admin", "view", next.id], next);
+  setSavedAt(null);
+  setQueuedId(next.id);
+  setViewId(next.id);
 }
 ```
 
-Processing needs no details, so it goes straight to `changeStatus`.
+**Review next** in the banner empties `seenIds` first (`reviewFromBanner`, line 201), so it always starts from the beginning of the queue. Then this loads the queue again, so it goes past a request that another admin has finished since. The request goes into the cache under the key that line 157 reads, so the dialog doesn't have to fetch it, and `setViewId` adds `?view=12` to the URL, which opens the dialog. `queuedId` keeps which request was opened from the banner, for step 21. Clicking a row in the table only calls `setViewId` (line 422).
 
-**15.** [document-request-actions-menu.tsx:51-62](../../src/components/document-request/document-request-actions-menu.tsx#L51-L62)
+**15.** [view-document-request-dialog.tsx:375-379](../../src/components/document-request/dialogs/view-document-request-dialog.tsx#L375-L379)
 
 ```tsx
-const hasPickupAttachments = request.status === "Ready for Pickup" || request.status === "Claimed";
-if (hasPickupAttachments && status !== "Ready for Pickup" && status !== "Claimed") {
-  // …deleteFile for each pickup attachment
-}
-if (request.status === "Rejected" && status !== "Rejected") {
-  // …deleteFile for each rejection attachment
-}
-await setDocumentRequestStatus(request.id, status);
+{canSetStatus && (
+  // Stays mounted, so going back to check the request keeps what was typed here.
+  <TabsContent value="status" forceMount className="pt-2 data-[state=inactive]:hidden">
+    <SetDocumentRequestStatus
+      request={request}
 ```
 
-Moving away from Ready for Pickup or Claimed, or from Rejected, would delete that status's attachments from R2 first. The request is Pending, so nothing is deleted, and it calls the server action.
+The first two tabs show the request and the requester. Admins also get **Set Status** while the request is Pending or Processing (`canSetStatus`, line 93). With `forceMount`, a half-typed reason is still there after going back to check the receipt. If the request itself changes, the `key` on line 130 starts the tabs over with empty forms.
+
+The tab also has **Skip for now** if the request was opened from the banner and isn't the only one left. `skip` ([admin-document-request.tsx:206-209](../../src/components/document-request/admin-document-request.tsx#L206-L209)) adds it to `seenIds` and opens the next one, without saving anything.
+
+**16.** [use-set-document-request-status.ts:31-36](../../src/hooks/use-set-document-request-status.ts#L31-L36)
+
+```ts
+const result = await setDocumentRequestStatus(
+  request.id,
+  status,
+  message ? { message, attachments: uploaded } : undefined,
+  request.updatedAt
+);
+```
+
+Processing asks for nothing, so picking it only shows a button, which calls `saveStatus({ status: "Processing" })` ([set-document-request-status.tsx:87](../../src/components/document-request/set-document-request-status.tsx#L87)). All three choices in the tab save through this hook. Here there's nothing to upload and no message, so it only sends the status, and the `updatedAt` of the request that the admin is looking at.
 
 ### On the server
 
-**16.** [document-requests.ts:288](../../src/actions/document-requests.ts#L288)
+**17.** [document-requests.ts:455-473](../../src/actions/document-requests.ts#L455-L473)
 
 ```ts
 const handlerId = await requireAdmin();
-```
-
-Throws unless the caller is an admin ([auth.ts:14-19](../../src/lib/auth.ts#L14-L19)), and returns their id.
-
-**17.** [document-requests.ts:290-294](../../src/actions/document-requests.ts#L290-L294)
-
-```ts
+// …
 const [existing] = await db
   .select()
   .from(documentRequestsTable)
   .where(eq(documentRequestsTable.id, id));
-if (!existing) throw new Error("Document request not found");
+if (!existing) return { error: "This request was deleted, so its status can't be changed." };
+// …
+if (seenUpdatedAt && existing.updatedAt.getTime() !== seenUpdatedAt.getTime()) {
 ```
 
-Loads the request as it is before the change, for the old status and the requester.
+Throws unless the caller is an admin ([auth.ts:16-21](../../src/lib/auth.ts#L16-L21)), and returns their id. Then it loads the request as it is now. Editing a request or changing its status always sets a new `updatedAt`, so a different one means that the resident edited it, or another admin handled it, while the dialog was open. Nothing is saved then, and the admin is told which of the two happened.
 
-**18.** [document-requests.ts:296-316](../../src/actions/document-requests.ts#L296-L316)
+**18.** [document-requests.ts:496-517](../../src/actions/document-requests.ts#L496-L517)
 
 ```ts
-await db
+const updated = await db
   .update(documentRequestsTable)
   .set({
     status,
     handlerId: status === "Pending" ? null : handlerId,
+    // …
     claimedAt: status === "Claimed" ? new Date() : null,
     updatedAt: new Date(),
+    // …
     ...(status === "Ready for Pickup" || status === "Claimed"
       ? details
         ? { pickupMessage: details.message, pickupAttachments: details.attachments ?? [] }
         : {}
       : { pickupMessage: null, pickupAttachments: [] }),
-    ...(status === "Rejected"
-      ? // …the same for the rejection
-      : { rejectionReason: null, rejectionAttachments: [] }),
+    // …
   })
 ```
 
-Saves Processing, with the admin as its handler. That's what the "Only show requests I'm handling" filter and the AI assistant's `getHandledSubmissions` go by. Processing is neither Ready for Pickup, Claimed nor Rejected, so the pickup and rejection details are cleared (lines 309 and 314).
+Saves Processing, with the admin as its handler. That's what the "Only show requests I'm handling" filter and the AI assistant's `getHandledSubmissions` go by. Processing is neither Ready for Pickup, Claimed nor Rejected, so the pickup and rejection details are cleared (lines 511 and 516).
 
-**19.** [document-requests.ts:318-326](../../src/actions/document-requests.ts#L318-L326)
+**19.** [document-requests.ts:532-540](../../src/actions/document-requests.ts#L532-L540)
 
 ```ts
 await notifyStatusChange({
@@ -309,7 +315,7 @@ await notifyStatusChange({
 
 Notifies the requester: "Your Barangay Clearance request is now Processing.", linking to `/portal/document-request?view=12`. From here it's the same code as a complaint's status change, line by line in [Phone notifications](phone-notifications.md#sending-a-status-change) (steps 6-20): it saves the in-app notification, and pushes to the resident's phone after the response has gone out.
 
-**20.** [document-requests.ts:328-334](../../src/actions/document-requests.ts#L328-L334)
+**20.** [document-requests.ts:542-548](../../src/actions/document-requests.ts#L542-L548)
 
 ```ts
 await logAudit({
@@ -321,91 +327,99 @@ await logAudit({
 });
 ```
 
-Records "Changed DR-12 (Barangay Clearance) from Pending to Processing" on the Audit Logs page. `logAudit` ([audit.ts:138-149](../../src/lib/audit.ts#L138-L149)) reads the admin and their role from the session and inserts an `audit_logs` row. There's no message, so there are no changes.
+Records "Changed DR-12 (Barangay Clearance) from Pending to Processing" on the Audit Logs page. `logAudit` ([audit.ts:112-137](../../src/lib/audit.ts#L112-L137)) reads the admin and their role from the session and inserts an `audit_logs` row. There's no message, so there are no changes.
 
 ### Back in the browser
 
-**21.** [document-request-actions-menu.tsx:64-67](../../src/components/document-request/document-request-actions-menu.tsx#L64-L67)
+**21.** [use-set-document-request-status.ts:43-57](../../src/hooks/use-set-document-request-status.ts#L43-L57)
 
-```tsx
-onSuccess: (_data, status) => {
-  queryClient.invalidateQueries({ queryKey: ["document-requests"] });
-  toast.success(`Request marked as ${status}.`);
+```ts
+onSuccess: (_data, { status }) => {
+  toast.success(status === "Rejected" ? "Request rejected." : `Request marked as ${status}.`);
 },
+// …
+onSettled: () => {
+  queryClient.invalidateQueries({ queryKey: ["document-requests"] });
+},
+// …
+  await mutateAsync(change, { onSuccess: onSaved }).catch(() => {});
 ```
 
-The table fetches again and shows Processing, with the admin as the handler. An error shows its message as a toast (lines 68-70), and the status stays as it was.
+The toast says "Request marked as Processing.", and the table and the banner load again. Then `onSaved` closes the dialog and calls `onStatusSaved` ([view-document-request-dialog.tsx:380-383](../../src/components/document-request/dialogs/view-document-request-dialog.tsx#L380-L383)).
+
+`onStatusSaved` runs `handleStatusSaved` ([admin-document-request.tsx:211-215](../../src/components/document-request/admin-document-request.tsx#L211-L215)), which adds DR-12 to `seenIds` and loads the queue again. The request was opened from the banner, so its id is `queuedId`, and `NextSubmissionDialog` opens. It shows how many are left and which one is next, once the queue has loaded again after the save (`queueUpdatedAt < savedAt`, line 470). **Review next** in the prompt goes back to step 14. This time, the admin clicks **Done for now**.
+
+If the server returned an error instead, the toast shows it and the dialog stays open. The request loads again then too, so the dialog shows it as it is now.
 
 ## Marking it Ready for Pickup
 
-The admin prepares the clearance, then picks **Set status → Ready for Pickup**.
+DR-12 is still one of this admin's requests to review, since they're the one handling it. The next time they click **Review next** in the banner, it starts from the beginning of the queue again, so DR-12 comes up again. The clearance is prepared by now.
 
 ### In the browser
 
-**22.** [document-request-actions-menu.tsx:75-77](../../src/components/document-request/document-request-actions-menu.tsx#L75-L77)
+**22.** [view-document-request-dialog.tsx:129-132](../../src/components/document-request/dialogs/view-document-request-dialog.tsx#L129-L132)
 
 ```tsx
-if (status === "Ready for Pickup" && request.status !== "Claimed") {
-  setReadyForPickupOpen(true);
-  return;
+<Tabs
+  key={canSetStatus ? `${request.id}-${request.updatedAt.getTime()}` : request.id}
+  defaultValue="request"
+>
+```
+
+The dialog opens on **Request Info** again, and the admin goes to the **Set Status** tab. **Ready for Pickup** is already chosen there, and Processing isn't offered again.
+
+**23.** [document-request-pickup-schema.ts:7-14](../../src/schemas/document-request-pickup-schema.ts#L7-L14)
+
+```ts
+export function getDocumentRequestPickupFormSchema(isSoftCopy: boolean) {
+  const attachments = z.array(z.custom<MediaItem>());
+
+  return z.object({
+    message: z.string().min(1, "Enter a message for the requester"),
+    attachments: isSoftCopy ? attachments.min(1, SOFT_COPY_REQUIRED_ERROR) : attachments,
+  });
 }
 ```
 
-Ready for Pickup needs a message, so instead of changing the status, this opens `AdminReadyForPickupDialog` (lines 148-152). Coming back from Claimed would skip the dialog and keep the message already given.
+The form's message is already filled in with "Your Barangay Clearance request is ready. The soft copy is attached." (`defaultPickupMessage`, [lib/pages/document-requests.ts:67-74](../../src/lib/pages/document-requests.ts#L67-L74)), and the admin can change it. They drop the clearance's PDF on the uploader ([document-request-pickup-form.tsx:64-80](../../src/components/document-request/forms/document-request-pickup-form.tsx#L64-L80), up to 5 files). A soft copy needs at least one file, since that's the document the resident receives. For a pickup, attachments are optional.
 
-**23.** [document-request-pickup-schema.ts:4-7](../../src/schemas/document-request-pickup-schema.ts#L4-L7)
+**24.** [use-set-document-request-status.ts:24-29](../../src/hooks/use-set-document-request-status.ts#L24-L29)
 
 ```ts
-export const documentRequestPickupFormSchema = z.object({
-  message: z.string().min(1, "Enter a message for the requester"),
-  attachments: z.array(z.custom<MediaItem>()),
-});
-```
-
-The admin types a message for the resident and drops the clearance's PDF on the uploader ([document-request-pickup-form.tsx:65-70](../../src/components/document-request/forms/document-request-pickup-form.tsx#L65-L70), up to 5 files). The message is required, and the attachments are optional. For a soft copy, the attachment is the document the resident receives.
-
-**24.** [admin-ready-for-pickup-dialog.tsx:27-33](../../src/components/document-request/dialogs/admin-ready-for-pickup-dialog.tsx#L27-L33)
-
-```tsx
-const attachments = await Promise.all(
-  data.attachments.map(async (item) => {
-    if (!item.file) return item;
-    const key = await uploadFile(item.file, "document-requests/pickup-attachments");
-    return { ...item, key, file: undefined };
-  })
+const uploaded = await uploadAddedFiles(
+  attachments,
+  status === "Rejected"
+    ? "document-requests/rejection-attachments"
+    : "document-requests/pickup-attachments"
 );
 ```
 
-Uploads the PDF the same way as the receipt in step 8, under `document-requests/pickup-attachments`.
+Uploads the PDF under `document-requests/pickup-attachments`. `uploadAddedFiles` ([storage.ts:48-59](../../src/lib/storage.ts#L48-L59)) uploads each new file the same way as the receipt in step 8.
 
-**25.** [admin-ready-for-pickup-dialog.tsx:35-38](../../src/components/document-request/dialogs/admin-ready-for-pickup-dialog.tsx#L35-L38)
-
-```tsx
-await setDocumentRequestStatus(request.id, "Ready for Pickup", {
-  message: data.message,
-  attachments,
-});
-```
-
-The same server action as step 16, this time with `details`.
+**25.** The hook calls the same server action as in step 16, this time with `details`: the message and the uploaded file. If the server returns an error, line 39 deletes the file it just uploaded, because trying again uploads it again.
 
 ### On the server
 
-**26.** Steps 16 and 17 run again. Then, in the update:
+**26.** Step 17 runs again. Then:
 
-[document-requests.ts:305-307](../../src/actions/document-requests.ts#L305-L307)
+[document-requests.ts:479-486](../../src/actions/document-requests.ts#L479-L486)
 
 ```ts
-...(status === "Ready for Pickup" || status === "Claimed"
-  ? details
-    ? { pickupMessage: details.message, pickupAttachments: details.attachments ?? [] }
+if (
+  status === "Ready for Pickup" &&
+  existing.receiveVia === ONLINE_SOFT_COPY_DELIVERY_METHOD &&
+  details &&
+  !details.attachments?.length
+) {
+  return { error: SOFT_COPY_REQUIRED_ERROR };
+}
 ```
 
-The status is Ready for Pickup and there are details, so the message and the PDF's key are saved on the request.
+The server also refuses a soft copy without a file. This one has it, so step 18 saves the message and the PDF's key on the request (line 509).
 
-**27.** Step 19 notifies the resident: "Your Barangay Clearance request is now Ready for Pickup." Step 20 logs it with the message as a change (line 333), so the Audit Logs page shows what the admin told the resident.
+**27.** Step 19 notifies the resident: "Your Barangay Clearance request is now Ready for Pickup." Step 20 logs it with the message as a change (line 547), so the Audit Logs page shows what the admin told the resident.
 
-**28.** [admin-ready-for-pickup-dialog.tsx:40-44](../../src/components/document-request/dialogs/admin-ready-for-pickup-dialog.tsx#L40-L44) The table fetches again, the toast says "Request marked as Ready for Pickup.", and the dialog closes.
+**28.** Step 21 runs again: the toast says "Request marked as Ready for Pickup.", the table and the banner load again, and the dialog closes. `NextSubmissionDialog` opens again. After the last one of the round, it only closes, and says how many are still unfinished. If the admin had opened the request from the table instead, nothing would ask about the next one.
 
 ## The resident opens it
 
@@ -424,7 +438,7 @@ const { data: fetchedRequest } = useQuery({
 });
 ```
 
-`useViewParam` reads `12` from `?view=` ([use-view-param.ts:21-23](../../src/hooks/use-view-param.ts#L21-L23)), and the query fetches that request. On the server, `getDocumentRequestById` ([document-requests.ts:138-147](../../src/actions/document-requests.ts#L138-L147)) adds `requesterId = <the user>` for residents (line 143), so a resident can't open someone else's request by changing the number.
+`useViewParam` reads `12` from `?view=` ([use-view-param.ts:24-26](../../src/hooks/use-view-param.ts#L24-L26)), and the query fetches that request. On the server, `getDocumentRequestById` ([document-requests.ts:138-147](../../src/actions/document-requests.ts#L138-L147)) adds `requesterId = <the user>` for residents (line 143), so a resident can't open someone else's request by changing the number.
 
 **30.** [resident-document-request.tsx:129](../../src/components/document-request/resident-document-request.tsx#L129) and [lines 270-272](../../src/components/document-request/resident-document-request.tsx#L270-L272)
 
@@ -494,7 +508,8 @@ The **Ready for Pickup** box shows the admin's message and the PDF. Its link is 
 
 ## Other paths
 
-- **Pickup instead of a soft copy.** At step 5, `isPickup` is true. The receipt is optional, since the resident can pay at the hall, and `PreferredClaimField` asks for a claim day and time, which `checkPreferredClaimAt` requires. Step 11 saves it as `preferredClaimAt`. Opening Submission Info doesn't claim a pickup. Instead, the admin picks **Set status → Claimed** when the resident collects it: step 18 sets `claimedAt` (line 301) and, with no `details`, keeps the pickup message and attachments (line 308).
-- **Rejecting.** At step 14, Rejected opens `AdminRejectDocumentRequestDialog`, which works like steps 23-25 with a required reason and the `document-requests/rejection-attachments` prefix. Step 18 saves them as `rejectionReason` and `rejectionAttachments` (lines 310-313).
-- **Leaving Ready for Pickup, Claimed or Rejected.** Step 15 deletes that status's attachments from R2 once the status has changed, through `DELETE /api/r2` ([r2/route.ts:76-95](../../src/app/api/r2/route.ts#L76-L95)), which lets admins delete any key. Step 18 clears the message. A rejected request can't leave Rejected if its payment reference number was used for another submission since ([document-requests.ts:500-506](../../src/actions/document-requests.ts#L500-L506)).
-- **Deleting.** `deleteDocumentRequest` ([document-requests.ts:246-276](../../src/actions/document-requests.ts#L246-L276)) lets the requester delete their own Pending request and admins delete any. Only an admin's delete notifies the requester (`notifyDeletion` skips the person deleting) and is audit logged.
+- **Pickup instead of a soft copy.** At step 5, `isPickup` is true. The receipt is optional, since the resident can pay at the hall. Opening Submission Info doesn't claim a pickup. Instead, when the resident collects it, the admin picks **Set status → Claimed** in the actions menu: step 18 sets `claimedAt` (line 503) and, with no `details`, keeps the pickup message and attachments (line 510).
+- **Rejecting.** In the **Set Status** tab, Rejected works like steps 23-25 with a required reason, optional attachments and the `document-requests/rejection-attachments` prefix. Step 18 saves them as `rejectionReason` and `rejectionAttachments` (lines 512-516).
+- **From the actions menu.** The ⋯ menu of each row in the table also has **Set status**, even for finished requests, which have no **Set Status** tab. It lists every status but Expired, and Claimed only for a pickup that's Ready for Pickup, since a soft copy is claimed when the resident opens it (step 31). Ready for Pickup and Rejected open their own dialogs, with the same forms and `useSetDocumentRequestStatus` ([document-request-actions-menu.tsx:83-94](../../src/components/document-request/document-request-actions-menu.tsx#L83-L94)). The other statuses call the server action right away through `changeStatus` ([lines 50-81](../../src/components/document-request/document-request-actions-menu.tsx#L50-L81)), without an `updatedAt`, so step 17 doesn't check whether the request changed.
+- **Leaving Ready for Pickup, Claimed or Rejected.** In the actions menu, `changeStatus` deletes that status's attachments from R2 once the status has changed, through `DELETE /api/r2` ([r2/route.ts:85-106](../../src/app/api/r2/route.ts#L85-L106)), which lets admins delete any key. Step 18 clears the message. A rejected request can't leave Rejected if its payment reference number was used for another submission since ([document-requests.ts:489-494](../../src/actions/document-requests.ts#L489-L494)).
+- **Deleting.** `deleteDocumentRequest` ([document-requests.ts:409-439](../../src/actions/document-requests.ts#L409-L439)) lets the requester delete their own Pending request and admins delete any. Only an admin's delete notifies the requester (`notifyDeletion` skips the person deleting) and is audit logged.

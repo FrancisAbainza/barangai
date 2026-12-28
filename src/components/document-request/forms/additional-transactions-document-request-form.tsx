@@ -19,7 +19,6 @@ import { getBarangaySettings } from "@/actions/settings";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Loader2, Send } from "lucide-react";
-import PreferredClaimField from "./preferred-claim-field";
 import FileUploadField from "@/components/file-upload-field";
 import ReceiptReadingNotice from "@/components/receipt-reading-notice";
 import { useReceiptReading } from "@/hooks/use-receipt-reading";
@@ -48,7 +47,6 @@ const baseDefaults: AdditionalTransactionsDocumentRequestFormValues = {
   supportingDocuments: [],
   proofOfEligibility: [],
   receiveVia: ADDITIONAL_TRANSACTIONS_DELIVERY_METHODS[0],
-  preferredClaimAt: "",
 };
 
 export default function AdditionalTransactionsDocumentRequestForm({
@@ -242,20 +240,6 @@ export default function AdditionalTransactionsDocumentRequestForm({
         )}
 
         {!feeIsWaived && <ReceiptReadingNotice receipt={receipt} />}
-
-        {isPickup && (
-          <Controller
-            name="preferredClaimAt"
-            control={control}
-            render={({ field, fieldState }) => (
-              <PreferredClaimField
-                value={field.value}
-                onChange={field.onChange}
-                error={fieldState.error}
-              />
-            )}
-          />
-        )}
 
         <div className="flex justify-end gap-2">
           {onCancel && (

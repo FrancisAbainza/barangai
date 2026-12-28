@@ -58,8 +58,26 @@ export function formatDateTime(date: Date | string) {
   });
 }
 
-// Only pickups have a preferred claim date and time.
 export const PICKUP_DELIVERY_METHOD = "Pickup at Barangay Hall";
 // A Barangay Clearance's GCash payment receipt is required for online soft copies and optional
 // for pickups.
 export const ONLINE_SOFT_COPY_DELIVERY_METHOD = "Online Soft Copy";
+
+// What the pickup form's message starts as. The admin can change it.
+export function defaultPickupMessage({
+  documentType,
+  receiveVia,
+}: Pick<DocumentRequest, "documentType" | "receiveVia">) {
+  return receiveVia === ONLINE_SOFT_COPY_DELIVERY_METHOD
+    ? `Your ${documentType} request is ready. The soft copy is attached.`
+    : `Your ${documentType} request is ready for pickup at the Barangay Hall.`;
+}
+
+// e.g. "Barangay Clearance for Juan Dela Cruz, submitted December 27, 2026"
+export function nextRequestLabel({
+  documentType,
+  requesterName,
+  createdAt,
+}: Pick<DocumentRequest, "documentType" | "createdAt"> & { requesterName: string }) {
+  return `${documentType} for ${requesterName}, submitted ${formatDate(createdAt)}`;
+}

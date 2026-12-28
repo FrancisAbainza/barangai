@@ -13,7 +13,6 @@ import type { MedicalAssistanceDocumentRequestFormValues } from "@/schemas/medic
 import type { NoObjectionDocumentRequestFormValues } from "@/schemas/no-objection-document-request-schema";
 import type { ResidencyDocumentRequestFormValues } from "@/schemas/residency-document-request-schema";
 import type { SoloParentDocumentRequestFormValues } from "@/schemas/solo-parent-document-request-schema";
-import { PICKUP_DELIVERY_METHOD } from "@/lib/pages/document-requests";
 import { deleteRemovedFiles, uploadAddedFiles } from "@/lib/storage";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import AdditionalTransactionsDocumentRequestForm from "../forms/additional-transactions-document-request-form";
@@ -39,24 +38,7 @@ type EditableDocumentRequestValues = {
   proofOfEligibility?: MediaItem[];
   eligibleForFreeCertification?: boolean;
   receiveVia: string;
-  preferredClaimAt: string;
 };
-
-function toPreferredClaimInput(value: Date | null) {
-  if (!value) return "";
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Manila",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(value);
-  const part = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((item) => item.type === type)?.value ?? "";
-  return `${part("year")}-${part("month")}-${part("day")}T${part("hour")}:${part("minute")}`;
-}
 
 export default function EditDocumentRequestDialog({
   request,
@@ -67,7 +49,6 @@ export default function EditDocumentRequestDialog({
   const paymentReceipt = request.paymentReceipt as MediaItem[];
   const supportingDocuments = request.supportingDocuments as MediaItem[];
   const proofOfEligibility = request.proofOfEligibility as MediaItem[];
-  const preferredClaimAt = toPreferredClaimInput(request.preferredClaimAt);
 
   const { mutateAsync: saveRequest } = useMutation({
     mutationFn: async (data: EditableDocumentRequestValues) => {
@@ -88,10 +69,6 @@ export default function EditDocumentRequestDialog({
         paymentReceipt: nextPaymentReceipt,
         supportingDocuments: nextSupportingDocuments,
         proofOfEligibility: nextProofOfEligibility,
-        preferredClaimAt:
-          data.receiveVia === PICKUP_DELIVERY_METHOD && data.preferredClaimAt
-            ? new Date(data.preferredClaimAt)
-            : null,
       };
       const result = await updateDocumentRequest(request.id, input);
       if (result?.error) throw new Error(result.error);
@@ -116,7 +93,6 @@ export default function EditDocumentRequestDialog({
     },
   });
 
-  const commonValues = { preferredClaimAt };
   const commonProps = {
     onCancel: () => onOpenChange(false),
     submitLabel: "Save Changes",
@@ -142,7 +118,6 @@ export default function EditDocumentRequestDialog({
             supportingDocuments,
             proofOfEligibility,
             receiveVia: request.receiveVia as ClearanceDocumentRequestFormValues["receiveVia"],
-            preferredClaimAt,
           }}
           onSubmit={onSubmit}
         />
@@ -160,7 +135,6 @@ export default function EditDocumentRequestDialog({
             supportingDocuments,
             proofOfEligibility,
             receiveVia: request.receiveVia as AdditionalTransactionsDocumentRequestFormValues["receiveVia"],
-            preferredClaimAt,
           }}
           onSubmit={onSubmit}
         />
@@ -175,7 +149,6 @@ export default function EditDocumentRequestDialog({
             otherPurpose: request.otherPurpose ?? "",
             supportingDocuments,
             receiveVia: request.receiveVia as ResidencyDocumentRequestFormValues["receiveVia"],
-            ...commonValues,
           }}
           onSubmit={onSubmit}
         />
@@ -190,7 +163,6 @@ export default function EditDocumentRequestDialog({
             otherPurpose: request.otherPurpose ?? "",
             supportingDocuments,
             receiveVia: request.receiveVia as NoObjectionDocumentRequestFormValues["receiveVia"],
-            ...commonValues,
           }}
           onSubmit={onSubmit}
         />
@@ -206,7 +178,6 @@ export default function EditDocumentRequestDialog({
             situationDescription: request.situationDescription ?? "",
             supportingDocuments,
             receiveVia: request.receiveVia as IndigencyDocumentRequestFormValues["receiveVia"],
-            ...commonValues,
           }}
           onSubmit={onSubmit}
         />
@@ -222,7 +193,6 @@ export default function EditDocumentRequestDialog({
             situationDescription: request.situationDescription ?? "",
             supportingDocuments,
             receiveVia: request.receiveVia as SoloParentDocumentRequestFormValues["receiveVia"],
-            ...commonValues,
           }}
           onSubmit={onSubmit}
         />
@@ -238,7 +208,6 @@ export default function EditDocumentRequestDialog({
             situationDescription: request.situationDescription ?? "",
             supportingDocuments,
             receiveVia: request.receiveVia as MedicalAssistanceDocumentRequestFormValues["receiveVia"],
-            ...commonValues,
           }}
           onSubmit={onSubmit}
         />

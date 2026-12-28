@@ -51,7 +51,6 @@ export function formatDocumentRequest(request: DocumentRequest) {
     documentType: request.documentType,
     purpose: request.purpose === "Other" ? request.otherPurpose : request.purpose,
     receiveVia: request.receiveVia,
-    preferredClaimAt: request.preferredClaimAt ? formatPhilippineDate(request.preferredClaimAt, true) : undefined,
     status: request.status,
     pickupMessage: truncate(request.pickupMessage),
     rejectionReason: truncate(request.rejectionReason),

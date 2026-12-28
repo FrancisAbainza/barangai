@@ -12,8 +12,6 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Loader2, Send } from "lucide-react";
-import { PICKUP_DELIVERY_METHOD } from "@/lib/pages/document-requests";
-import PreferredClaimField from "./preferred-claim-field";
 import FileUploadField from "@/components/file-upload-field";
 import {
   Select,
@@ -36,7 +34,6 @@ const baseDefaults: NoObjectionDocumentRequestFormValues = {
   otherPurpose: "",
   supportingDocuments: [],
   receiveVia: NO_OBJECTION_DELIVERY_METHODS[0],
-  preferredClaimAt: "",
 };
 
 export default function NoObjectionDocumentRequestForm({
@@ -58,7 +55,6 @@ export default function NoObjectionDocumentRequestForm({
   });
 
   const purpose = watch("purpose");
-  const receiveVia = watch("receiveVia");
 
   return (
     <form className="min-w-0" onSubmit={handleSubmit(onSubmit)}>
@@ -135,20 +131,6 @@ export default function NoObjectionDocumentRequestForm({
             </Field>
           )}
         />
-
-        {receiveVia === PICKUP_DELIVERY_METHOD && (
-          <Controller
-            name="preferredClaimAt"
-            control={control}
-            render={({ field, fieldState }) => (
-              <PreferredClaimField
-                value={field.value}
-                onChange={field.onChange}
-                error={fieldState.error}
-              />
-            )}
-          />
-        )}
 
         <div className="flex justify-end gap-2">
           {onCancel && (

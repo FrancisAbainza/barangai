@@ -1,5 +1,4 @@
 import z from "zod";
-import { checkPreferredClaimAt } from "@/schemas/preferred-claim-schema";
 import type { MediaItem } from "@/components/file-uploader";
 import { ONLINE_SOFT_COPY_DELIVERY_METHOD } from "@/lib/pages/document-requests";
 
@@ -49,7 +48,6 @@ export const clearanceDocumentRequestFormSchema = z
     supportingDocuments: z.array(z.custom<MediaItem>()).max(5, "Only up to 5 files are allowed"),
     proofOfEligibility: z.array(z.custom<MediaItem>()).max(5, "Only up to 5 files are allowed"),
     receiveVia: z.enum(CLEARANCE_DELIVERY_METHODS),
-    preferredClaimAt: z.string(),
   })
   .superRefine((data, ctx) => {
     const feeIsWaived = isClearanceFeeWaived(
@@ -92,8 +90,7 @@ export const clearanceDocumentRequestFormSchema = z
         path: ["proofOfEligibility"],
       });
     }
-  })
-  .superRefine(checkPreferredClaimAt);
+  });
 
 export type ClearanceDocumentRequestFormValues = z.infer<
   typeof clearanceDocumentRequestFormSchema

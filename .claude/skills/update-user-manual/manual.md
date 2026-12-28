@@ -1,4 +1,4 @@
-@version 1.12 · December 2026
+@version 1.13 · December 2026
 
 @part Introduction
 
@@ -468,8 +468,8 @@ When a document request form's purpose list includes **Other**, choosing it show
 
 Every document request form has a **Receive Document Via** field with two choices:
 
-- **Pickup at Barangay Hall:** you collect the printed document at the Barangay Hall. You must choose a **Preferred Claim Date & Time**. Appointments are available Monday to Friday, 8:00 AM to 5:00 PM, on any day from today up to seven days after today. The picker offers 30-minute slots, and the first time you can pick is at least 15 minutes after the current time. If no slot is left today, it suggests the next weekday at 9:00 AM. Saturdays and Sundays can't be picked. When the document is ready, its status becomes Ready for Pickup, and you claim it at the Barangay Hall. After you claim it, the barangay marks it Claimed.
-- **Online Soft Copy:** you receive a digital copy in the portal, so there's no claim date. When the document is ready, the barangay sets the request to Ready for Pickup and attaches the soft copy. Open the request's Submission Info to view and download it. Opening the Submission Info of a ready Online Soft Copy marks the request as Claimed automatically, with the date and time you opened it.
+- **Pickup at Barangay Hall:** you collect the printed document at the Barangay Hall. You don't choose a date or time when you submit the request. When the document is ready, its status becomes Ready for Pickup and you get a notification. You can then claim it at the Barangay Hall. After you claim it, the barangay marks it Claimed.
+- **Online Soft Copy:** you receive a digital copy in the portal, so you don't need to go to the Barangay Hall. When the document is ready, the barangay sets the request to Ready for Pickup and attaches the soft copy. Open the request's Submission Info to view and download it. Opening the Submission Info of a ready Online Soft Copy marks the request as Claimed automatically, with the date and time you opened it.
 
 A Pickup at Barangay Hall request that stays Ready for Pickup for seven days is marked **Expired** automatically, so collect your document within that time. This applies only to pickup requests, not to Online Soft Copy requests or other document request statuses. The portal doesn't send a notification when a request expires, so check its status in My Requests. If your request has expired, contact the barangay.
 
@@ -482,7 +482,6 @@ The Barangay Clearance request form asks for these, in this order:
 - **Supporting Documents:** required for the three business purposes (a photocopy of your lease contract and your DTI or SEC registration) and optional for the others. Up to 5 images or documents.
 - **Receive Document Via:** Pickup at Barangay Hall or Online Soft Copy.
 - **Payment Receipt (GCash Only):** for a paid purpose that isn't free for you.
-- **Preferred Claim Date & Time:** for pickups.
 
 Barangay Clearance purposes that have a fee:
 
@@ -531,7 +530,7 @@ You can pay from GCash, another e-wallet or a bank, as long as the money goes to
 
 ## Certificate of Residency request
 
-The Certificate of Residency request form asks for a **Purpose** and **Receive Document Via**, plus a **Preferred Claim Date & Time** for pickups. It has no payment step, and **Supporting Documents** is optional. Certificate of Residency purposes:
+The Certificate of Residency request form asks for a **Purpose** and **Receive Document Via**. It has no payment step, and **Supporting Documents** is optional. Certificate of Residency purposes:
 
 - Employment Requirement
 - School Requirement
@@ -543,7 +542,7 @@ The Certificate of Residency request form asks for a **Purpose** and **Receive D
 
 ## Certificate of No Objection request
 
-The Certificate of No Objection request form asks for a **Purpose** and **Receive Document Via**, plus a **Preferred Claim Date & Time** for pickups. It has no payment step, and **Supporting Documents** is optional. Certificate of No Objection purposes:
+The Certificate of No Objection request form asks for a **Purpose** and **Receive Document Via**. It has no payment step, and **Supporting Documents** is optional. Certificate of No Objection purposes:
 
 - Business Permit Application
 - Construction or Renovation
@@ -559,7 +558,7 @@ The Certificate of Indigency request form asks for:
 - **Purpose:** Medical Assistance, Financial Assistance, Educational Assistance / Scholarship, Burial Assistance, Government Subsidy Application, or Other (specify).
 - **Brief Description of the Situation:** required. Briefly describe your situation.
 - **Supporting Documents:** optional. You can submit without attachments, or upload up to 5 images or documents, for example a medical referral or a hospital bill.
-- **Receive Document Via**, plus a **Preferred Claim Date & Time** for pickups.
+- **Receive Document Via**.
 
 ## Solo Parent Certification request
 
@@ -568,7 +567,7 @@ The Solo Parent Certification request form asks for:
 - **Purpose:** Solo Parent ID Application, Educational Assistance for Children, Medical Assistance, Livelihood Assistance, or Other (specify).
 - **Brief Description of the Situation:** required.
 - **Supporting Documents:** optional. You can submit without attachments, or upload up to 5 images or documents, for example proof of solo parenthood.
-- **Receive Document Via**, plus a **Preferred Claim Date & Time** for pickups.
+- **Receive Document Via**.
 
 ## Medical / Lab Assistance request
 
@@ -577,7 +576,7 @@ The Medical / Lab Assistance request form asks for:
 - **Purpose:** Hospitalization Assistance, Laboratory / Diagnostic Test Assistance, Medicine Assistance, Surgery Assistance, or Other (specify).
 - **Brief Description of the Situation:** required.
 - **Supporting Documents:** required. Upload both your Barangay Clearance and your Certificate of Indigency, up to 5 images or documents in all. You can request both of these on the Document Request page if you don't have them yet.
-- **Receive Document Via**, plus a **Preferred Claim Date & Time** for pickups.
+- **Receive Document Via**.
 
 ## Additional Transactions requests
 
@@ -602,7 +601,7 @@ You get a notification in the portal each time the barangay changes your documen
 
 To view a document request, click its row in **My Requests**, or open its actions menu and choose **Submission Info**. The Submission Info window has two tabs:
 
-- **Request Info:** Reference No., Status, who is handling it, Purpose, Brief Description of the Situation, Eligible for Free Certification, Proof of Eligibility, Payment Receipt, Payment Reference Number, Supporting Documents, Receive Document Via, Preferred Claim Date & Time, Submission Date, Claimed On, and the barangay's pickup message or rejection reason. It shows only the details that apply to the request.
+- **Request Info:** Reference No., Status, who is handling it, Purpose, Brief Description of the Situation, Eligible for Free Certification, Proof of Eligibility, Payment Receipt, Payment Reference Number, Supporting Documents, Receive Document Via, Submission Date, Claimed On, and the barangay's pickup message or rejection reason. It shows only the details that apply to the request.
 - **Requester Info:** a summary of the requester's Resident Credentials, with a **View Profile** button for the full profile.
 
 ## Deleting, changing or resubmitting a document request
@@ -1114,7 +1113,7 @@ The admin view of the Document Request page lists every resident's document requ
 
 ## Reviewing a document request
 
-Open the request's Submission Info. In **Request Info**, check the purpose, the description of the situation, the payment receipt (for a paid Barangay Clearance or Additional Transactions request), any proof of eligibility uploaded for free certification, the supporting documents, how the resident wants to receive it, and their preferred claim date and time. In **Requester Info**, check the resident's details and valid ID. Any request can have supporting documents, but they're required for two kinds: a business clearance needs a photocopy of the lease contract and the DTI or SEC registration, and a Medical / Lab Assistance request needs the Barangay Clearance and Certificate of Indigency. The portal only checks that at least one file was uploaded, so check that both documents are there. A paid request for pickup may have no receipt, because the resident can pay when they claim it. A request for free certification needs no payment.
+Open the request's Submission Info. In **Request Info**, check the purpose, the description of the situation, the payment receipt (for a paid Barangay Clearance or Additional Transactions request), any proof of eligibility uploaded for free certification, the supporting documents, and how the resident wants to receive it. In **Requester Info**, check the resident's details and valid ID. Any request can have supporting documents, but they're required for two kinds: a business clearance needs a photocopy of the lease contract and the DTI or SEC registration, and a Medical / Lab Assistance request needs the Barangay Clearance and Certificate of Indigency. The portal only checks that at least one file was uploaded, so check that both documents are there. A paid request for pickup may have no receipt, because the resident can pay when they claim it. A request for free certification needs no payment.
 
 ## Checking a payment receipt as an admin
 
@@ -1708,7 +1707,6 @@ Uploads in the Barangay Maduya Portal can be images up to 15 MB each, videos up 
 - **Contact Number (Community Hub business):** 10 to 12 digits, with an optional + at the start (for example +639171234567).
 - **Complaint Subject:** at least 3 characters. **Complaint Description:** at least 10 characters.
 - **Business Name:** at least 3 characters. **Business Description:** at least 10 characters.
-- **Preferred Claim Date & Time:** Monday to Friday, 8:00 AM to 5:00 PM, in 30-minute slots, from today up to seven days after today (the first time is at least 15 minutes from now).
 - **Court reservation:** dates from today to three months ahead (no Fridays), start times from 8:00 AM through 9:00 PM, whole hours of at least 1 hour, ending by 10:00 PM.
 - **News and project Title:** at least 3 characters. **Content / Description:** at least 10 characters.
 - **Custom business category:** up to 80 characters.
@@ -1853,7 +1851,7 @@ Yes. Click the language button at the bottom of the portal's sidebar, or **Filip
 
 ### How do I request a barangay clearance? (Paano mag-request ng barangay clearance?)
 
-Click Document Request in the sidebar and click the Barangay Clearance card. Choose your purpose and, if it has a fee, answer the free certification question (and upload proof if you're eligible). For a business clearance, upload a photocopy of your lease contract and your DTI or SEC registration under Supporting Documents. Choose how to receive the document, upload your GCash receipt if you must pay (required for Online Soft Copy, optional for pickup), choose a claim date and time for pickup, and click Submit Request.
+Click Document Request in the sidebar and click the Barangay Clearance card. Choose your purpose and, if it has a fee, answer the free certification question (and upload proof if you're eligible). For a business clearance, upload a photocopy of your lease contract and your DTI or SEC registration under Supporting Documents. Choose how to receive the document, upload your GCash receipt if you must pay (required for Online Soft Copy, optional for pickup), and click Submit Request.
 
 ### What do I need for a business clearance? (Ano ang kailangan para sa business clearance?)
 
@@ -1889,7 +1887,7 @@ No. GCash hides part of the recipient's number and name on its receipts. The por
 
 ### When can I claim my document at the Barangay Hall? (Kailan pwedeng i-claim?)
 
-Pickup appointments are Monday to Friday, 8:00 AM to 5:00 PM, on any day from today up to seven days after today, in 30-minute slots. If no slot is left today, the picker suggests the next weekday at 9:00 AM. Wait until your request's status is Ready for Pickup, then go to the Barangay Hall. If a pickup request stays Ready for Pickup for seven days, it is marked Expired.
+You can claim your document once your request's status is Ready for Pickup. You get a notification when that happens, and you don't need to book a date or time. Read the barangay's message in the request's Submission Info, then go to the Barangay Hall. If a pickup request stays Ready for Pickup for seven days, it is marked Expired.
 
 ### How long does a document request take?
 

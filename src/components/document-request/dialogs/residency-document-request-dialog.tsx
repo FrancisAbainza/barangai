@@ -37,7 +37,6 @@ export default function ResidencyDocumentRequestDialog({
         otherPurpose: data.otherPurpose,
         supportingDocuments,
         receiveVia: data.receiveVia,
-        preferredClaimAt: new Date(data.preferredClaimAt),
       });
     },
     onSuccess: () => {

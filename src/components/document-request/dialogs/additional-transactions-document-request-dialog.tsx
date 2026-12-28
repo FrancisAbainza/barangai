@@ -53,7 +53,6 @@ export default function AdditionalTransactionsDocumentRequestDialog({
         proofOfEligibility,
         eligibleForFreeCertification: data.eligibleForFreeCertification,
         receiveVia: data.receiveVia,
-        preferredClaimAt: new Date(data.preferredClaimAt),
       });
       return result?.error;
     },

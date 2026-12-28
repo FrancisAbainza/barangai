@@ -1,7 +1,6 @@
 import z from "zod";
 import type { MediaItem } from "@/components/file-uploader";
 import { ONLINE_SOFT_COPY_DELIVERY_METHOD } from "@/lib/pages/document-requests";
-import { checkPreferredClaimAt } from "@/schemas/preferred-claim-schema";
 
 export const ADDITIONAL_TRANSACTION_PURPOSES = [
   "Tel Net Tower",
@@ -26,7 +25,6 @@ export const additionalTransactionsDocumentRequestFormSchema = z
     supportingDocuments: z.array(z.custom<MediaItem>()).max(5, "Only up to 5 files are allowed"),
     proofOfEligibility: z.array(z.custom<MediaItem>()).max(5, "Only up to 5 files are allowed"),
     receiveVia: z.enum(ADDITIONAL_TRANSACTIONS_DELIVERY_METHODS),
-    preferredClaimAt: z.string(),
   })
   .superRefine((data, ctx) => {
     if (
@@ -48,8 +46,7 @@ export const additionalTransactionsDocumentRequestFormSchema = z
         path: ["proofOfEligibility"],
       });
     }
-  })
-  .superRefine(checkPreferredClaimAt);
+  });
 
 export type AdditionalTransactionsDocumentRequestFormValues = z.infer<
   typeof additionalTransactionsDocumentRequestFormSchema

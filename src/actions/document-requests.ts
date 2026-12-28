@@ -17,13 +17,13 @@ import {
 import { PAYMENT_REFERENCE_NUMBER_USED_ERROR } from "@/lib/payment-receipt";
 import { findPaymentReferenceUse } from "@/lib/payment-reference-check";
 import { checkReceipt, type PaymentCheckResult } from "@/lib/receipt-check";
-import { getPhilippineTime } from "@/lib/utils";
 import { getBarangaySettings } from "@/actions/settings";
 import type { MediaItem } from "@/components/file-uploader";
 import {
   isBusinessClearancePurpose,
   isPaidClearancePurpose,
 } from "@/schemas/clearance-document-request-schema";
+import { SOFT_COPY_REQUIRED_ERROR } from "@/schemas/document-request-pickup-schema";
 
 export type CreateDocumentRequestInput = {
   documentType: DocumentRequest["documentType"];
@@ -35,60 +35,7 @@ export type CreateDocumentRequestInput = {
   proofOfEligibility?: Omit<MediaItem, "file">[];
   eligibleForFreeCertification?: boolean;
   receiveVia: string;
-  // Only stored for pickups. Forms convert their local "YYYY-MM-DDTHH:MM" to a Date in the
-  // browser, since the server runs in UTC. An unpicked "" arrives as null.
-  preferredClaimAt?: Date | null;
 };
-
-function validatePreferredClaimAt(receiveVia: string, preferredClaimAt?: Date | null) {
-  if (receiveVia !== PICKUP_DELIVERY_METHOD) return;
-  if (!(preferredClaimAt instanceof Date) || Number.isNaN(preferredClaimAt.getTime())) {
-    throw new Error("Please select a valid preferred claim date and time.");
-  }
-
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Manila",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(preferredClaimAt);
-  const part = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((item) => item.type === type)?.value ?? "";
-  const claimDate = `${part("year")}-${part("month")}-${part("day")}`;
-  const claimMinutes = Number(part("hour")) * 60 + Number(part("minute"));
-  const claimWeekday = new Date(`${claimDate}T00:00:00Z`).getUTCDay();
-  const now = getPhilippineTime();
-  const latestDate = new Date(`${now.date}T00:00:00Z`);
-  latestDate.setUTCDate(latestDate.getUTCDate() + 7);
-  const latestClaimDate = latestDate.toISOString().slice(0, 10);
-
-  if (claimDate < now.date || claimDate > latestClaimDate) {
-    throw new Error("Preferred claim date must be within the next 7 days.");
-  }
-  if (claimWeekday === 0 || claimWeekday === 6) {
-    throw new Error("Claims can only be scheduled Monday to Friday.");
-  }
-  if (
-    claimMinutes < 8 * 60 ||
-    claimMinutes > 17 * 60 ||
-    claimMinutes % 30 !== 0 ||
-    part("second") !== "00" ||
-    preferredClaimAt.getUTCMilliseconds() !== 0
-  ) {
-    throw new Error("Claims must be scheduled every 30 minutes from 8:00 AM to 5:00 PM.");
-  }
-
-  if (claimDate === now.date) {
-    const earliestToday = Math.ceil(Math.max(now.minutes + 15, 8 * 60) / 30) * 30;
-    if (earliestToday > 17 * 60 || claimMinutes < earliestToday) {
-      throw new Error("Today's available claim times have passed. Please choose another date or time.");
-    }
-  }
-}
 
 function validateDocumentRequestAttachments(
   data: Pick<
@@ -157,9 +104,6 @@ export async function createDocumentRequest(data: CreateDocumentRequestInput) {
   const { userId } = await requireSubmitter();
   validateDocumentRequestAttachments(data);
 
-  const isPickup = data.receiveVia === PICKUP_DELIVERY_METHOD;
-  validatePreferredClaimAt(data.receiveVia, data.preferredClaimAt);
-
   const payment = await checkPayment(data);
   if ("error" in payment) return { error: payment.error };
 
@@ -177,7 +121,6 @@ export async function createDocumentRequest(data: CreateDocumentRequestInput) {
       proofOfEligibility: data.eligibleForFreeCertification ? data.proofOfEligibility ?? [] : [],
       eligibleForFreeCertification: data.eligibleForFreeCertification ?? false,
       receiveVia: data.receiveVia,
-      preferredClaimAt: isPickup ? data.preferredClaimAt : null,
     })
     // Another request used the same receipt after the check above.
     .onConflictDoNothing()
@@ -209,9 +152,6 @@ export async function updateDocumentRequest(id: number, data: UpdateDocumentRequ
 
   validateDocumentRequestAttachments({ ...data, documentType: request.documentType });
 
-  const isPickup = data.receiveVia === PICKUP_DELIVERY_METHOD;
-  validatePreferredClaimAt(data.receiveVia, data.preferredClaimAt);
-
   const payment = await checkPayment(data, request);
   if ("error" in payment) return { error: payment.error };
 
@@ -227,7 +167,6 @@ export async function updateDocumentRequest(id: number, data: UpdateDocumentRequ
       proofOfEligibility: data.eligibleForFreeCertification ? data.proofOfEligibility ?? [] : [],
       eligibleForFreeCertification: data.eligibleForFreeCertification ?? false,
       receiveVia: data.receiveVia,
-      preferredClaimAt: isPickup ? data.preferredClaimAt : null,
       updatedAt: new Date(),
     })
     .where(
@@ -421,25 +360,49 @@ export async function getDocumentRequests({
   return fetchDocumentRequestsPage(conditions, offset, DOCUMENT_REQUESTS_PAGE_SIZE, orderFn);
 }
 
-export type DocumentRequestStats = {
+export type DocumentRequestQueue = {
   total: number;
   pending: number;
+  // The requests in the admin's queue, and how many of them they haven't seen this round.
+  open: number;
+  left: number;
+  // The start of the queue, and the next one this round. Null if there are none.
+  first: DocumentRequestWithRequester | null;
+  next: DocumentRequestWithRequester | null;
 };
 
-export async function getDocumentRequestStats(): Promise<DocumentRequestStats> {
-  await requireAdmin();
+// Backs the admin page's banner and stat cards. An admin's queue has every Pending request, and only
+// the Processing ones they're handling, oldest first. The ones the admin already saw this round
+// (`seenIds`) aren't next again, since one that was just set to Processing would otherwise come right
+// back.
+export async function getDocumentRequestQueue(seenIds: number[] = []): Promise<DocumentRequestQueue> {
+  const adminId = await requireAdmin();
 
-  const [totalResult, pendingResult] = await Promise.all([
+  const [totalResult, openRequests] = await Promise.all([
     db.select({ count: count() }).from(documentRequestsTable),
     db
-      .select({ count: count() })
+      .select({ id: documentRequestsTable.id, status: documentRequestsTable.status })
       .from(documentRequestsTable)
-      .where(eq(documentRequestsTable.status, "Pending")),
+      .where(
+        or(
+          eq(documentRequestsTable.status, "Pending"),
+          and(eq(documentRequestsTable.status, "Processing"), eq(documentRequestsTable.handlerId, adminId))
+        )
+      )
+      .orderBy(documentRequestsTable.createdAt, documentRequestsTable.id),
   ]);
+  const left = openRequests.filter(({ id }) => !seenIds.includes(id));
+  const [first, next] = await Promise.all(
+    [openRequests[0], left[0]].map(async (request) => (request ? await getDocumentRequestById(request.id) : null))
+  );
 
   return {
     total: totalResult[0]?.count ?? 0,
-    pending: pendingResult[0]?.count ?? 0,
+    pending: openRequests.filter(({ status }) => status === "Pending").length,
+    open: openRequests.length,
+    left: left.length,
+    first,
+    next,
   };
 }
 
@@ -480,10 +443,14 @@ export type DocumentRequestStatusDetails = {
   attachments?: Omit<MediaItem, "file">[];
 };
 
+// Messages the admin should read are returned as `{ error }` instead of thrown (see createCourtReservation).
 export async function setDocumentRequestStatus(
   id: number,
   status: DocumentRequest["status"],
-  details?: DocumentRequestStatusDetails
+  details?: DocumentRequestStatusDetails,
+  // The `updatedAt` of the request the admin was looking at, to refuse the change if someone else
+  // changed the request since.
+  seenUpdatedAt?: Date
 ) {
   const handlerId = await requireAdmin();
   if (status === "Expired") {
@@ -494,10 +461,28 @@ export async function setDocumentRequestStatus(
     .select()
     .from(documentRequestsTable)
     .where(eq(documentRequestsTable.id, id));
-  if (!existing) throw new Error("Document request not found");
+  if (!existing) return { error: "This request was deleted, so its status can't be changed." };
+  // Compared here instead of in the query, because the database keeps microseconds and a Date doesn't.
+  if (seenUpdatedAt && existing.updatedAt.getTime() !== seenUpdatedAt.getTime()) {
+    return {
+      error:
+        existing.status === "Pending"
+          ? "This request was edited while you had it open. Check it again before setting its status."
+          : `This request was already set to ${existing.status}, so your change wasn't saved.`,
+    };
+  }
   if (existing.status === status) return;
   if (status === "Claimed" && existing.status !== "Ready for Pickup") {
     throw new Error("Only requests that are Ready for Pickup can be marked as Claimed.");
+  }
+  // Going back from Claimed has no details, and keeps the soft copy it already has.
+  if (
+    status === "Ready for Pickup" &&
+    existing.receiveVia === ONLINE_SOFT_COPY_DELIVERY_METHOD &&
+    details &&
+    !details.attachments?.length
+  ) {
+    return { error: SOFT_COPY_REQUIRED_ERROR };
   }
 
   // A rejected request's payment can be used again, so it can't come back once it was.
