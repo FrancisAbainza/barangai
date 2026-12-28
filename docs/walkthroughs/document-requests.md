@@ -12,7 +12,7 @@ The resident has saved their Resident Credentials. On `/portal/document-request`
 
 ### In the browser
 
-**1.** [resident-document-request.tsx:155-156](../../src/components/document-request/resident-document-request.tsx#L155-L156)
+**1.** [resident-document-request.tsx:154-155](../../src/components/document-request/resident-document-request.tsx#L154-L155)
 
 ```tsx
 onClick={() => {
@@ -119,14 +119,14 @@ const paymentReceipt = await Promise.all(
 
 `onSubmit` is the dialog's `submitRequest` mutation (lines 26-27). It uploads each file still in the browser and swaps the `File` for the key it was stored under. `uploadFile` runs:
 
-- [storage.ts:31-35](../../src/lib/storage.ts#L31-L35) POSTs `{ prefix, name, type }` to `/api/r2`, asking where to put the file.
+- [storage.ts:32-36](../../src/lib/storage.ts#L32-L36) POSTs `{ prefix, name, type }` to `/api/r2`, asking where to put the file.
 - [r2/route.ts:25-26](../../src/app/api/r2/route.ts#L25-L26) On the server: a signed-out request gets 401.
 - [r2/route.ts:29-31](../../src/app/api/r2/route.ts#L29-L31) The prefix must be one listed in `storage.ts` (lines 3-26), or it gets 400.
 - [r2/route.ts:35](../../src/app/api/r2/route.ts#L35) The server makes the key: `document-requests/payment-receipts/<userId>/<random id>-<file name>`. The browser doesn't choose it, so an upload can't overwrite another file, and the user id in it shows whose file it is.
 - [r2/route.ts:36](../../src/app/api/r2/route.ts#L36) Only admins may upload under the public prefixes. This one is private.
 - [r2/route.ts:38-50](../../src/app/api/r2/route.ts#L38-L50) signs a URL that lets its holder `PUT` that one key in R2 for 60 seconds, and returns it with the key.
-- [storage.ts:38-39](../../src/lib/storage.ts#L38-L39) Back in the browser, it `PUT`s the file straight to R2 with that URL, so the file never passes through the app's server. The `PUT`'s response isn't checked, so if R2 refused it, the request is still saved with a key that points to nothing.
-- [storage.ts:40](../../src/lib/storage.ts#L40) returns the key.
+- [storage.ts:39-40](../../src/lib/storage.ts#L39-L40) Back in the browser, it `PUT`s the file straight to R2 with that URL, so the file never passes through the app's server. The `PUT`'s response isn't checked, so if R2 refused it, the request is still saved with a key that points to nothing.
+- [storage.ts:41](../../src/lib/storage.ts#L41) returns the key.
 
 **9.** [clearance-document-request-dialog.tsx:36-42](../../src/components/document-request/dialogs/clearance-document-request-dialog.tsx#L36-L42)
 
@@ -144,7 +144,7 @@ await createDocumentRequest({
 
 ### On the server
 
-**10.** [document-requests.ts:33](../../src/actions/document-requests.ts#L33)
+**10.** [document-requests.ts:110](../../src/actions/document-requests.ts#L110)
 
 ```ts
 const { userId } = await requireSubmitter();
@@ -195,43 +195,45 @@ An admin opens `/portal/document-request` and clicks **Review next** in the bann
 
 ### In the browser
 
-**13.** [admin-document-request.tsx:166-174](../../src/components/document-request/admin-document-request.tsx#L166-L174)
+**13.** [use-review-queue.ts:27-31](../../src/hooks/use-review-queue.ts#L27-L31)
 
-```tsx
-const {
-  data: queue,
-  dataUpdatedAt: queueUpdatedAt,
-  refetch: refetchQueue,
-} = useQuery({
-  queryKey: ["document-requests", "admin", "queue"],
-  queryFn: () => getDocumentRequestQueue(seenIds.current),
+```ts
+const { data: queue, dataUpdatedAt, refetch } = useQuery({
+  queryKey: [domain, "admin", "queue"],
+  queryFn: () => loadQueue(seenIds.current),
   refetchInterval: 60_000,
 });
 ```
 
-Loads what the banner and the stat cards below it show, and loads it again every minute. On the server, `getDocumentRequestQueue` ([document-requests.ts:378-407](../../src/actions/document-requests.ts#L378-L407)) gets every Pending request and the Processing ones that this admin is handling, oldest first. Another admin's are only in the table. The next one is the first that isn't in `seenIds`, the requests that the admin already skipped or saved (line 394). Otherwise, one that was just set to Processing would come right back. The banner always shows the first one in the queue, and `next` is for the prompt in step 21.
+The page calls this shared hook, `useReviewQueue`, with `getDocumentRequestQueue` as `loadQueue` ([admin-document-request.tsx:156-161](../../src/components/document-request/admin-document-request.tsx#L156-L161)). It loads what the banner and the stat cards below it show, and loads it again every minute.
+
+On the server, `getDocumentRequestQueue` ([document-requests.ts:371-395](../../src/actions/document-requests.ts#L371-L395)) gets every Pending request and the Processing ones that this admin is handling, oldest first. Another admin's are only in the table. If that admin is demoted, banned or deleted, `releaseSubmissions` ([release-submissions.ts:9](../../src/lib/release-submissions.ts#L9)) clears the handler, and the query includes ones without a handler, so theirs come up for every admin. `buildReviewQueue` ([review-queue.ts:15-39](../../src/lib/review-queue.ts#L15-L39)) then picks the next one, the first that isn't in `seenIds`, the requests that the admin already skipped or saved. Otherwise, one that was just set to Processing would come right back. The banner always shows the first one in the queue, and `next` is for the prompt in step 21.
 
 `SubmissionQueueBanner` shows that as "5 requests to review" and "Next: Barangay Clearance for Juan Dela Cruz, submitted December 28, 2026" (`nextRequestLabel`, [lib/pages/document-requests.ts:77-83](../../src/lib/pages/document-requests.ts#L77-L83)).
 
-**14.** [admin-document-request.tsx:183-199](../../src/components/document-request/admin-document-request.tsx#L183-L199)
+**14.** [use-review-queue.ts:40-59](../../src/hooks/use-review-queue.ts#L40-L59)
 
-```tsx
+```ts
 async function reviewNext() {
   // …
-  const { data: latestQueue, isError } = await refetchQueue();
+  const { data: latestQueue, isError } = await refetch();
   // …
   const next = latestQueue?.next;
-  // …
-  queryClient.setQueryData(["document-requests", "admin", "view", next.id], next);
+  if (!next) {
+    toast.info("There's nothing else to review.");
+    return;
+  }
+
+  queryClient.setQueryData([domain, "admin", "view", next.id], next);
   setSavedAt(null);
   setQueuedId(next.id);
   setViewId(next.id);
 }
 ```
 
-**Review next** in the banner empties `seenIds` first (`reviewFromBanner`, line 201), so it always starts from the beginning of the queue. Then this loads the queue again, so it goes past a request that another admin has finished since. The request goes into the cache under the key that line 157 reads, so the dialog doesn't have to fetch it, and `setViewId` adds `?view=12` to the URL, which opens the dialog. `queuedId` keeps which request was opened from the banner, for step 21. Clicking a row in the table only calls `setViewId` (line 422).
+**Review next** in the banner empties `seenIds` first (`bannerProps.onReviewNext`, [lines 69-72](../../src/hooks/use-review-queue.ts#L69-L72)), so it always starts from the beginning of the queue. Then this loads the queue again, so it goes past a request that another admin has finished since. The request goes into the cache under the key that the page reads ([admin-document-request.tsx:151](../../src/components/document-request/admin-document-request.tsx#L151)), so the dialog doesn't have to fetch it, and `setViewId` adds `?view=12` to the URL, which opens the dialog. `queuedId` keeps which request was opened from the banner, for step 21. Clicking a row in the table only calls `setViewId` ([line 365](../../src/components/document-request/admin-document-request.tsx#L365)).
 
-**15.** [view-document-request-dialog.tsx:375-379](../../src/components/document-request/dialogs/view-document-request-dialog.tsx#L375-L379)
+**15.** [view-document-request-dialog.tsx:372-376](../../src/components/document-request/dialogs/view-document-request-dialog.tsx#L372-L376)
 
 ```tsx
 {canSetStatus && (
@@ -243,24 +245,29 @@ async function reviewNext() {
 
 The first two tabs show the request and the requester. Admins also get **Set Status** while the request is Pending or Processing (`canSetStatus`, line 93). With `forceMount`, a half-typed reason is still there after going back to check the receipt. If the request itself changes, the `key` on line 130 starts the tabs over with empty forms.
 
-The tab also has **Skip for now** if the request was opened from the banner and isn't the only one left. `skip` ([admin-document-request.tsx:206-209](../../src/components/document-request/admin-document-request.tsx#L206-L209)) adds it to `seenIds` and opens the next one, without saving anything.
+The tab also has **Skip for now** if the request was opened from the banner and isn't the only one left. `onSkip` ([use-review-queue.ts:97-103](../../src/hooks/use-review-queue.ts#L97-L103)) adds it to `seenIds` and opens the next one, without saving anything.
 
-**16.** [use-set-document-request-status.ts:31-36](../../src/hooks/use-set-document-request-status.ts#L31-L36)
+**16.** [use-save-status.ts:43-53](../../src/hooks/use-save-status.ts#L43-L53)
 
 ```ts
-const result = await setDocumentRequestStatus(
-  request.id,
+const uploaded = await uploadAddedFiles(attachments, uploadPrefix(status));
+
+const result = await setStatus(
   status,
-  message ? { message, attachments: uploaded } : undefined,
-  request.updatedAt
+  message || uploaded.length > 0 ? { message: message ?? "", attachments: uploaded } : undefined
 );
+if (result?.error) {
+  // The form still has the files, and uploads them again if the admin tries again.
+  await deleteRemovedFiles(uploaded, []);
+  throw new Error(result.error);
+}
 ```
 
-Processing asks for nothing, so picking it only shows a button, which calls `saveStatus({ status: "Processing" })` ([set-document-request-status.tsx:87](../../src/components/document-request/set-document-request-status.tsx#L87)). All three choices in the tab save through this hook. Here there's nothing to upload and no message, so it only sends the status, and the `updatedAt` of the request that the admin is looking at.
+Processing asks for nothing, so picking it only shows a button, which calls `saveStatus({ status: "Processing" })` ([set-document-request-status.tsx:37](../../src/components/document-request/set-document-request-status.tsx#L37)). `saveStatus` comes from `useSetDocumentRequestStatus` ([use-set-document-request-status.ts:8-24](../../src/hooks/use-set-document-request-status.ts#L8-L24)), which wraps this shared hook, `useSaveStatus`, and passes it `setDocumentRequestStatus` as `setStatus`. All three choices in the tab save through it. Here there's nothing to upload and no message, so it only sends the status, and the `updatedAt` of the request that the admin is looking at.
 
 ### On the server
 
-**17.** [document-requests.ts:455-473](../../src/actions/document-requests.ts#L455-L473)
+**17.** [document-requests.ts:443-455](../../src/actions/document-requests.ts#L443-L455)
 
 ```ts
 const handlerId = await requireAdmin();
@@ -270,16 +277,17 @@ const [existing] = await db
   .from(documentRequestsTable)
   .where(eq(documentRequestsTable.id, id));
 if (!existing) return { error: "This request was deleted, so its status can't be changed." };
-// …
-if (seenUpdatedAt && existing.updatedAt.getTime() !== seenUpdatedAt.getTime()) {
+const changedError = getChangedSinceSeenError("request", existing, seenUpdatedAt);
+if (changedError) return { error: changedError };
+if (existing.status === status) return;
 ```
 
-Throws unless the caller is an admin ([auth.ts:16-21](../../src/lib/auth.ts#L16-L21)), and returns their id. Then it loads the request as it is now. Editing a request or changing its status always sets a new `updatedAt`, so a different one means that the resident edited it, or another admin handled it, while the dialog was open. Nothing is saved then, and the admin is told which of the two happened.
+Throws unless the caller is an admin ([auth.ts:16-21](../../src/lib/auth.ts#L16-L21)), and returns their id. Then it loads the request as it is now. Editing a request or changing its status always sets a new `updatedAt`, so a different one means that the resident edited it, or another admin handled it, while the dialog was open. Nothing is saved then, and `getChangedSinceSeenError` ([review-queue.ts:44-53](../../src/lib/review-queue.ts#L44-L53)) tells the admin which of the two happened.
 
-**18.** [document-requests.ts:496-517](../../src/actions/document-requests.ts#L496-L517)
+**18.** [document-requests.ts:477-501](../../src/actions/document-requests.ts#L477-L501)
 
 ```ts
-const updated = await db
+const [updated] = await db
   .update(documentRequestsTable)
   .set({
     status,
@@ -297,9 +305,9 @@ const updated = await db
   })
 ```
 
-Saves Processing, with the admin as its handler. That's what the "Only show requests I'm handling" filter and the AI assistant's `getHandledSubmissions` go by. Processing is neither Ready for Pickup, Claimed nor Rejected, so the pickup and rejection details are cleared (lines 511 and 516).
+Saves Processing, with the admin as its handler. That's what the "Only show requests I'm handling" filter and the AI assistant's `getHandledSubmissions` go by. Processing is neither Ready for Pickup, Claimed nor Rejected, so the pickup and rejection details are cleared (lines 492 and 497).
 
-**19.** [document-requests.ts:532-540](../../src/actions/document-requests.ts#L532-L540)
+**19.** [document-requests.ts:503-511](../../src/actions/document-requests.ts#L503-L511)
 
 ```ts
 await notifyStatusChange({
@@ -315,7 +323,7 @@ await notifyStatusChange({
 
 Notifies the requester: "Your Barangay Clearance request is now Processing.", linking to `/portal/document-request?view=12`. From here it's the same code as a complaint's status change, line by line in [Phone notifications](phone-notifications.md#sending-a-status-change) (steps 6-20): it saves the in-app notification, and pushes to the resident's phone after the response has gone out.
 
-**20.** [document-requests.ts:542-548](../../src/actions/document-requests.ts#L542-L548)
+**20.** [document-requests.ts:513-519](../../src/actions/document-requests.ts#L513-L519)
 
 ```ts
 await logAudit({
@@ -331,23 +339,23 @@ Records "Changed DR-12 (Barangay Clearance) from Pending to Processing" on the A
 
 ### Back in the browser
 
-**21.** [use-set-document-request-status.ts:43-57](../../src/hooks/use-set-document-request-status.ts#L43-L57)
+**21.** [use-save-status.ts:57-71](../../src/hooks/use-save-status.ts#L57-L71)
 
 ```ts
 onSuccess: (_data, { status }) => {
-  toast.success(status === "Rejected" ? "Request rejected." : `Request marked as ${status}.`);
+  toast.success(successMessage(status));
 },
 // …
 onSettled: () => {
-  queryClient.invalidateQueries({ queryKey: ["document-requests"] });
+  for (const key of queryKeys) queryClient.invalidateQueries({ queryKey: [key] });
 },
 // …
   await mutateAsync(change, { onSuccess: onSaved }).catch(() => {});
 ```
 
-The toast says "Request marked as Processing.", and the table and the banner load again. Then `onSaved` closes the dialog and calls `onStatusSaved` ([view-document-request-dialog.tsx:380-383](../../src/components/document-request/dialogs/view-document-request-dialog.tsx#L380-L383)).
+The toast says "Request marked as Processing.", and the table and the banner load again. Then `onSaved` closes the dialog and calls `onStatusSaved` ([view-document-request-dialog.tsx:377-380](../../src/components/document-request/dialogs/view-document-request-dialog.tsx#L377-L380)).
 
-`onStatusSaved` runs `handleStatusSaved` ([admin-document-request.tsx:211-215](../../src/components/document-request/admin-document-request.tsx#L211-L215)), which adds DR-12 to `seenIds` and loads the queue again. The request was opened from the banner, so its id is `queuedId`, and `NextSubmissionDialog` opens. It shows how many are left and which one is next, once the queue has loaded again after the save (`queueUpdatedAt < savedAt`, line 470). **Review next** in the prompt goes back to step 14. This time, the admin clicks **Done for now**.
+`onStatusSaved` ([use-review-queue.ts:91-96](../../src/hooks/use-review-queue.ts#L91-L96)) adds DR-12 to `seenIds` and loads the queue again. The request was opened from the banner, so its id is `queuedId`, and `NextSubmissionDialog` opens. It shows how many are left and which one is next, once the queue has loaded again after the save (`dataUpdatedAt < savedAt`, [line 79](../../src/hooks/use-review-queue.ts#L79)). **Review next** in the prompt goes back to step 14. This time, the admin clicks **Done for now**.
 
 If the server returned an error instead, the toast shows it and the dialog stays open. The request loads again then too, so the dialog shows it as it is now.
 
@@ -357,7 +365,7 @@ DR-12 is still one of this admin's requests to review, since they're the one han
 
 ### In the browser
 
-**22.** [view-document-request-dialog.tsx:129-132](../../src/components/document-request/dialogs/view-document-request-dialog.tsx#L129-L132)
+**22.** [view-document-request-dialog.tsx:126-129](../../src/components/document-request/dialogs/view-document-request-dialog.tsx#L126-L129)
 
 ```tsx
 <Tabs
@@ -383,26 +391,21 @@ export function getDocumentRequestPickupFormSchema(isSoftCopy: boolean) {
 
 The form's message is already filled in with "Your Barangay Clearance request is ready. The soft copy is attached." (`defaultPickupMessage`, [lib/pages/document-requests.ts:67-74](../../src/lib/pages/document-requests.ts#L67-L74)), and the admin can change it. They drop the clearance's PDF on the uploader ([document-request-pickup-form.tsx:64-80](../../src/components/document-request/forms/document-request-pickup-form.tsx#L64-L80), up to 5 files). A soft copy needs at least one file, since that's the document the resident receives. For a pickup, attachments are optional.
 
-**24.** [use-set-document-request-status.ts:24-29](../../src/hooks/use-set-document-request-status.ts#L24-L29)
+**24.** [use-save-status.ts:43](../../src/hooks/use-save-status.ts#L43)
 
 ```ts
-const uploaded = await uploadAddedFiles(
-  attachments,
-  status === "Rejected"
-    ? "document-requests/rejection-attachments"
-    : "document-requests/pickup-attachments"
-);
+const uploaded = await uploadAddedFiles(attachments, uploadPrefix(status));
 ```
 
-Uploads the PDF under `document-requests/pickup-attachments`. `uploadAddedFiles` ([storage.ts:48-59](../../src/lib/storage.ts#L48-L59)) uploads each new file the same way as the receipt in step 8.
+Uploads the PDF under `document-requests/pickup-attachments`. `uploadAddedFiles` ([storage.ts:49-60](../../src/lib/storage.ts#L49-L60)) uploads each new file the same way as the receipt in step 8.
 
-**25.** The hook calls the same server action as in step 16, this time with `details`: the message and the uploaded file. If the server returns an error, line 39 deletes the file it just uploaded, because trying again uploads it again.
+**25.** The hook calls the same server action as in step 16, this time with `details`: the message and the uploaded file. If the server returns an error, line 48 deletes the file it just uploaded, because trying again uploads it again.
 
 ### On the server
 
 **26.** Step 17 runs again. Then:
 
-[document-requests.ts:479-486](../../src/actions/document-requests.ts#L479-L486)
+[document-requests.ts:460-467](../../src/actions/document-requests.ts#L460-L467)
 
 ```ts
 if (
@@ -415,9 +418,9 @@ if (
 }
 ```
 
-The server also refuses a soft copy without a file. This one has it, so step 18 saves the message and the PDF's key on the request (line 509).
+The server also refuses a soft copy without a file. This one has it, so step 18 saves the message and the PDF's key on the request (line 490).
 
-**27.** Step 19 notifies the resident: "Your Barangay Clearance request is now Ready for Pickup." Step 20 logs it with the message as a change (line 547), so the Audit Logs page shows what the admin told the resident.
+**27.** Step 19 notifies the resident: "Your Barangay Clearance request is now Ready for Pickup." Step 20 logs it with the message as a change (line 518), so the Audit Logs page shows what the admin told the resident.
 
 **28.** Step 21 runs again: the toast says "Request marked as Ready for Pickup.", the table and the banner load again, and the dialog closes. `NextSubmissionDialog` opens again. After the last one of the round, it only closes, and says how many are still unfinished. If the admin had opened the request from the table instead, nothing would ask about the next one.
 
@@ -427,7 +430,7 @@ The resident taps the notification, which opens `/portal/document-request?view=1
 
 ### In the browser
 
-**29.** [resident-document-request.tsx:107-112](../../src/components/document-request/resident-document-request.tsx#L107-L112)
+**29.** [resident-document-request.tsx:114-119](../../src/components/document-request/resident-document-request.tsx#L114-L119)
 
 ```tsx
 const [viewId, setViewId] = useViewParam();
@@ -438,7 +441,7 @@ const { data: fetchedRequest } = useQuery({
 });
 ```
 
-`useViewParam` reads `12` from `?view=` ([use-view-param.ts:24-26](../../src/hooks/use-view-param.ts#L24-L26)), and the query fetches that request. On the server, `getDocumentRequestById` ([document-requests.ts:138-147](../../src/actions/document-requests.ts#L138-L147)) adds `requesterId = <the user>` for residents (line 143), so a resident can't open someone else's request by changing the number.
+`useViewParam` reads `12` from `?view=` ([use-view-param.ts:24-26](../../src/hooks/use-view-param.ts#L24-L26)), and the query fetches that request. On the server, `getDocumentRequestById` ([document-requests.ts:283-292](../../src/actions/document-requests.ts#L283-L292)) adds `requesterId = <the user>` for residents (line 288), so a resident can't open someone else's request by changing the number.
 
 **30.** [resident-document-request.tsx:129](../../src/components/document-request/resident-document-request.tsx#L129) and [lines 270-272](../../src/components/document-request/resident-document-request.tsx#L270-L272)
 
@@ -452,7 +455,7 @@ const viewedRequest = myRequests.find((request) => request.id === viewId) ?? fet
 
 Uses the request from **My Requests** if it's already loaded, or the fetched one, and opens its Submission Info dialog. Clicking the row in **My Requests** sets `?view=12` too (line 202), and lands here the same way.
 
-**31.** [view-document-request-dialog.tsx:75-83](../../src/components/document-request/dialogs/view-document-request-dialog.tsx#L75-L83)
+**31.** [view-document-request-dialog.tsx:100-108](../../src/components/document-request/dialogs/view-document-request-dialog.tsx#L100-L108)
 
 ```tsx
 const shouldClaimSoftCopy =
@@ -492,7 +495,7 @@ Marks it Claimed, but only if it's still the caller's own Ready for Pickup soft 
 
 **33.** [view-document-request-dialog.tsx:73](../../src/components/document-request/dialogs/view-document-request-dialog.tsx#L73) `onSuccess` marks `["document-requests"]` stale. Both queries in step 29 fetch again, so the dialog and **My Requests** show Claimed, and `shouldClaimSoftCopy` is now false, so the effect doesn't run again.
 
-**34.** [view-document-request-dialog.tsx:179-195](../../src/components/document-request/dialogs/view-document-request-dialog.tsx#L179-L195)
+**34.** [view-document-request-dialog.tsx:242-256](../../src/components/document-request/dialogs/view-document-request-dialog.tsx#L242-L256)
 
 ```tsx
 {(request.pickupMessage || pickupAttachments.length > 0) && (
@@ -504,12 +507,12 @@ Marks it Claimed, but only if it's still the caller's own Ready for Pickup soft 
         <MediaPreviewList items={pickupAttachments} />
 ```
 
-The **Ready for Pickup** box shows the admin's message and the PDF. Its link is `fetchFile(key)` ([storage.ts:43-45](../../src/lib/storage.ts#L43-L45)), `/api/r2?key=…`. Opening it runs [r2/route.ts:53-73](../../src/app/api/r2/route.ts#L53-L73): a private key needs a signed-in user, and the route redirects to an R2 link signed for an hour.
+The **Ready for Pickup** box shows the admin's message and the PDF. Its link is `fetchFile(key)` ([storage.ts:44-46](../../src/lib/storage.ts#L44-L46)), `/api/r2?key=…`. Opening it runs [r2/route.ts:53-73](../../src/app/api/r2/route.ts#L53-L73): a private key needs a signed-in user, and the route redirects to an R2 link signed for an hour.
 
 ## Other paths
 
-- **Pickup instead of a soft copy.** At step 5, `isPickup` is true. The receipt is optional, since the resident can pay at the hall. Opening Submission Info doesn't claim a pickup. Instead, when the resident collects it, the admin picks **Set status → Claimed** in the actions menu: step 18 sets `claimedAt` (line 503) and, with no `details`, keeps the pickup message and attachments (line 510).
-- **Rejecting.** In the **Set Status** tab, Rejected works like steps 23-25 with a required reason, optional attachments and the `document-requests/rejection-attachments` prefix. Step 18 saves them as `rejectionReason` and `rejectionAttachments` (lines 512-516).
-- **From the actions menu.** The ⋯ menu of each row in the table also has **Set status**, even for finished requests, which have no **Set Status** tab. It lists every status but Expired, and Claimed only for a pickup that's Ready for Pickup, since a soft copy is claimed when the resident opens it (step 31). Ready for Pickup and Rejected open their own dialogs, with the same forms and `useSetDocumentRequestStatus` ([document-request-actions-menu.tsx:83-94](../../src/components/document-request/document-request-actions-menu.tsx#L83-L94)). The other statuses call the server action right away through `changeStatus` ([lines 50-81](../../src/components/document-request/document-request-actions-menu.tsx#L50-L81)), without an `updatedAt`, so step 17 doesn't check whether the request changed.
-- **Leaving Ready for Pickup, Claimed or Rejected.** In the actions menu, `changeStatus` deletes that status's attachments from R2 once the status has changed, through `DELETE /api/r2` ([r2/route.ts:85-106](../../src/app/api/r2/route.ts#L85-L106)), which lets admins delete any key. Step 18 clears the message. A rejected request can't leave Rejected if its payment reference number was used for another submission since ([document-requests.ts:489-494](../../src/actions/document-requests.ts#L489-L494)).
-- **Deleting.** `deleteDocumentRequest` ([document-requests.ts:409-439](../../src/actions/document-requests.ts#L409-L439)) lets the requester delete their own Pending request and admins delete any. Only an admin's delete notifies the requester (`notifyDeletion` skips the person deleting) and is audit logged.
+- **Pickup instead of a soft copy.** At step 5, `isPickup` is true. The receipt is optional, since the resident can pay at the hall. Opening Submission Info doesn't claim a pickup. Instead, when the resident collects it, the admin picks **Set status → Claimed** in the actions menu: step 18 sets `claimedAt` (line 484) and, with no `details`, keeps the pickup message and attachments (line 491).
+- **Rejecting.** In the **Set Status** tab, Rejected works like steps 23-25 with a required reason, optional attachments and the `document-requests/rejection-attachments` prefix. Step 18 saves them as `rejectionReason` and `rejectionAttachments` (lines 493-497).
+- **From the actions menu.** The ⋯ menu of each row in the table also has **Set status**, even for finished requests, which have no **Set Status** tab. It lists every status but Expired, and Claimed only for a pickup that's Ready for Pickup, since a soft copy is claimed when the resident opens it (step 31). Ready for Pickup and Rejected open their own dialogs, with the same forms. Everything saves through `useSetDocumentRequestStatus`, so step 17 also refuses a change made from an outdated table.
+- **Leaving Ready for Pickup, Claimed or Rejected.** `useSaveStatus` deletes that status's attachments from R2 once the status has changed (`replacedFiles` in `useSetDocumentRequestStatus`), through `DELETE /api/r2` ([r2/route.ts:85-106](../../src/app/api/r2/route.ts#L85-L106)), which lets admins delete any key. Step 18 clears the message. A rejected request can't leave Rejected if its payment reference number was used for another submission since ([document-requests.ts:469-475](../../src/actions/document-requests.ts#L469-L475)).
+- **Deleting.** `deleteDocumentRequest` ([document-requests.ts:397-427](../../src/actions/document-requests.ts#L397-L427)) lets the requester delete their own Pending request and admins delete any. Only an admin's delete notifies the requester (`notifyDeletion` skips the person deleting) and is audit logged.

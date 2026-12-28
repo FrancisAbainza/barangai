@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -16,6 +17,8 @@ interface BusinessRejectionFormProps {
   defaultValues?: Partial<BusinessRejectionFormValues>;
   onSubmit: (data: BusinessRejectionFormValues) => Promise<void>;
   onCancel?: () => void;
+  // Shown beside the submit button.
+  secondaryButton?: ReactNode;
 }
 
 const baseDefaults: BusinessRejectionFormValues = {
@@ -27,6 +30,7 @@ export default function BusinessRejectionForm({
   defaultValues,
   onSubmit,
   onCancel,
+  secondaryButton,
 }: BusinessRejectionFormProps) {
   const {
     register,
@@ -40,7 +44,7 @@ export default function BusinessRejectionForm({
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <fieldset disabled={isSubmitting} className="space-y-4">
+      <fieldset disabled={isSubmitting} className="min-w-0 space-y-4">
         <Field data-invalid={!!errors.reason}>
           <FieldLabel htmlFor="reason">Reason</FieldLabel>
           <FieldDescription>Let the owner know why this business was rejected.</FieldDescription>
@@ -69,12 +73,13 @@ export default function BusinessRejectionForm({
           )}
         />
 
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           {onCancel && (
             <Button type="button" variant="outline" onClick={onCancel}>
               Cancel
             </Button>
           )}
+          {secondaryButton}
           <Button type="submit" variant="destructive" className="gap-2">
             {isSubmitting ? (
               <>

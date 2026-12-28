@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/expire-document-requests",
       "schedule": "0 0 * * *"
+    },
+    {
+      "path": "/api/cron/expire-court-reservations",
+      "schedule": "0 16 * * *"
     }
   ]
 }

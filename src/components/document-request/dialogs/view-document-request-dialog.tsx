@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useUser } from "@clerk/nextjs";
@@ -23,6 +23,7 @@ import MediaLightbox from "@/components/media-lightbox";
 import MediaPreviewList from "@/components/media-preview-list";
 import ReceiptCheckResult from "@/components/receipt-check-result";
 import SetDocumentRequestStatus from "@/components/document-request/set-document-request-status";
+import { useScrollReset } from "@/hooks/use-scroll-reset";
 import { formatPaymentReferenceNumber } from "@/lib/payment-receipt";
 import { isAdminRole } from "@/lib/roles";
 import { fetchFile } from "@/lib/storage";
@@ -106,11 +107,7 @@ export default function ViewDocumentRequestDialog({
     if (shouldClaimSoftCopy) claimSoftCopy();
   }, [shouldClaimSoftCopy, claimSoftCopy]);
 
-  // Skipping shows another request in the same dialog, which may be scrolled down.
-  const contentRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    contentRef.current?.scrollTo(0, 0);
-  }, [request.id]);
+  const contentRef = useScrollReset(request.id);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

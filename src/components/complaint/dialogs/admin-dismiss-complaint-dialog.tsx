@@ -1,12 +1,8 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import type { ComplaintDismissalFormValues } from "@/schemas/complaint-dismissal-schema";
 import ComplaintDismissalForm from "@/components/complaint/forms/complaint-dismissal-form";
-import { uploadFile } from "@/lib/storage";
-import { setComplaintStatus } from "@/actions/complaints";
+import { useSetComplaintStatus } from "@/hooks/use-set-complaint-status";
 import type { Complaint } from "@/db/schema";
 
 interface AdminDismissComplaintDialogProps {
@@ -20,32 +16,7 @@ export default function AdminDismissComplaintDialog({
   open,
   onOpenChange,
 }: AdminDismissComplaintDialogProps) {
-  const queryClient = useQueryClient();
-
-  const { mutateAsync: submitDismissal } = useMutation({
-    mutationFn: async (data: ComplaintDismissalFormValues) => {
-      const attachments = await Promise.all(
-        data.attachments.map(async (item) => {
-          if (!item.file) return item;
-          const key = await uploadFile(item.file, "complaints/dismissal-attachments");
-          return { ...item, key, file: undefined };
-        })
-      );
-
-      await setComplaintStatus(complaint.id, "Dismissed", {
-        message: data.reason,
-        attachments,
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["complaints"] });
-      toast.success("Complaint dismissed.");
-      onOpenChange(false);
-    },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Failed to update status. Please try again.");
-    },
-  });
+  const { saveStatus } = useSetComplaintStatus(complaint, () => onOpenChange(false));
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -54,7 +25,10 @@ export default function AdminDismissComplaintDialog({
           <DialogTitle>Dismissal Details</DialogTitle>
         </DialogHeader>
 
-        <ComplaintDismissalForm onSubmit={submitDismissal} onCancel={() => onOpenChange(false)} />
+        <ComplaintDismissalForm
+          onSubmit={({ reason, attachments }) => saveStatus({ status: "Dismissed", message: reason, attachments })}
+          onCancel={() => onOpenChange(false)}
+        />
       </DialogContent>
     </Dialog>
   );

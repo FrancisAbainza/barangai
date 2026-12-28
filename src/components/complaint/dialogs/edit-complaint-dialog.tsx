@@ -7,9 +7,8 @@ import { ListPlus, Loader2, MapPin, Send } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import type { ComplaintFormValues, ComplaintInsights } from "@/schemas/complaint-schema";
+import type { ComplaintFormValues } from "@/schemas/complaint-schema";
 import {
-  analyzeComplaint,
   findSimilarComplaints,
   resolveDuplicateComplaint,
   updateComplaint,
@@ -29,18 +28,19 @@ interface EditComplaintDialogProps {
 
 type PendingEdit = {
   data: ComplaintFormValues;
-  insights: ComplaintInsights;
   matches: SimilarComplaint[];
 };
 
-async function saveEditedComplaint(
-  complaint: ComplaintWithComplainant,
-  data: ComplaintFormValues,
-  insights: ComplaintInsights
-) {
+async function saveEditedComplaint(complaint: ComplaintWithComplainant, data: ComplaintFormValues) {
   const evidence = await uploadAddedFiles(data.evidence, "complaints/evidence");
-  const result = await updateComplaint(complaint.id, { ...data, evidence, ...insights });
-  if (result?.error) throw new Error(result.error);
+  try {
+    const result = await updateComplaint(complaint.id, { ...data, evidence });
+    if (result?.error) throw new Error(result.error);
+  } catch (error) {
+    // The form still has the added files, and uploads them again if the resident tries again.
+    await deleteRemovedFiles(evidence, complaint.evidence as MediaItem[]);
+    throw error;
+  }
   return deleteRemovedFiles(complaint.evidence as MediaItem[], evidence);
 }
 
@@ -66,14 +66,11 @@ export default function EditComplaintDialog({
 
   const { mutateAsync: submitEdit } = useMutation({
     mutationFn: async (data: ComplaintFormValues) => {
-      const [insights, matches] = await Promise.all([
-        analyzeComplaint({ subject: data.subject, description: data.description }),
-        // The duplicate check is a convenience, so it failing shouldn't block an edit.
-        findSimilarComplaints(data.location).catch((): SimilarComplaint[] => []),
-      ]);
-      if (matches.length > 0) return { pending: { data, insights, matches } };
+      // The duplicate check is a convenience, so it failing shouldn't block an edit.
+      const matches = await findSimilarComplaints(data.location).catch((): SimilarComplaint[] => []);
+      if (matches.length > 0) return { pending: { data, matches } };
 
-      return { cleanupFailed: await saveEditedComplaint(complaint, data, insights) };
+      return { cleanupFailed: await saveEditedComplaint(complaint, data) };
     },
     onSuccess: (result) => {
       if (result.pending) setPending(result.pending);
@@ -85,8 +82,7 @@ export default function EditComplaintDialog({
   });
 
   const { mutate: saveAsSeparate, isPending: isSavingAsSeparate } = useMutation({
-    mutationFn: (submission: PendingEdit) =>
-      saveEditedComplaint(complaint, submission.data, submission.insights),
+    mutationFn: (submission: PendingEdit) => saveEditedComplaint(complaint, submission.data),
     onSuccess: (cleanupFailed) => void handleSaved(cleanupFailed),
     onError: (error) => {
       toast.error(error instanceof Error ? error.message : "Failed to update complaint. Please try again.");

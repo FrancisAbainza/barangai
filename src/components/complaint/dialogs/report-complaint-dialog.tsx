@@ -7,15 +7,14 @@ import { ListPlus, Loader2, MapPin, Send } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import type { ComplaintFormValues, ComplaintInsights } from "@/schemas/complaint-schema";
+import type { ComplaintFormValues } from "@/schemas/complaint-schema";
 import {
-  analyzeComplaint,
   createComplaint,
   findSimilarComplaints,
   followComplaint,
   type SimilarComplaint,
 } from "@/actions/complaints";
-import { uploadFile } from "@/lib/storage";
+import { deleteRemovedFiles, uploadAddedFiles } from "@/lib/storage";
 import { formatDate, statusBadgeVariant } from "@/lib/pages/complaints";
 import { useDialogPrefill } from "@/hooks/use-dialog-param";
 import ComplaintForm from "../forms/complaint-form";
@@ -29,28 +28,20 @@ interface ReportComplaintDialogProps {
 // same issue.
 type PendingSubmission = {
   data: ComplaintFormValues;
-  insights: ComplaintInsights;
   matches: SimilarComplaint[];
 };
 
 // Evidence is only uploaded once the complaint is actually being created, so following an
 // existing complaint instead doesn't leave orphaned files in R2.
-async function createWithEvidence(data: ComplaintFormValues, insights: ComplaintInsights) {
-  const evidence = await Promise.all(
-    data.evidence.map(async (item) => {
-      if (!item.file) return item;
-      const key = await uploadFile(item.file, "complaints/evidence");
-      return { ...item, key, file: undefined };
-    })
-  );
-
-  await createComplaint({
-    subject: data.subject,
-    description: data.description,
-    location: data.location,
-    evidence,
-    ...insights,
-  });
+async function createWithEvidence(data: ComplaintFormValues) {
+  const evidence = await uploadAddedFiles(data.evidence, "complaints/evidence");
+  try {
+    await createComplaint({ ...data, evidence });
+  } catch (error) {
+    // The form still has the files, and uploads them again if the resident tries again.
+    await deleteRemovedFiles(evidence, []);
+    throw error;
+  }
 }
 
 export default function ReportComplaintDialog({ open, onOpenChange }: ReportComplaintDialogProps) {
@@ -71,14 +62,11 @@ export default function ReportComplaintDialog({ open, onOpenChange }: ReportComp
 
   const { mutateAsync: submitComplaint } = useMutation({
     mutationFn: async (data: ComplaintFormValues): Promise<PendingSubmission | null> => {
-      const [insights, matches] = await Promise.all([
-        analyzeComplaint({ subject: data.subject, description: data.description }),
-        // The duplicate check is a convenience, so it failing shouldn't stop the resident from filing.
-        findSimilarComplaints(data.location).catch((): SimilarComplaint[] => []),
-      ]);
-      if (matches.length > 0) return { data, insights, matches };
+      // The duplicate check is a convenience, so it failing shouldn't stop the resident from filing.
+      const matches = await findSimilarComplaints(data.location).catch((): SimilarComplaint[] => []);
+      if (matches.length > 0) return { data, matches };
 
-      await createWithEvidence(data, insights);
+      await createWithEvidence(data);
       return null;
     },
     onSuccess: (submission) => {
@@ -91,7 +79,7 @@ export default function ReportComplaintDialog({ open, onOpenChange }: ReportComp
   });
 
   const { mutate: submitAsNew, isPending: isSubmittingAsNew } = useMutation({
-    mutationFn: (submission: PendingSubmission) => createWithEvidence(submission.data, submission.insights),
+    mutationFn: (submission: PendingSubmission) => createWithEvidence(submission.data),
     onSuccess: handleCreated,
     onError: () => {
       toast.error("Failed to submit complaint. Please try again.");

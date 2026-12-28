@@ -5,7 +5,7 @@ import { getAuthRole, requireAdmin, requireSubmitter } from "@/lib/auth";
 import { getUserDisplayInfo, getUserDisplayInfoMap } from "@/lib/clerk-users";
 import { db } from "@/db/config";
 import { documentRequestsTable, type DocumentRequest } from "@/db/schema";
-import { and, asc, count, desc, eq, gte, inArray, like, lte, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNull, like, lte, or, sql } from "drizzle-orm";
 import { notifyDeletion, notifyStatusChange } from "@/lib/notify";
 import { logAudit } from "@/lib/audit";
 import {
@@ -17,6 +17,12 @@ import {
 import { PAYMENT_REFERENCE_NUMBER_USED_ERROR } from "@/lib/payment-receipt";
 import { findPaymentReferenceUse } from "@/lib/payment-reference-check";
 import { checkReceipt, type PaymentCheckResult } from "@/lib/receipt-check";
+import {
+  buildReviewQueue,
+  CHANGED_WHILE_SAVING_ERROR,
+  getChangedSinceSeenError,
+  type ReviewQueue,
+} from "@/lib/review-queue";
 import { getBarangaySettings } from "@/actions/settings";
 import type { MediaItem } from "@/components/file-uploader";
 import {
@@ -360,50 +366,32 @@ export async function getDocumentRequests({
   return fetchDocumentRequestsPage(conditions, offset, DOCUMENT_REQUESTS_PAGE_SIZE, orderFn);
 }
 
-export type DocumentRequestQueue = {
-  total: number;
-  pending: number;
-  // The requests in the admin's queue, and how many of them they haven't seen this round.
-  open: number;
-  left: number;
-  // The start of the queue, and the next one this round. Null if there are none.
-  first: DocumentRequestWithRequester | null;
-  next: DocumentRequestWithRequester | null;
-};
-
 // Backs the admin page's banner and stat cards. An admin's queue has every Pending request, and only
-// the Processing ones they're handling, oldest first. The ones the admin already saw this round
-// (`seenIds`) aren't next again, since one that was just set to Processing would otherwise come right
-// back.
-export async function getDocumentRequestQueue(seenIds: number[] = []): Promise<DocumentRequestQueue> {
+// the Processing ones they're handling, oldest first.
+export async function getDocumentRequestQueue(
+  seenIds: number[] = []
+): Promise<ReviewQueue<DocumentRequestWithRequester>> {
   const adminId = await requireAdmin();
 
-  const [totalResult, openRequests] = await Promise.all([
-    db.select({ count: count() }).from(documentRequestsTable),
+  const [[{ total }], rows] = await Promise.all([
+    db.select({ total: count() }).from(documentRequestsTable),
     db
       .select({ id: documentRequestsTable.id, status: documentRequestsTable.status })
       .from(documentRequestsTable)
       .where(
         or(
           eq(documentRequestsTable.status, "Pending"),
-          and(eq(documentRequestsTable.status, "Processing"), eq(documentRequestsTable.handlerId, adminId))
+          and(
+            eq(documentRequestsTable.status, "Processing"),
+            // Without a handler, theirs is no longer an admin (see releaseSubmissions).
+            or(eq(documentRequestsTable.handlerId, adminId), isNull(documentRequestsTable.handlerId))
+          )
         )
       )
       .orderBy(documentRequestsTable.createdAt, documentRequestsTable.id),
   ]);
-  const left = openRequests.filter(({ id }) => !seenIds.includes(id));
-  const [first, next] = await Promise.all(
-    [openRequests[0], left[0]].map(async (request) => (request ? await getDocumentRequestById(request.id) : null))
-  );
 
-  return {
-    total: totalResult[0]?.count ?? 0,
-    pending: openRequests.filter(({ status }) => status === "Pending").length,
-    open: openRequests.length,
-    left: left.length,
-    first,
-    next,
-  };
+  return buildReviewQueue({ total, rows, seenIds, getById: getDocumentRequestById });
 }
 
 export async function deleteDocumentRequest(id: number) {
@@ -462,15 +450,8 @@ export async function setDocumentRequestStatus(
     .from(documentRequestsTable)
     .where(eq(documentRequestsTable.id, id));
   if (!existing) return { error: "This request was deleted, so its status can't be changed." };
-  // Compared here instead of in the query, because the database keeps microseconds and a Date doesn't.
-  if (seenUpdatedAt && existing.updatedAt.getTime() !== seenUpdatedAt.getTime()) {
-    return {
-      error:
-        existing.status === "Pending"
-          ? "This request was edited while you had it open. Check it again before setting its status."
-          : `This request was already set to ${existing.status}, so your change wasn't saved.`,
-    };
-  }
+  const changedError = getChangedSinceSeenError("request", existing, seenUpdatedAt);
+  if (changedError) return { error: changedError };
   if (existing.status === status) return;
   if (status === "Claimed" && existing.status !== "Ready for Pickup") {
     throw new Error("Only requests that are Ready for Pickup can be marked as Claimed.");
@@ -493,7 +474,7 @@ export async function setDocumentRequestStatus(
     }
   }
 
-  const updated = await db
+  const [updated] = await db
     .update(documentRequestsTable)
     .set({
       status,
@@ -515,19 +496,9 @@ export async function setDocumentRequestStatus(
           : {}
         : { rejectionReason: null, rejectionAttachments: [] }),
     })
-    .where(
-      status === "Claimed"
-        ? and(
-            eq(documentRequestsTable.id, id),
-            eq(documentRequestsTable.status, "Ready for Pickup")
-          )
-        : eq(documentRequestsTable.id, id)
-    )
+    .where(and(eq(documentRequestsTable.id, id), eq(documentRequestsTable.status, existing.status)))
     .returning({ id: documentRequestsTable.id });
-
-  if (status === "Claimed" && updated.length === 0) {
-    throw new Error("Only requests that are Ready for Pickup can be marked as Claimed.");
-  }
+  if (!updated) return { error: CHANGED_WHILE_SAVING_ERROR };
 
   await notifyStatusChange({
     userId: existing.requesterId,

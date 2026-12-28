@@ -2,7 +2,7 @@
 
 This traces the code behind [phone notifications](../features/notifications.md#phone-notifications) in the order it runs, jumping between files when the code does. It covers two flows: a resident turning them on, and an admin's status change being pushed to the resident's phone.
 
-Line numbers are as of November 4, 2026. If they've shifted, search for the quoted code.
+Line numbers are as of November 4, 2026, except in the parts of `complaints.ts` under "Sending a status change", which are as of December 28, 2026. If they've shifted, search for the quoted code.
 
 ## Turning them on
 
@@ -199,7 +199,7 @@ An admin changes complaint #12, "Clogged drainage", from In Progress to Resolved
 
 ### On the server, during the admin's request
 
-**1.** [complaints.ts:436](../../src/actions/complaints.ts#L436)
+**1.** [complaints.ts:538](../../src/actions/complaints.ts#L538)
 
 ```ts
 const handlerId = await requireAdmin();
@@ -207,31 +207,33 @@ const handlerId = await requireAdmin();
 
 Throws unless the caller is an admin, and returns the admin's id.
 
-**2.** [complaints.ts:438-439](../../src/actions/complaints.ts#L438-L439)
+**2.** [complaints.ts:540-541](../../src/actions/complaints.ts#L540-L541)
 
 ```ts
 const [existing] = await db.select().from(complaintsTable).where(eq(complaintsTable.id, id));
-if (!existing) throw new Error("Complaint not found");
+if (!existing) return { error: "This complaint was deleted, so its status can't be changed." };
 ```
 
 Loads complaint #12 as it is before the change, so the old status (In Progress) and the complainant are known.
 
-**3.** [complaints.ts:441-458](../../src/actions/complaints.ts#L441-L458)
+**3.** [complaints.ts:546-565](../../src/actions/complaints.ts#L546-L565)
 
 ```ts
-await db
+const [updated] = await db
   .update(complaintsTable)
   .set({
     status,
     handlerId: status === "Pending" ? null : handlerId,
     // …the resolution and dismissal fields
   })
-  .where(eq(complaintsTable.id, id));
+  .where(and(eq(complaintsTable.id, id), eq(complaintsTable.status, existing.status)))
+  .returning({ id: complaintsTable.id });
+if (!updated) return { error: CHANGED_WHILE_SAVING_ERROR };
 ```
 
 Saves the new status, Resolved.
 
-**4.** [complaints.ts:460-463](../../src/actions/complaints.ts#L460-L463)
+**4.** [complaints.ts:567-570](../../src/actions/complaints.ts#L567-L570)
 
 ```ts
 const followers = await db
@@ -242,7 +244,7 @@ const followers = await db
 
 Loads the residents following the complaint, who are notified too.
 
-**5.** [complaints.ts:465-474](../../src/actions/complaints.ts#L465-L474)
+**5.** [complaints.ts:572-581](../../src/actions/complaints.ts#L572-L581)
 
 ```ts
 await notifyStatusChange({
@@ -259,7 +261,7 @@ await notifyStatusChange({
 
 Jumps to `notify.ts`.
 
-**6.** [notify.ts:56-60](../../src/lib/notify.ts#L56-L60)
+**6.** [notify.ts:57-61](../../src/lib/notify.ts#L57-L61)
 
 ```ts
 export async function notifyStatusChange({
@@ -271,7 +273,7 @@ export async function notifyStatusChange({
 
 Takes out `previousStatus` ("In Progress") and `status` ("Resolved"). Everything else is `target`.
 
-**7.** [notify.ts:61](../../src/lib/notify.ts#L61)
+**7.** [notify.ts:62](../../src/lib/notify.ts#L62)
 
 ```ts
 if (previousStatus === status) return;
@@ -279,7 +281,7 @@ if (previousStatus === status) return;
 
 The statuses differ, so it continues. Setting Resolved on a complaint that's already Resolved would stop here.
 
-**8.** [notify.ts:62](../../src/lib/notify.ts#L62)
+**8.** [notify.ts:63](../../src/lib/notify.ts#L63)
 
 ```ts
 await notify(target, status, `is now ${status}`);
@@ -287,7 +289,7 @@ await notify(target, status, `is now ${status}`);
 
 Calls `notify` with the change "is now Resolved".
 
-**9.** [notify.ts:30-35](../../src/lib/notify.ts#L30-L35)
+**9.** [notify.ts:31-36](../../src/lib/notify.ts#L31-L36)
 
 ```ts
 const candidates = [
@@ -300,7 +302,7 @@ const candidates = [
 
 Builds a message per person: `Your complaint "Clogged drainage" is now Resolved.` for the complainant, and `A complaint "Clogged drainage" you're following is now Resolved.` for each follower.
 
-**10.** [notify.ts:36](../../src/lib/notify.ts#L36)
+**10.** [notify.ts:37](../../src/lib/notify.ts#L37)
 
 ```ts
 ].filter((recipient) => recipient.userId !== actorId);
@@ -308,7 +310,7 @@ Builds a message per person: `Your complaint "Clogged drainage" is now Resolved.
 
 Removes the admin making the change, in case it's their own submission.
 
-**11.** [notify.ts:37](../../src/lib/notify.ts#L37)
+**11.** [notify.ts:38](../../src/lib/notify.ts#L38)
 
 ```ts
 if (candidates.length === 0) return;
@@ -316,7 +318,7 @@ if (candidates.length === 0) return;
 
 The list isn't empty, so it continues.
 
-**12.** [notify.ts:39](../../src/lib/notify.ts#L39)
+**12.** [notify.ts:40](../../src/lib/notify.ts#L40)
 
 ```ts
 const users = await getUserDisplayInfoMap(candidates.map((recipient) => recipient.userId));
@@ -324,7 +326,7 @@ const users = await getUserDisplayInfoMap(candidates.map((recipient) => recipien
 
 Looks up everyone's role in Clerk, in one batch.
 
-**13.** [notify.ts:40](../../src/lib/notify.ts#L40)
+**13.** [notify.ts:41](../../src/lib/notify.ts#L41)
 
 ```ts
 const recipients = candidates.filter((recipient) => !isAdminRole(users.get(recipient.userId)?.role));
@@ -332,7 +334,7 @@ const recipients = candidates.filter((recipient) => !isAdminRole(users.get(recip
 
 Removes admins, who can't open the Notifications page. The complainant is a resident, so they stay.
 
-**14.** [notify.ts:41](../../src/lib/notify.ts#L41)
+**14.** [notify.ts:42](../../src/lib/notify.ts#L42)
 
 ```ts
 if (recipients.length === 0) return;
@@ -340,7 +342,7 @@ if (recipients.length === 0) return;
 
 Still not empty, so it continues.
 
-**15.** [notify.ts:43-45](../../src/lib/notify.ts#L43-L45)
+**15.** [notify.ts:44-46](../../src/lib/notify.ts#L44-L46)
 
 ```ts
 await db
@@ -350,7 +352,7 @@ await db
 
 Saves a `notifications` row per recipient. **This is the in-app notification.** From here the resident's Notifications page and unread badge show it, whatever happens to the push.
 
-**16.** [notify.ts:48](../../src/lib/notify.ts#L48)
+**16.** [notify.ts:49](../../src/lib/notify.ts#L49)
 
 ```ts
 const url = getNotificationHref({ type, referenceId, status });
@@ -362,7 +364,7 @@ Builds the link the push opens, the same one as the in-app notification:
 - [notifications.ts:29-31](../../src/lib/notifications.ts#L29-L31) The status isn't `"Deleted"`, so it calls `getSubmissionDialogHref(page, referenceId)`.
 - [portal-dialogs.ts:227](../../src/features/assistant/portal-dialogs.ts#L227) returns `` `${PORTAL_NAVIGATION_TARGETS[page].href}?${VIEW_SEARCH_PARAM}=${id}` ``, which is `/portal/complaint?view=12`.
 
-**17.** [notify.ts:49-51](../../src/lib/notify.ts#L49-L51)
+**17.** [notify.ts:50-52](../../src/lib/notify.ts#L50-L52)
 
 ```ts
 after(() =>
@@ -372,7 +374,7 @@ after(() =>
 
 `after` (from `next/server`, imported at [line 2](../../src/lib/notify.ts#L2)) only **schedules** the function inside it, to run once the response has been sent. Nothing is pushed yet, and the code moves straight on (see [Why `after()`](#why-after)).
 
-**18.** [notify.ts:52](../../src/lib/notify.ts#L52), then [notify.ts:62](../../src/lib/notify.ts#L62), then [complaints.ts:476-482](../../src/actions/complaints.ts#L476-L482)
+**18.** [notify.ts:53](../../src/lib/notify.ts#L53), then [notify.ts:63](../../src/lib/notify.ts#L63), then [complaints.ts:583-589](../../src/actions/complaints.ts#L583-L589)
 
 ```ts
 await logAudit({
@@ -384,7 +386,7 @@ await logAudit({
 
 `notify` ends, `notifyStatusChange` ends, and `setComplaintStatus` records the change in the audit log.
 
-**19.** [complaints.ts:483](../../src/actions/complaints.ts#L483)
+**19.** [complaints.ts:590](../../src/actions/complaints.ts#L590)
 
 The action ends. Next sends the response, and the admin sees the complaint as Resolved. No push has been sent yet.
 
@@ -399,7 +401,7 @@ Calling `sendPushNotifications(...)` without `await` and without `after()` isn't
 
 ### On the server, after the response
 
-**20.** [notify.ts:50](../../src/lib/notify.ts#L50)
+**20.** [notify.ts:51](../../src/lib/notify.ts#L51)
 
 ```ts
 sendPushNotifications(recipients.map(({ userId, message }) => ({ userId, body: message, url })))
@@ -571,4 +573,4 @@ Opens `/portal/complaint?view=12`, in the browser or the Home Screen app. The co
 
 ## Deletions
 
-A deleted submission takes the same path from step 6 on, through `notifyDeletion` ([notify.ts:67-68](../../src/lib/notify.ts#L67-L68)) instead of `notifyStatusChange`. It skips the no-op check in step 7, the message says "was deleted", and at step 16 `getNotificationHref` returns just the page (`/portal/complaint`), since there's no record left to open.
+A deleted submission takes the same path from step 6 on, through `notifyDeletion` ([notify.ts:68-69](../../src/lib/notify.ts#L68-L69)) instead of `notifyStatusChange`. It skips the no-op check in step 7, the message says "was deleted", and at step 16 `getNotificationHref` returns just the page (`/portal/complaint`), since there's no record left to open.

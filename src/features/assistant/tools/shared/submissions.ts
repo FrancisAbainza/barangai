@@ -9,6 +9,7 @@ import {
   formatFee,
   formatReservationDate,
   formatReservationTime,
+  isAwaitingRefund,
 } from "@/lib/pages/court-reservations";
 import { formatReferenceNumber as formatDocumentRequestReference } from "@/lib/pages/document-requests";
 import { formatPhilippineDate } from "@/lib/utils";
@@ -86,6 +87,9 @@ export function formatCourtReservation(reservation: CourtReservation) {
     purpose: reservation.purpose,
     total: formatFee(Number(reservation.totalAmount)),
     status: reservation.status,
+    // Expired means its date passed before the barangay reviewed it.
+    waitingForRefund: isAwaitingRefund(reservation) || undefined,
+    refundNote: truncate(reservation.refundNote),
     rejectionReason: truncate(reservation.rejectionReason),
     submitted: formatPhilippineDate(reservation.createdAt),
     link: submissionLink(`${referenceNumber}: Court reservation on ${date}`, "court-reservation", reservation.id),

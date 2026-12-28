@@ -371,10 +371,14 @@ export const courtReservationsTable = pgTable(
     // Problems the AI found on the receipt, for admins only. Empty if it found none, and null if it
     // didn't check (see src/lib/receipt-check.ts).
     receiptIssues: json().$type<string[]>(),
+    // Pending ones become Expired when their date passes (see the expire-court-reservations cron route).
+    // An Expired one that was paid waits for an admin to refund it.
     status: courtReservationStatusEnum().notNull().default("Pending"),
     handlerId: varchar({ length: 255 }),
     rejectionReason: text(),
     rejectionAttachments: json().$type<Omit<MediaItem, "file">[]>().notNull().default([]),
+    refundNote: text(),
+    refundReceipt: json().$type<Omit<MediaItem, "file">[]>().notNull().default([]),
     createdAt: timestamp().notNull().defaultNow(),
     updatedAt: timestamp().notNull().defaultNow(),
   },

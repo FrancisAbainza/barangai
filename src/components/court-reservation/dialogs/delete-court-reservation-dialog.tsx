@@ -34,6 +34,7 @@ export default function DeleteCourtReservationDialog({
       const attachments = [
         ...(reservation.gcashPayment as MediaItem[]),
         ...(reservation.rejectionAttachments as MediaItem[]),
+        ...(reservation.refundReceipt as MediaItem[]),
       ];
       const keys = attachments.map((item) => item.key).filter(Boolean) as string[];
 

@@ -1,12 +1,18 @@
 "use server";
 
 import { auth } from "@clerk/nextjs/server";
-import { and, asc, count, desc, eq, gte, ilike, inArray, like, lte, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, ilike, inArray, isNull, like, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import { getAuthRole, requireAdmin } from "@/lib/auth";
 import { notifyDeletion, notifyStatusChange } from "@/lib/notify";
 import { getUserDisplayInfo, getUserDisplayInfoMap } from "@/lib/clerk-users";
 import { getAuditChanges, logAudit } from "@/lib/audit";
 import { formatReferenceNumber, referenceNumberSearchPattern } from "@/lib/pages/business";
+import {
+  buildReviewQueue,
+  CHANGED_WHILE_SAVING_ERROR,
+  getChangedSinceSeenError,
+  type ReviewQueue,
+} from "@/lib/review-queue";
 import { db } from "@/db/config";
 import { businessesTable, type Business } from "@/db/schema";
 import type { BusinessFormValues } from "@/schemas/business-schema";
@@ -236,23 +242,30 @@ export async function getVerifiedBusinesses({
   return fetchBusinessesPage(conditions, offset, desc, isOwn);
 }
 
-export type BusinessStats = {
-  total: number;
-  pending: number;
-};
+// Backs the admin page's banner and stat cards. An admin's queue has every Pending business, and
+// only the Processing ones they're handling, oldest first.
+export async function getBusinessQueue(seenIds: number[] = []): Promise<ReviewQueue<BusinessWithOwner>> {
+  const adminId = await requireAdmin();
 
-export async function getBusinessStats(): Promise<BusinessStats> {
-  await requireAdmin();
-
-  const [totalResult, pendingResult] = await Promise.all([
-    db.select({ count: count() }).from(businessesTable),
-    db.select({ count: count() }).from(businessesTable).where(eq(businessesTable.status, "Pending")),
+  const [[{ total }], rows] = await Promise.all([
+    db.select({ total: count() }).from(businessesTable),
+    db
+      .select({ id: businessesTable.id, status: businessesTable.status })
+      .from(businessesTable)
+      .where(
+        or(
+          eq(businessesTable.status, "Pending"),
+          and(
+            eq(businessesTable.status, "Processing"),
+            // Without a handler, theirs is no longer an admin (see releaseSubmissions).
+            or(eq(businessesTable.handlerId, adminId), isNull(businessesTable.handlerId))
+          )
+        )
+      )
+      .orderBy(businessesTable.createdAt, businessesTable.id),
   ]);
 
-  return {
-    total: totalResult[0]?.count ?? 0,
-    pending: pendingResult[0]?.count ?? 0,
-  };
+  return buildReviewQueue({ total, rows, seenIds, getById: getBusinessById });
 }
 
 export type BusinessRejectionDetails = {
@@ -260,17 +273,24 @@ export type BusinessRejectionDetails = {
   attachments?: Omit<MediaItem, "file">[];
 };
 
+// Messages the admin should read are returned as `{ error }` instead of thrown (see createCourtReservation).
 export async function setBusinessStatus(
   id: number,
   status: Business["status"],
-  details?: BusinessRejectionDetails
+  details?: BusinessRejectionDetails,
+  // The `updatedAt` of the business the admin was looking at, to refuse the change if someone else
+  // changed it since.
+  seenUpdatedAt?: Date
 ) {
   const handlerId = await requireAdmin();
 
   const [existing] = await db.select().from(businessesTable).where(eq(businessesTable.id, id));
-  if (!existing) throw new Error("Business not found");
+  if (!existing) return { error: "This business was deleted, so its status can't be changed." };
+  const changedError = getChangedSinceSeenError("business", existing, seenUpdatedAt);
+  if (changedError) return { error: changedError };
+  if (existing.status === status) return;
 
-  await db
+  const [updated] = await db
     .update(businessesTable)
     .set({
       status,
@@ -282,7 +302,9 @@ export async function setBusinessStatus(
         : { rejectionReason: null, rejectionAttachments: [] }),
       updatedAt: new Date(),
     })
-    .where(eq(businessesTable.id, id));
+    .where(and(eq(businessesTable.id, id), eq(businessesTable.status, existing.status)))
+    .returning({ id: businessesTable.id });
+  if (!updated) return { error: CHANGED_WHILE_SAVING_ERROR };
 
   await notifyStatusChange({
     userId: existing.ownerId,

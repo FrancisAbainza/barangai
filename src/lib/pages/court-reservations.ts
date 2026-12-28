@@ -6,12 +6,15 @@ export function statusBadgeVariant(status: CourtReservation["status"]) {
   if (status === "Pending") return "warning";
   if (status === "Approved") return "success";
   if (status === "Rejected") return "destructive";
+  if (status === "Expired") return "expired";
+  if (status === "Refunded") return "info";
   return "outline";
 }
 
 export function handlerLabel(status: CourtReservation["status"]) {
   if (status === "Approved") return "Approved by";
   if (status === "Rejected") return "Rejected by";
+  if (status === "Refunded") return "Refunded by";
   return "Being processed by";
 }
 
@@ -37,6 +40,38 @@ export const COURT_PURPOSE_MAX_LENGTH = 255;
 export function isPastCourtReservationStartTime(date: string, startTime: number): boolean {
   const now = getPhilippineTime();
   return date < now.date || (date === now.date && startTime < now.minutes);
+}
+
+export function isReservationOver(
+  reservation: Pick<CourtReservation, "date" | "startTime" | "durationHours">
+): boolean {
+  return isPastCourtReservationStartTime(reservation.date, getReservationRange(reservation).end);
+}
+
+// Expired before the barangay reviewed it, so the payment has to be returned. Admins reserve for free.
+export function isAwaitingRefund(reservation: Pick<CourtReservation, "status" | "gcashPayment">): boolean {
+  return reservation.status === "Expired" && reservation.gcashPayment.length > 0;
+}
+
+// Whether an admin can set the reservation to `status`. Only the cron job sets Expired. Any paid
+// reservation can be refunded, e.g. when the barangay needs the court for an event.
+export function canChangeStatus(
+  reservation: Pick<CourtReservation, "status" | "date" | "startTime" | "durationHours" | "gcashPayment">,
+  status: CourtReservation["status"]
+): boolean {
+  if (status === reservation.status) return false;
+  switch (status) {
+    case "Pending":
+    case "Approved":
+      return reservation.status !== "Expired" && !isReservationOver(reservation);
+    case "Rejected":
+      // The receipt of a rejected reservation can be used again, but a refunded one's can't.
+      return reservation.status !== "Refunded";
+    case "Refunded":
+      return reservation.gcashPayment.length > 0;
+    case "Expired":
+      return false;
+  }
 }
 
 export function isFridayCourtReservationDate(date: string | Date): boolean {
@@ -188,4 +223,12 @@ export function formatSubmissionDate(date: Date | string): string {
     hour: "numeric",
     minute: "2-digit",
   });
+}
+
+// e.g. "Juan Dela Cruz on Dec 29, 2026, 4:00 PM - 6:00 PM (2 hrs)", with "Refund for" before an Expired one
+export function nextReservationLabel(
+  reservation: Pick<CourtReservation, "status" | "date" | "startTime" | "durationHours"> & { requesterName: string }
+) {
+  const prefix = reservation.status === "Expired" ? "Refund for " : "";
+  return `${prefix}${reservation.requesterName} on ${formatReservationDate(reservation.date)}, ${formatReservationTime(reservation)}`;
 }

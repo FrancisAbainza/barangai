@@ -16,11 +16,10 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { setComplaintStatus, unfollowComplaint, type ComplaintWithComplainant } from "@/actions/complaints";
+import { unfollowComplaint, type ComplaintWithComplainant } from "@/actions/complaints";
 import { complaintStatusEnum, type Complaint } from "@/db/schema";
 import { isAdminRole, isSuperAdminRole } from "@/lib/roles";
-import { deleteFile } from "@/lib/storage";
-import type { MediaItem } from "@/components/file-uploader";
+import { useSetComplaintStatus } from "@/hooks/use-set-complaint-status";
 import ViewComplaintDialog from "@/components/complaint/dialogs/view-complaint-dialog";
 import DeleteComplaintDialog from "@/components/complaint/dialogs/delete-complaint-dialog";
 import AdminResolveComplaintDialog from "@/components/complaint/dialogs/admin-resolve-complaint-dialog";
@@ -46,28 +45,8 @@ export default function ComplaintActionsMenu({
   const isSuperAdmin = isSuperAdminRole(user?.publicMetadata?.role as string | undefined);
   const isOwnComplaint = complaint.complainantId === user?.id;
 
-  const { mutate: changeStatus, isPending: isChangingStatus } = useMutation({
-    mutationFn: async (status: Complaint["status"]) => {
-      if (complaint.status === "Resolved" && status !== "Resolved") {
-        const resolutionAttachments = complaint.resolutionAttachments as MediaItem[];
-        const keys = resolutionAttachments.map((item) => item.key).filter(Boolean) as string[];
-        await Promise.all(keys.map((key) => deleteFile(key)));
-      }
-      if (complaint.status === "Dismissed" && status !== "Dismissed") {
-        const dismissalAttachments = complaint.dismissalAttachments as MediaItem[];
-        const keys = dismissalAttachments.map((item) => item.key).filter(Boolean) as string[];
-        await Promise.all(keys.map((key) => deleteFile(key)));
-      }
-      await setComplaintStatus(complaint.id, status);
-    },
-    onSuccess: (_data, status) => {
-      queryClient.invalidateQueries({ queryKey: ["complaints"] });
-      toast.success(`Complaint marked as ${status}.`);
-    },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Failed to update status. Please try again.");
-    },
-  });
+  const { saveStatus, isSaving } = useSetComplaintStatus(complaint);
+
 
   const { mutate: unfollow, isPending: isUnfollowing } = useMutation({
     mutationFn: () => unfollowComplaint(complaint.id),
@@ -89,7 +68,7 @@ export default function ComplaintActionsMenu({
       setDismissOpen(true);
       return;
     }
-    changeStatus(status);
+    saveStatus({ status });
   }
 
   if (!isAdmin && !isOwnComplaint && !complaint.isFollowing) return null;
@@ -134,7 +113,7 @@ export default function ComplaintActionsMenu({
                   {complaintStatusEnum.enumValues.map((status) => (
                     <DropdownMenuItem
                       key={status}
-                      disabled={status === complaint.status || isChangingStatus}
+                      disabled={status === complaint.status || isSaving}
                       onSelect={() => handleStatusSelect(status)}
                     >
                       {status}

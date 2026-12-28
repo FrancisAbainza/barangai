@@ -1,4 +1,4 @@
-@version 1.13 · December 2026
+@version 1.15 · December 2026
 
 @part Introduction
 
@@ -639,7 +639,7 @@ Filing a complaint in the portal doesn't create a blotter entry. If you also nee
 5. **Evidence** (optional): up to 5 photos or videos.
 6. Click **Submit Complaint**.
 
-The portal then reads your complaint and assigns its category and priority automatically. If no similar complaint was filed nearby, your complaint is submitted ("Complaint submitted successfully.") with the status **Pending** and a reference number that starts with CP. If similar complaints were filed nearby, the portal asks whether yours is the same issue first.
+The portal first checks whether a similar complaint was already filed nearby, and if so, asks whether yours is the same issue. Otherwise, it reads your complaint, assigns its category and priority automatically, and submits it ("Complaint submitted successfully.") with the status **Pending** and a reference number that starts with CP. This can take a few seconds.
 
 ## Automatic complaint category and priority
 
@@ -648,7 +648,7 @@ When you file a complaint, the Barangay Maduya Portal's artificial intelligence 
 - **Category:** Noise, Sanitation, Public Safety, Traffic, Infrastructure, Water/Electricity, Domestic, Environment or Others.
 - **Priority:** Low, Medium, High or Urgent, based on how urgently barangay officials should respond.
 
-You don't choose the category or priority yourself, and barangay admins can't change them either. If you edit a complaint while it's still Pending, the portal reads it again, so its category and priority may change. Urgent complaints appear first in the barangay admins' Needs Attention list.
+You don't choose the category or priority yourself, and barangay admins can't change them either. If you edit a complaint while it's still Pending, the portal reads it again, so its category and priority may change. Barangay admins review complaints by priority, Urgent first. Complaints with the same priority are reviewed in the order they were filed.
 
 ## How complaint priority is decided
 
@@ -765,14 +765,24 @@ The reservation appears in **My Reservations** with the status **Pending** and a
 - **Pending:** waiting for the barangay's approval. A Pending court reservation holds its time, so nobody else can reserve it while you wait.
 - **Approved:** the reservation is confirmed, and the time stays blocked for everyone else. Submission Info shows "Approved by" and the admin's name.
 - **Rejected:** the barangay didn't approve the reservation. Submission Info shows the reason in a Rejected box, for example an unreadable GCash receipt, with any attachments and "Rejected by" with the admin's name.
+- **Expired:** the reservation was still Pending when its date passed, so the barangay didn't review it in time. The portal marks it Expired automatically, shortly after midnight. Submission Info says so in a box under the status, titled "Expired - Needs Refund" with the amount if you paid for it.
+- **Refunded:** the barangay returned your payment, because the court reservation expired or was cancelled, for example when the court is needed for a barangay event. A Refunded court reservation no longer holds its time. Submission Info shows the refund receipt in a Refunded box, with the barangay's note if there is one, and "Refunded by" with the admin's name.
 
-When a court reservation is rejected, its time becomes available again for other residents. You get a notification each time the barangay changes your reservation's status.
+When a court reservation is rejected or refunded, its time becomes available again for other residents. You get a notification each time your court reservation's status changes, including when it becomes Expired.
+
+## Refunds for court reservations
+
+If your court reservation becomes **Expired**, the barangay refunds what you paid. You don't need to do anything in the portal. The barangay sends the money outside the portal, for example through GCash, then marks the court reservation **Refunded** and uploads the receipt of the refund. You get a notification, and you can open the receipt in the court reservation's Submission Info.
+
+The barangay can also refund a court reservation that is Pending, Approved or Rejected, for example when the reserved time conflicts with a barangay event. A Pending or Approved court reservation is cancelled when it's marked Refunded, so don't go to the court at that time. Submission Info shows the barangay's note, if there is one. If you have questions about a refund, contact the barangay using the hotlines or email shown on the public website.
+
+You can't use the GCash receipt of an Expired or Refunded court reservation for another submission. To reserve the court again, make a new reservation with a new payment.
 
 ## Viewing, deleting or changing a court reservation
 
-Click a reservation's row or choose **Submission Info** to see its **Reservation Info** (Reference No., Status, Date, Time, Purpose, Total Amount, GCash Payment, Payment Reference Number, Submission Date and any rejection reason) and **Requester Info** (a summary of the requester's Resident Credentials).
+Click a reservation's row or choose **Submission Info** to see its **Reservation Info** (Reference No., Status, Date, Time, Purpose, Total Amount, GCash Payment, Payment Reference Number, Submission Date and any rejection reason or refund) and **Requester Info** (a summary of the requester's Resident Credentials).
 
-You can edit your own court reservation while it's **Pending**: open its actions menu, choose **Edit reservation**, change the details, and click **Save Changes**. The message "Reservation updated successfully." confirms it. Once a reservation is Approved or Rejected, it can't be edited. You can delete a court reservation only while it's **Pending**: open its actions menu, choose **Delete** **reservation**, and confirm. Editing and deleting are separate actions, so you don't need to delete a Pending reservation just to change it. If a reservation was rejected, make a new reservation. The portal doesn't process refunds; contact the barangay about your payment.
+You can edit your own court reservation while it's **Pending**: open its actions menu, choose **Edit reservation**, change the details, and click **Save Changes**. The message "Reservation updated successfully." confirms it. Once a reservation is Approved, Rejected, Expired or Refunded, it can't be edited. You can delete a court reservation only while it's **Pending**: open its actions menu, choose **Delete** **reservation**, and confirm. Editing and deleting are separate actions, so you don't need to delete a Pending reservation just to change it. If a reservation was rejected, make a new reservation. You can use the same GCash receipt again if there was nothing wrong with it.
 
 # Community Hub
 
@@ -970,7 +980,7 @@ If several people use the portal on the same phone, the phone gets the alerts of
 
 ## When you don't get a notification
 
-You don't get a notification when you submit, edit or delete something yourself, when a status is set to the same status it already had, when an Online Soft Copy is marked Claimed because you opened it, or when a pickup request becomes Expired after seven days. These don't send phone notifications either. When you stop following a complaint with **Remove from My Complaints**, that complaint's notifications are removed too. The portal doesn't send notifications by email or text message. To get alerts outside the portal, turn on phone notifications.
+You don't get a notification when you submit, edit or delete something yourself, when a status is set to the same status it already had, when an Online Soft Copy is marked Claimed because you opened it, or when a pickup request becomes Expired after seven days (a court reservation that becomes Expired does send one). These don't send phone notifications either. When you stop following a complaint with **Remove from My Complaints**, that complaint's notifications are removed too. The portal doesn't send notifications by email or text message. To get alerts outside the portal, turn on phone notifications.
 
 # About Us
 
@@ -1075,27 +1085,64 @@ The admin Home page in the Barangay Maduya Portal has four parts:
 - **Welcome banner:** "Manage barangay services, monitor resident activity, and keep the community informed."
 - **Management Shortcuts:** User Management, Document Requests, Complaints, Court Reservations, Community Hub, and News & Announcements.
 - **Pending Requests:** four cards counting the submissions whose status is Pending, awaiting review: Document Requests, Community Hub, Court Reservations and Complaints. Click a card to open its page.
-- **Needs Attention:** up to 8 open submissions to act on first. It includes document requests that are Pending or Processing, complaints that are Pending or In Progress, court reservations that are Pending, and businesses that are Pending or Processing. Urgent complaints come first; everything else is ordered by how long it has waited, oldest first. Each item shows the document type, complaint subject, reservation purpose or business name, who submitted it, when, and a badge with the complaint's priority or the submission's status. Click an item to open its Submission Info. When nothing is open, it shows "All caught up".
+- **Needs Attention:** up to 8 open submissions to act on first. It includes document requests that are Pending or Processing, complaints that are Pending or In Progress, court reservations that are Pending, Expired court reservations waiting for a refund, and businesses that are Pending or Processing. Urgent complaints come first; everything else is ordered by how long it has waited, oldest first. Each item shows the document type, complaint subject, reservation purpose or business name, who submitted it, when, and a badge with the complaint's priority or the submission's status. Click an item to open its Submission Info. When nothing is open, it shows "All caught up".
 
 ## Review tools shared by all submission pages
 
 The admin views of the Document Request, Complaint, Court Reservation and Community Hub pages share the same tools:
 
+- **Review banner:** the blue box at the top. It shows how many submissions are waiting for you and which one is next, with a **Review next** button that opens them one after another (see Reviewing submissions one after another).
 - **Stat cards:** the total number of submissions and how many are pending.
 - **Search box** and a **sort** list: Newest first or Oldest first, by submission date.
 - **Filters:** a window of filters with a count of active filters, **Clear filters** and **Done**. Every page has an "Only show ... I'm handling" option.
 - **Submission Info:** click a row to see all details, including a summary of the resident's Resident Credentials and valid ID photos in the Requester Info, Complainant Info or Owner Info tab. The **View Profile** button at the bottom of that tab opens the resident's profile page with their full Resident Credentials and all their submissions. For a submission an admin sent, the tab says "This account belongs to an admin."
-- **Set status:** in the row's actions menu. Choosing a status that needs a message, such as Ready for Pickup, Rejected, Resolved or Dismissed, opens a window for it first.
+- **Set Status tab:** the last tab in Submission Info, where you set the submission's status after checking its details. It appears only while the submission is unfinished: Pending, Processing or In Progress. On a phone, the tabs show only their icons.
+- **Set status** in the row's actions menu: has every status you can choose, so use it to correct a submission that's already finished, set one back to Pending, or mark a document request as Claimed. Choosing a status that needs a message, such as Ready for Pickup, Rejected, Resolved or Dismissed, opens a window for it first.
 - **Delete:** admins can delete any submission at any status. Deleting is permanent and also removes the submission's files. The resident gets a notification that it was deleted (for a complaint, its followers too), and the submission's earlier notifications stay on their Notifications page.
 - **Audit Logs** (Super Admins only): in the row's actions menu, the changes admins made to that submission (see the Audit Logs chapter).
 
-Every status change an admin makes, and every deletion by an admin, is recorded in the Audit Logs. Changes the portal makes automatically, such as marking a request Expired or an Online Soft Copy Claimed, aren't recorded.
+Every status change an admin makes, and every deletion by an admin, is recorded in the Audit Logs. Changes the portal makes automatically, such as marking a document request or court reservation Expired or an Online Soft Copy Claimed, aren't recorded.
+
+## Reviewing submissions one after another
+
+The review banner at the top of the admin Document Request, Complaint, Court Reservation and Community Hub pages takes you through the submissions waiting for you, so you don't have to look for them in the table:
+
+1. Click **Review next** in the banner. The Submission Info of the first submission opens.
+2. Check the details in its tabs.
+3. Open the **Set Status** tab, choose the new status, fill in the message or reason if it asks for one, and click the button at the bottom.
+4. A window shows how many submissions are left and which one is next. Click **Review next** to go on, or **Done for now** to stop.
+
+To leave a submission for later, click **Skip for now** at the bottom of the Set Status tab. The next submission opens, and the skipped one keeps its status. The button appears only when you opened the submission with Review next and there's another one to go on to.
+
+After the last submission, the window says "That was the last one." If some are still unfinished, because you skipped them or set them to Processing or In Progress, it says that they will come up again the next time you click Review next. **Review next** in the banner always starts from the beginning of the list. When nothing is waiting, the banner says so, for example "No requests to review", and has no button.
+
+## Which submissions the review banner includes
+
+The review banner on the admin pages includes:
+
+- **Every Pending submission**, for all admins.
+- **Expired court reservations waiting for a refund**, for all admins.
+- **Processing document requests and businesses, and In Progress complaints, that you're handling.** They stay in your list until you finish them. Other admins don't see them in theirs.
+- **Unfinished submissions whose handler is no longer an admin.** These are in every admin's list, so anyone can continue them.
+
+The banner puts the submissions in this order:
+
+| Page | Order |
+|---|---|
+| Document Request | The oldest request first |
+| Complaint | By priority, from Urgent to Low, then the oldest first |
+| Court Reservation | The earliest reserved date and time first; reservations whose time has already passed come last |
+| Community Hub | The oldest business first |
+
+The banner's order doesn't change the table below it, which has its own sort list and filters.
 
 ## Handlers and status changes
 
-When an admin changes a submission's status, that admin becomes the submission's **handler**. Residents see the handler's name in Submission Info, for example "Being processed by", "Prepared by", "Released by", "Approved by", "Verified by", "Resolved by", "Dismissed by" or "Rejected by". Setting a submission back to **Pending** clears its handler. The "Only show ... I'm handling" filter and the AI Assistant use the handler to find the submissions you're handling.
+When an admin changes a submission's status, that admin becomes the submission's **handler**. Residents see the handler's name in Submission Info, for example "Being processed by", "Prepared by", "Released by", "Approved by", "Verified by", "Resolved by", "Dismissed by" or "Rejected by". Setting a submission back to **Pending** clears its handler. When an admin is banned, deleted or made a Resident, their Processing and In Progress submissions keep their status but no longer have a handler, and the next admin to change the status becomes the handler. The "Only show ... I'm handling" filter and the AI Assistant use the handler to find the submissions you're handling.
 
 Every status change sends the resident a notification, unless the status didn't actually change or the submission is your own. For complaints, residents who follow the complaint are notified too. Residents who turned on phone notifications also get it as an alert on their phone.
+
+If a submission changed while you had it open, your status change isn't saved and a message tells you why: the resident edited or deleted it, or another admin already set its status. Check the submission again before you set its status.
 
 Moving a submission away from a status removes that status's reply: leaving Rejected removes the rejection reason and its attachments, leaving Resolved or Dismissed removes the resolution message or dismissal reason and attachments, and setting a document request to anything other than Ready for Pickup or Claimed removes its pickup message and attachments. Those attached files are deleted.
 
@@ -1105,6 +1152,7 @@ Moving a submission away from a status removes that status's reply: leaving Reje
 
 The admin view of the Document Request page lists every resident's document request.
 
+- **Review banner:** how many requests are waiting for you and which one is next, with **Review next** to open them one after another (see Reviewing submissions one after another in the chapter Admin Roles and the Admin Home Page).
 - **Stat cards:** Total Requests (all requests in the system) and Pending (awaiting review).
 - **Search:** by requester name, requester email or reference number (for example DR-12).
 - **Sort:** Newest first or Oldest first.
@@ -1113,7 +1161,7 @@ The admin view of the Document Request page lists every resident's document requ
 
 ## Reviewing a document request
 
-Open the request's Submission Info. In **Request Info**, check the purpose, the description of the situation, the payment receipt (for a paid Barangay Clearance or Additional Transactions request), any proof of eligibility uploaded for free certification, the supporting documents, and how the resident wants to receive it. In **Requester Info**, check the resident's details and valid ID. Any request can have supporting documents, but they're required for two kinds: a business clearance needs a photocopy of the lease contract and the DTI or SEC registration, and a Medical / Lab Assistance request needs the Barangay Clearance and Certificate of Indigency. The portal only checks that at least one file was uploaded, so check that both documents are there. A paid request for pickup may have no receipt, because the resident can pay when they claim it. A request for free certification needs no payment.
+Open the request's Submission Info by clicking **Review next** in the review banner, or by clicking the request's row. In **Request Info**, check the purpose, the description of the situation, the payment receipt (for a paid Barangay Clearance or Additional Transactions request), any proof of eligibility uploaded for free certification, the supporting documents, and how the resident wants to receive it. In **Requester Info**, check the resident's details and valid ID. Any request can have supporting documents, but they're required for two kinds: a business clearance needs a photocopy of the lease contract and the DTI or SEC registration, and a Medical / Lab Assistance request needs the Barangay Clearance and Certificate of Indigency. The portal only checks that at least one file was uploaded, so check that both documents are there. A paid request for pickup may have no receipt, because the resident can pay when they claim it. A request for free certification needs no payment. When you're done checking, set the request's status in the **Set Status** tab.
 
 ## Checking a payment receipt as an admin
 
@@ -1127,16 +1175,16 @@ The AI can misread a receipt, and it can't confirm that a payment arrived. Compa
 
 ## Document request workflow
 
-To process a resident's document request, open the request's actions menu (the three-dots button at the end of its row) on the Document Request page, choose **Set status**, and pick the new status. The resident gets a notification each time you change it. A request usually goes from Pending to Processing, then Ready for Pickup, then Claimed, or to Rejected:
+To process a resident's document request, open its Submission Info and choose **Ready for Pickup**, **Processing** or **Rejected** in the **Set Status** tab. The tab is there while the request is Pending or Processing. For any other change, such as **Claimed**, open the request's actions menu (the three-dots button at the end of its row) on the Document Request page and choose **Set status**. The resident gets a notification each time you change it. A request usually goes from Pending to Ready for Pickup, then Claimed, with Processing in between if the document takes time to prepare:
 
-1. **Processing:** set this when you start preparing the document. The resident sees "Being processed by" and your name.
-2. **Ready for Pickup:** opens the **Pickup Details** window. Enter a **Message** (required) to let the requester know their document is ready, for example "Your document is ready for pickup at the Barangay Hall." Optionally add **Attachments**, up to 5 images or documents, such as a soft copy of the document. For an **Online Soft Copy** request, attach the soft copy here: it's how the resident receives the document. Click **Mark as Ready for Pickup**.
-3. **Claimed:** for a **Pickup at Barangay Hall** request that is already Ready for Pickup, set Claimed after the resident has collected the document. It records the Claimed On date and shows "Released by" with your name. The Claimed option appears only for pickup requests that are Ready for Pickup: an Online Soft Copy becomes Claimed automatically when its requester opens its Submission Info while it's Ready for Pickup.
-4. **Rejected:** opens the **Rejection Details** window. Enter a **Reason** (required), for example "Your submitted valid ID is unreadable. Please resubmit a clearer copy." Optionally add up to 5 images or documents. Click **Reject Request**.
+1. **Processing:** for a document that is still being prepared. Click **Mark as Processing**. The resident sees "Being processed by" and your name. The request stays in your review banner until you finish it. If the document is ready now, you can skip this status.
+2. **Ready for Pickup:** the document is done. The **Message** (required) is already filled in with the name of the document, for example "Your Certificate of Residency request is ready for pickup at the Barangay Hall.", and you can change it. For a **Pickup at Barangay Hall** request, you can add **Attachments**, up to 5 images or documents. For an **Online Soft Copy** request, you must upload the document under **Soft Copy**, because that's how the resident receives it. Click **Mark as Ready for Pickup**.
+3. **Claimed:** for a **Pickup at Barangay Hall** request that is already Ready for Pickup, set Claimed in the actions menu after the resident has collected the document. It records the Claimed On date and shows "Released by" with your name. The Claimed option appears only for pickup requests that are Ready for Pickup: an Online Soft Copy becomes Claimed automatically when its requester opens its Submission Info while it's Ready for Pickup.
+4. **Rejected:** enter a **Reason** (required), for example "Your submitted valid ID is unreadable. Please resubmit a clearer copy." Optionally add up to 5 images or documents. Click **Reject Request**.
 
 Setting a Claimed request back to Ready for Pickup keeps its existing pickup message and attachments, without opening the Pickup Details window again.
 
-A **Pickup at Barangay Hall** request that stays Ready for Pickup for seven days is marked **Expired** automatically. This applies only to pickup requests. The resident isn't notified, and it isn't recorded in the Audit Logs. If the resident still needs the document, use **Set status** to set the request to Ready for Pickup again: the Pickup Details window opens for a new message, which replaces the old message and attachments.
+A **Pickup at Barangay Hall** request that stays Ready for Pickup for seven days is marked **Expired** automatically. This applies only to pickup requests. The resident isn't notified, and it isn't recorded in the Audit Logs. If the resident still needs the document, use **Set status** in the actions menu to set the request to Ready for Pickup again: the **Pickup Details** window opens for a new message, which replaces the old message and attachments.
 
 # Managing Complaints
 
@@ -1144,6 +1192,7 @@ A **Pickup at Barangay Hall** request that stays Ready for Pickup for seven days
 
 The admin view of the Complaint page lists every resident's complaint.
 
+- **Review banner:** how many complaints are waiting for you and which one is next, with **Review next** to open them one after another (see Reviewing submissions one after another in the chapter Admin Roles and the Admin Home Page).
 - **Stat cards:** Total Complaints and Pending.
 - **Table** and **Map** tabs. The Map tab shows every complaint that matches the search and filters, as pins colored by status (yellow Pending, blue In Progress, green Resolved, red Dismissed), with **Directions** to each one.
 - **Search:** by subject, complainant name or email, or reference number (for example CP-3).
@@ -1152,11 +1201,11 @@ The admin view of the Complaint page lists every resident's complaint.
 
 ## Complaint workflow
 
-To act on a resident's complaint, open the complaint's actions menu (the three-dots button at the end of its row) on the Complaint page, choose **Set status**, and pick the new status. The complainant and every resident following the complaint get a notification each time you change it.
+To act on a resident's complaint, open its Submission Info by clicking **Review next** in the review banner, or by clicking the complaint's row. Check the details, then choose the new status in the **Set Status** tab. The tab is there while the complaint is Pending or In Progress. To change a complaint that's already Resolved or Dismissed, or to set one back to Pending, open the complaint's actions menu (the three-dots button at the end of its row) on the Complaint page and choose **Set status**. The complainant and every resident following the complaint get a notification each time you change it.
 
-- **In Progress:** set this when the barangay starts acting on the complaint. The complainant and followers see "Being handled by" and your name.
-- **Resolved:** opens the **Resolution Details** window. Enter a **Message** (required) telling the complainant how the concern was resolved, for example "The reported issue has been addressed by barangay personnel." Optionally attach proof of resolution, up to 5 images or documents. Click **Mark as Resolved**.
-- **Dismissed:** opens the **Dismissal Details** window. Enter a **Reason** (required), for example "This complaint could not be validated based on the submitted evidence." Optionally attach up to 5 images or documents. Click **Dismiss Complaint**.
+- **In Progress:** set this when the barangay starts acting on the complaint. Click **Mark as In Progress**. The complainant and followers see "Being handled by" and your name. The complaint stays in your review banner until you finish it.
+- **Resolved:** enter a **Message** (required) telling the complainant how the concern was resolved, for example "The reported issue has been addressed by barangay personnel." Optionally attach proof of resolution, up to 5 images or documents. Click **Mark as Resolved**.
+- **Dismissed:** enter a **Reason** (required), for example "This complaint could not be validated based on the submitted evidence." Optionally attach up to 5 images or documents. Click **Dismiss Complaint**.
 
 A complaint's category and priority are set automatically when it's filed, and admins can't change them. When a complainant edits a complaint that is still Pending, the portal sets the category and priority again from the new details, and removes any saved AI Insight. When other residents follow a complaint, Submission Info shows "Also reported by" and how many residents. Followers are notified of every status change, along with the complainant. Deleting a complaint removes it from its followers' My Complaints too, and the complainant and followers get a notification that it was deleted.
 
@@ -1180,7 +1229,8 @@ The insight is saved with the complaint, so other admins see it too. Click **Reg
 
 The admin view of the Court Reservation page lists every court reservation.
 
-- **Stat cards:** Total Reservations and Pending.
+- **Review banner:** how many reservations are waiting for you and which one is next, with **Review next** to open them one after another (see Reviewing submissions one after another in the chapter Admin Roles and the Admin Home Page).
+- **Stat cards:** Pending, To Refund (Expired reservations whose payment has to be returned) and Total Reservations.
 - **Availability** and **Reserve Court** buttons, the same as residents have.
 - **Search:** by requester name or email, or reference number (for example CR-7).
 - **Filters:** Reservation Date, Status, and "Only show reservations I'm handling". Status lets you select multiple values.
@@ -1188,13 +1238,33 @@ The admin view of the Court Reservation page lists every court reservation.
 
 ## Approving and rejecting reservations
 
-To approve or reject a resident's court reservation, first open its Submission Info and check that the **GCash Payment** screenshot matches the **Total Amount**. If **Check this payment** appears below the screenshot, look at the problems it lists (see Checking a payment receipt as an admin). Then open the reservation's actions menu (the three-dots button at the end of its row) on the Court Reservation page, choose **Set status**, and pick the new status. The resident gets a notification each time you change it.
+To approve or reject a resident's court reservation, open its Submission Info by clicking **Review next** in the review banner, or by clicking the reservation's row. In **Reservation Info**, check that the **GCash Payment** screenshot matches the **Total Amount**. If **Check this payment** appears below the screenshot, look at the problems it lists (see Checking a payment receipt as an admin). Then choose **Approved** or **Rejected** in the **Set Status** tab, or **Refunded** to cancel the reservation and return its payment (see Refunding court reservations). The tab is there while the reservation is Pending, or Expired and waiting for a refund. To change a reservation that's already Approved, Rejected or Refunded, open the reservation's actions menu (the three-dots button at the end of its row) on the Court Reservation page and choose **Set status**. The resident gets a notification each time you change it.
 
-- **Approved:** the portal checks the time against other approved reservations on the same date. If they overlap, the approval is blocked with "This reservation's time overlaps another approved reservation." This is rare, because a Pending court reservation already holds its time. If it happens, approve one reservation and reject the other.
-- **Rejected:** opens the **Rejection Details** window. Enter a **Reason** (required), for example "The uploaded GCash payment receipt is unreadable. Please resubmit a clearer copy." Optionally attach up to 5 images or documents. Click **Reject Reservation**.
-- **Pending:** returns the reservation to the queue and clears its handler.
+- **Approved:** click **Approve Reservation**. The portal checks the time against other approved reservations on the same date. If they overlap, the approval is blocked with "This reservation's time overlaps another approved reservation." This is rare, because a Pending court reservation already holds its time. If it happens, approve one reservation and reject the other.
+- **Rejected:** enter a **Reason** (required), for example "The uploaded GCash payment receipt is unreadable. Please resubmit a clearer copy." Optionally attach up to 5 images or documents. Click **Reject Reservation**.
+- **Pending** (actions menu only): returns the reservation to the review banner and clears its handler. A reservation whose time has already passed can't be set to Pending.
 
-Rejecting a court reservation gives up its time. If another reservation takes that time, the rejected one can't be set back to Pending or Approved, and the portal shows "This reservation's time was already taken by another reservation, so it has to stay rejected."
+The actions menu grays out the statuses a court reservation can't be changed to.
+
+A Pending court reservation whose time has already passed can't be approved, so the Set Status tab offers only **Rejected**. Approving it from the actions menu shows "This reservation's time has already passed, so it can't be approved." Review reservations before their date, because they expire.
+
+Rejecting or refunding a court reservation gives up its time. If another reservation takes that time, the rejected or refunded one can't be set back to Pending or Approved, and the portal shows "This reservation's time was already taken by another reservation, so it has to stay rejected." (or "refunded.").
+
+## Refunding court reservations
+
+An admin can refund any court reservation that was paid: an **Expired** one, or a Pending, Approved or Rejected one, for example when the reserved time conflicts with a barangay event. Refunding a Pending or Approved court reservation cancels it, and its time can be reserved again.
+
+A court reservation that is still **Pending** when its date passes is marked **Expired** automatically, shortly after midnight. The resident gets a notification. Approved court reservations don't expire, and admins can't set a court reservation to Expired themselves. An Expired court reservation that was paid stays in the review banner and in the **To Refund** card until an admin refunds or rejects it. Admins' own reservations have no payment, so they never need a refund.
+
+The portal doesn't send the money. To refund a court reservation:
+
+1. Open the reservation's Submission Info by clicking **Review next** or its row. In **Reservation Info**, check the payment and the **Total Amount**. The resident's **Mobile Number** is in **Requester Info**.
+2. Send the money back to the resident outside the portal, for example through GCash, and save the receipt.
+3. For a Pending or Expired reservation, choose **Refunded** in the **Set Status** tab. For an Approved or Rejected one, choose **Set status** then **Refunded** in its actions menu.
+4. Upload the **Refund Receipt** (required, 1 image or document). Add a **Note** if needed, such as why the reservation was cancelled.
+5. Click **Mark as Refunded**. The resident gets a notification and can see the receipt and the note.
+
+If no refund is due for an Expired court reservation, for example because the GCash receipt was fake, choose **Rejected** instead and enter the reason. If you marked the wrong reservation as Refunded, use **Set status** in its actions menu to set it back to **Pending** or **Approved**, which removes the refund receipt and note. This works only while the reserved time hasn't passed and no other reservation has taken it. Once the time has passed, Refunded is final, so check the reference number first. A Rejected court reservation can't be refunded if its GCash receipt was already used for another submission.
 
 ## Reserving the court as an admin
 
@@ -1206,6 +1276,7 @@ Admins can reserve the court directly with **Reserve Court**. The page says: "Ne
 
 The admin view of the Community Hub lists every business, in every status.
 
+- **Review banner:** how many businesses are waiting for you and which one is next, with **Review next** to open them one after another (see Reviewing submissions one after another in the chapter Admin Roles and the Admin Home Page).
 - **Stat cards:** Total Businesses and Pending Review. Pending Review counts the businesses whose status is Pending, awaiting verification.
 - **Table**, **Grid** and **Map** tabs.
 - **Search:** by business name or reference number (for example CH-5).
@@ -1214,17 +1285,17 @@ The admin view of the Community Hub lists every business, in every status.
 
 ## Verifying and rejecting businesses
 
-To verify or reject a resident's business, open its Submission Info. In **Business Info**, check its details and the **Business Permit** document; in **Owner Info**, check the summary of the owner's Resident Credentials and their valid ID photos. Then open the business's actions menu (the three-dots button on its row or card) on the Community Hub page, choose **Set status**, and pick the new status. The owner gets a notification each time you change it:
+To verify or reject a resident's business, open its Submission Info by clicking **Review next** in the review banner, or by choosing **Submission Info** in the business's actions menu. In **Business Info**, check its details and the **Business Permit** document; in **Owner Info**, check the summary of the owner's Resident Credentials and their valid ID photos. Then choose the new status in the **Set Status** tab. The tab is there while the business is Pending or Processing. To change a business that's already Verified or Rejected, open the business's actions menu (the three-dots button on its row or card) on the Community Hub page and choose **Set status**. The owner gets a notification each time you change it:
 
-- **Processing:** you're reviewing it.
-- **Verified:** the business appears in the Community Hub for all users.
-- **Rejected:** opens the **Rejection Details** window. Enter a **Reason** (required), for example "The submitted business permit is unreadable. Please resubmit a clearer copy." Optionally attach up to 5 images or documents. Click **Reject Business**.
+- **Processing:** you're still checking it. Click **Mark as Processing**. The business stays in your review banner until you finish it.
+- **Verified:** click **Verify Business**. The business appears in the Community Hub for all users.
+- **Rejected:** enter a **Reason** (required), for example "The submitted business permit is unreadable. Please resubmit a clearer copy." Optionally attach up to 5 images or documents. Click **Reject Business**.
 
 Businesses submitted by an admin with **Add Business** are verified automatically. Only a business's owner can edit it; admins can't edit residents' businesses, but they can delete any business.
 
 ## Businesses that come back after an edit
 
-When a resident edits their business, it goes back to **Pending** so the barangay can check the changes, even if it was already Verified or Rejected. Its handler and any rejection reason are cleared, and its submission date becomes the date of the edit, so it appears at the top of the newest-first list. An edited Verified business is hidden from other users until you verify it again. Review it the same way as a new business. Admins' own businesses keep their status when the admin edits them.
+When a resident edits their business, it goes back to **Pending** so the barangay can check the changes, even if it was already Verified or Rejected. Its handler and any rejection reason are cleared, and its submission date becomes the date of the edit, so it appears at the top of the newest-first list and is reviewed after older businesses in the review banner. An edited Verified business is hidden from other users until you verify it again. Review it the same way as a new business. Admins' own businesses keep their status when the admin edits them.
 
 # Publishing News and Announcements
 
@@ -1357,6 +1428,8 @@ Click a user's row to open their profile page. The actions menu has:
 - **Ban User** / **Unban User:** a banned user can't sign in to the portal until they're unbanned. Admins can ban and unban residents. Only a Super Admin can ban or unban an admin. No one can ban their own account. To unban someone, find them in the **Banned Users** tab.
 - **Delete User** (Super Admins only): permanently deletes the user's account. You can't delete your own account here. The user's submitted data stays in the system and appears under Deleted Users, where it can be erased separately.
 
+When an admin is banned, deleted or made a Resident, the submissions they had set to Processing or In Progress go into every admin's review banner, so another admin can finish them.
+
 The same Role, Ban and Delete actions are in the actions menu beside the user's name on their profile page. Role changes, bans, unbans, account deletions and data erasures are all recorded in the Audit Logs.
 
 ## Deleted Users
@@ -1469,7 +1542,7 @@ The Audit Logs are the Barangay Maduya Portal's record of the changes admins mak
 - **Admins** can see only their own changes, in the **Audit Logs** tab of their profile. The Audit Logs page is only for Super Admins; an admin who opens its link is sent back to the Home page.
 - **Residents** can't see the Audit Logs. Residents' own actions, such as submitting a request or posting a comment, aren't recorded in them.
 
-Some things admins do in the portal aren't recorded either: reserving the court or editing their own reservation, adding their own business, changing their own name, and commenting on or reacting to posts. Changes the portal makes automatically, such as marking a request Expired, aren't recorded.
+Some things admins do in the portal aren't recorded either: reserving the court or editing their own reservation, adding their own business, changing their own name, and commenting on or reacting to posts. Changes the portal makes automatically, such as marking a document request or court reservation Expired, aren't recorded.
 
 Audit log entries can't be edited or deleted in the portal. They stay even after the admin's account is deleted, with "(Deleted)" after the admin's name.
 
@@ -1617,6 +1690,8 @@ Tips for knowledge base documents that work well:
 - **Pending:** waiting for approval; the time is held for you.
 - **Approved:** confirmed; the time is blocked for everyone else.
 - **Rejected:** not approved; the time is available again, and the reason is in Submission Info.
+- **Expired:** still Pending when its date passed; it is marked Expired automatically, and the payment has to be refunded.
+- **Refunded:** the barangay returned the payment, because the reservation expired or was cancelled; the time is available again, and the refund receipt is in Submission Info.
 
 **Community Hub businesses:**
 
@@ -1638,7 +1713,7 @@ When an admin deletes a resident's submission, the resident (and, for a complain
 
 - **Document request:** the requester while it's **Pending**. Once the barangay starts processing it (Processing or later), it can't be edited. Admins can't edit document requests.
 - **Complaint:** the complainant while it's **Pending**. A complaint a resident only follows is read-only. Admins can't edit complaints.
-- **Court reservation:** the requester while it's **Pending**. Once it is Approved or Rejected, it can't be edited. Admins can't edit residents' reservations, and an admin's own reservation is approved automatically, so it can't be edited unless it's set back to Pending.
+- **Court reservation:** the requester while it's **Pending**. In any other status, it can't be edited. Admins can't edit residents' reservations, and an admin's own reservation is approved automatically, so it can't be edited unless it's set back to Pending.
 - **Community Hub business:** the owner at any status. Admins can't edit residents' businesses.
 
 To edit a submission, open its actions menu on the page where it is listed and choose **Edit request**, **Edit complaint**, **Edit reservation** or, for a business, **Edit**. Then change the details and click **Save Changes**. Editing a complaint makes the portal assign its category and priority again. When a resident edits a Community Hub business, it goes back to Pending for the barangay to review again. Editing and deleting are separate actions: a Pending submission can be edited or deleted, and the delete rules are in the previous section.
@@ -1655,8 +1730,9 @@ Submission Info names the admin handling a submission with a label that depends 
 - **Verified by:** a verified Community Hub business.
 - **Resolved by** and **Dismissed by:** a resolved or dismissed complaint.
 - **Rejected by:** a rejected document request, court reservation or business.
+- **Refunded by:** a refunded court reservation.
 
-A Pending submission has no handler.
+A Pending submission and an Expired court reservation have no handler. A Processing or In Progress submission also has none if the admin handling it was banned, deleted or made a Resident, until another admin changes its status.
 
 # Reference Numbers and Searching
 
@@ -1695,6 +1771,7 @@ On the admin views of the Document Request, Complaint, Court Reservation and Com
 | Transparency project | Attachments | No | 3 | Documents |
 | Official | Photo | Yes | 1 | Images |
 | Admin replies (pickup, rejection, resolution, dismissal) | Attachments | No | 5 | Images, documents |
+| Refund of a court reservation | Refund Receipt | Yes | 1 | Images, documents |
 | AI Assistant Knowledge Base (Barangay Settings) | Knowledge base documents | No | No limit | PDF only, up to 15 MB each |
 | Barangay Settings | Registry of Barangay Inhabitants (RBI) | No | 1 | Excel (.xls, .xlsx), up to 15 MB |
 
@@ -1963,7 +2040,7 @@ No. Reservations are in whole hours, at least 1 hour, and must end by 10:00 PM. 
 
 ### Can I edit my court reservation?
 
-Yes, while it's Pending: open its actions menu in My Reservations, choose **Edit reservation**, and click **Save Changes** when you're done. Once it's Approved or Rejected, it can't be edited. Editing is separate from deleting, which is also possible only while the reservation is Pending.
+Yes, while it's Pending: open its actions menu in My Reservations, choose **Edit reservation**, and click **Save Changes** when you're done. In any other status, it can't be edited. Editing is separate from deleting, which is also possible only while the reservation is Pending.
 
 ### The time was available, but my reservation was rejected or couldn't be approved. Why?
 
@@ -1971,7 +2048,15 @@ Your court reservation holds its time while it's Pending, so nobody else can tak
 
 ### What happens to my payment if my reservation is rejected?
 
-The portal doesn't process refunds. Contact the barangay about your payment using the hotlines or email shown on the public website.
+If your payment was fine, you can use the same GCash receipt for a new reservation or document request. Rejected court reservations aren't refunded automatically. For a refund, contact the barangay using the hotlines or email shown on the public website.
+
+### Why was my approved court reservation Refunded? (Bakit na-refund o na-cancel ang reservation ko?)
+
+The barangay cancelled the court reservation and returned your payment, for example because the court is needed for a barangay event at that time. Open the court reservation's Submission Info to see the refund receipt and the barangay's note, if there is one. To play on another date, make a new reservation.
+
+### What does Expired mean on my court reservation? Will I get my money back? (Mare-refund ba ang bayad ko?)
+
+Expired means the date of your court reservation passed before the barangay reviewed it. Yes, the barangay refunds what you paid. The money is sent outside the portal, for example through GCash. When it's sent, your court reservation becomes **Refunded**, you get a notification, and the refund receipt is in its Submission Info. If you've been waiting for a while, contact the barangay using the hotlines or email shown on the public website.
 
 ## Community Hub
 
@@ -2024,6 +2109,28 @@ A barangay admin deleted it. Its earlier notifications stay on your Notification
 ### Why did some of my older notifications disappear?
 
 Read notifications are deleted automatically 30 days after you read them. Unread notifications stay until you read them.
+
+## Reviewing submissions as an admin
+
+### Which submission should I review first? (Alin ang uunahin kong i-review?)
+
+Click **Review next** in the blue review banner at the top of the Document Request, Complaint, Court Reservation or Community Hub page. It opens the one to review first: the oldest document request or business, the most urgent complaint, or the Pending court reservation with the earliest date. Expired court reservations waiting for a refund come after the upcoming ones.
+
+### Why isn't a Processing request in my review banner?
+
+Another admin is handling it. A Processing document request or business, or an In Progress complaint, is only in the review banner of the admin handling it. You can still find it in the table below the banner.
+
+### What happens to a submission I skipped?
+
+Nothing changes, and the resident isn't notified. It comes up again the next time you click **Review next** in the review banner.
+
+### Why can't I approve a court reservation?
+
+Its reserved time has already passed, or it overlaps another approved reservation. Reject the reservation and give the reason, so the resident knows what happened.
+
+### Why wasn't my status change saved?
+
+The submission changed while you had it open: the resident edited or deleted it, or another admin set its status first. Check the submission again, then set its status if it still needs one.
 
 ## Admins and the Audit Logs
 
@@ -2112,7 +2219,7 @@ Check the file's size and type: images up to 15 MB, videos up to 100 MB, documen
 - **Certificate of No Objection:** a statement that the barangay has no objection to a specific activity, such as construction, an event or a business permit application.
 - **Certificate of Residency:** confirmation that a person currently lives in the barangay.
 - **Community Hub:** the portal's directory of verified local businesses.
-- **Expired:** the status of a Pickup at Barangay Hall request that stayed Ready for Pickup for seven days.
+- **Expired:** the status of a Pickup at Barangay Hall request that stayed Ready for Pickup for seven days, or of a court reservation that was still Pending when its date passed.
 - **Free certification:** a Barangay Clearance or Additional Transactions certification with no payment, for PWDs, Senior Citizens, 4Ps beneficiaries, Solo Parents and Pregnant Women who upload proof of eligibility.
 - **GCash:** the mobile wallet used to pay for paid Barangay Clearances, Additional Transactions and court reservations.
 - **Handler:** the admin who last changed a submission's status and is handling it.
@@ -2129,6 +2236,7 @@ Check the file's size and type: images up to 15 MB, videos up to 100 MB, documen
 - **Reference number:** the code that identifies a submission: DR, CP, CR or CH followed by a number.
 - **Resident:** the default account role, for residents using the barangay's services.
 - **Resident Credentials:** a resident's profile of personal details and valid ID, which must be Verified before the resident can enter the portal.
+- **Review banner:** the blue box at the top of the admin submission pages, which shows how many submissions are waiting and opens them one after another with Review next.
 - **Sangguniang Kabataan (SK):** the barangay's youth council.
 - **Solo Parent Certification:** certification of solo parent status for benefits under the Solo Parents' Welfare Act.
 - **Submission Info:** the window with all details, status and the barangay's reply for one submission.

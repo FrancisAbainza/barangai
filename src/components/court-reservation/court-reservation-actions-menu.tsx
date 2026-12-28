@@ -2,8 +2,6 @@
 
 import { useState } from "react";
 import { useUser } from "@clerk/nextjs";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { Eye, ListChecks, MoreHorizontal, Pencil, ScrollText, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,16 +14,20 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { setCourtReservationStatus, type CourtReservationWithRequester } from "@/actions/court-reservations";
+import type { CourtReservationWithRequester } from "@/actions/court-reservations";
 import { courtReservationStatusEnum, type CourtReservation } from "@/db/schema";
+import { canChangeStatus } from "@/lib/pages/court-reservations";
 import { isAdminRole, isSuperAdminRole } from "@/lib/roles";
-import { deleteFile } from "@/lib/storage";
+import { useSetCourtReservationStatus } from "@/hooks/use-set-court-reservation-status";
 import ViewCourtReservationDialog from "@/components/court-reservation/dialogs/view-court-reservation-dialog";
 import DeleteCourtReservationDialog from "@/components/court-reservation/dialogs/delete-court-reservation-dialog";
 import RejectCourtReservationDialog from "@/components/court-reservation/dialogs/reject-court-reservation-dialog";
+import RefundCourtReservationDialog from "@/components/court-reservation/dialogs/refund-court-reservation-dialog";
 import RecordAuditLogsDialog from "@/components/audit-logs/record-audit-logs-dialog";
-import type { MediaItem } from "@/components/file-uploader";
 import EditCourtReservationDialog from "@/components/court-reservation/dialogs/edit-court-reservation-dialog";
+
+// Only the cron job sets Expired.
+const SETTABLE_STATUSES = courtReservationStatusEnum.enumValues.filter((status) => status !== "Expired");
 
 export default function CourtReservationActionsMenu({
   reservation,
@@ -36,42 +38,26 @@ export default function CourtReservationActionsMenu({
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
+  const [refundOpen, setRefundOpen] = useState(false);
   const [auditLogsOpen, setAuditLogsOpen] = useState(false);
-  const queryClient = useQueryClient();
 
   const { user } = useUser();
   const isAdmin = isAdminRole(user?.publicMetadata?.role as string | undefined);
   const isSuperAdmin = isSuperAdminRole(user?.publicMetadata?.role as string | undefined);
   const isOwnReservation = reservation.requesterId === user?.id;
 
-  const { mutate: changeStatus, isPending: isChangingStatus } = useMutation({
-    mutationFn: async (status: CourtReservation["status"]) => {
-      const result = await setCourtReservationStatus(reservation.id, status);
-      if (result?.error) throw new Error(result.error);
-
-      // Only once the status change went through, since a refused approval keeps the rejection.
-      if (reservation.status === "Rejected" && status !== "Rejected") {
-        const rejectionAttachments = reservation.rejectionAttachments as MediaItem[];
-        const keys = rejectionAttachments.map((item) => item.key).filter(Boolean) as string[];
-        await Promise.all(keys.map((key) => deleteFile(key)));
-      }
-    },
-    onSuccess: (_data, status) => {
-      queryClient.invalidateQueries({ queryKey: ["court-reservations"] });
-      queryClient.invalidateQueries({ queryKey: ["court-reservation-taken-ranges"] });
-      toast.success(`Reservation marked as ${status}.`);
-    },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Failed to update status. Please try again.");
-    },
-  });
+  const { saveStatus, isSaving } = useSetCourtReservationStatus(reservation);
 
   function handleStatusSelect(status: CourtReservation["status"]) {
     if (status === "Rejected") {
       setRejectOpen(true);
       return;
     }
-    changeStatus(status);
+    if (status === "Refunded") {
+      setRefundOpen(true);
+      return;
+    }
+    saveStatus({ status });
   }
 
   if (!isAdmin && !isOwnReservation) return null;
@@ -113,10 +99,10 @@ export default function CourtReservationActionsMenu({
               </DropdownMenuSubTrigger>
               <DropdownMenuPortal>
                 <DropdownMenuSubContent>
-                  {courtReservationStatusEnum.enumValues.map((status) => (
+                  {SETTABLE_STATUSES.map((status) => (
                     <DropdownMenuItem
                       key={status}
-                      disabled={status === reservation.status || isChangingStatus}
+                      disabled={!canChangeStatus(reservation, status) || isSaving}
                       onSelect={() => handleStatusSelect(status)}
                     >
                       {status}
@@ -146,7 +132,10 @@ export default function CourtReservationActionsMenu({
       )}
       <DeleteCourtReservationDialog reservation={reservation} open={deleteOpen} onOpenChange={setDeleteOpen} />
       {isAdmin && (
-        <RejectCourtReservationDialog reservation={reservation} open={rejectOpen} onOpenChange={setRejectOpen} />
+        <>
+          <RejectCourtReservationDialog reservation={reservation} open={rejectOpen} onOpenChange={setRejectOpen} />
+          <RefundCourtReservationDialog reservation={reservation} open={refundOpen} onOpenChange={setRefundOpen} />
+        </>
       )}
       {isSuperAdmin && (
         <RecordAuditLogsDialog

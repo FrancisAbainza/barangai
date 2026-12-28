@@ -43,3 +43,12 @@ export function formatDate(date: Date | string) {
     year: "numeric",
   });
 }
+
+// e.g. "Broken street light" (High priority), submitted December 27, 2026
+export function nextComplaintLabel({
+  subject,
+  priority,
+  createdAt,
+}: Pick<Complaint, "subject" | "priority" | "createdAt">) {
+  return `"${subject}" (${priority} priority), submitted ${formatDate(createdAt)}`;
+}

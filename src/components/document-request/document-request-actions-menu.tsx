@@ -2,8 +2,6 @@
 
 import { useState } from "react";
 import { useUser } from "@clerk/nextjs";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { Eye, ListChecks, MoreHorizontal, Pencil, ScrollText, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,12 +14,11 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { setDocumentRequestStatus, type DocumentRequestWithRequester } from "@/actions/document-requests";
+import type { DocumentRequestWithRequester } from "@/actions/document-requests";
 import { documentRequestStatusEnum, type DocumentRequest } from "@/db/schema";
 import { isAdminRole, isSuperAdminRole } from "@/lib/roles";
 import { PICKUP_DELIVERY_METHOD } from "@/lib/pages/document-requests";
-import { deleteFile } from "@/lib/storage";
-import type { MediaItem } from "@/components/file-uploader";
+import { useSetDocumentRequestStatus } from "@/hooks/use-set-document-request-status";
 import ViewDocumentRequestDialog from "@/components/document-request/dialogs/view-document-request-dialog";
 import DeleteDocumentRequestDialog from "@/components/document-request/dialogs/delete-document-request-dialog";
 import AdminReadyForPickupDialog from "@/components/document-request/dialogs/admin-ready-for-pickup-dialog";
@@ -40,45 +37,14 @@ export default function DocumentRequestActionsMenu({
   const [readyForPickupOpen, setReadyForPickupOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [auditLogsOpen, setAuditLogsOpen] = useState(false);
-  const queryClient = useQueryClient();
 
   const { user } = useUser();
   const isAdmin = isAdminRole(user?.publicMetadata?.role as string | undefined);
   const isSuperAdmin = isSuperAdminRole(user?.publicMetadata?.role as string | undefined);
   const isOwnRequest = request.requesterId === user?.id;
 
-  const { mutate: changeStatus, isPending: isChangingStatus } = useMutation({
-    mutationFn: async (status: DocumentRequest["status"]) => {
-      // The files are deleted only once the status change went through, since it can be refused.
-      const result = await setDocumentRequestStatus(request.id, status);
-      if (result?.error) throw new Error(result.error);
+  const { saveStatus, isSaving } = useSetDocumentRequestStatus(request);
 
-      // Claimed and Expired keep the pickup attachments; delete them when leaving those statuses.
-      const hasPickupAttachments =
-        request.status === "Ready for Pickup" || request.status === "Claimed" || request.status === "Expired";
-      const isReplacingExpiredPickupDetails = request.status === "Expired" && status === "Ready for Pickup";
-      if (
-        hasPickupAttachments &&
-        ((status !== "Ready for Pickup" && status !== "Claimed") || isReplacingExpiredPickupDetails)
-      ) {
-        const pickupAttachments = request.pickupAttachments as MediaItem[];
-        const keys = pickupAttachments.map((item) => item.key).filter(Boolean) as string[];
-        await Promise.all(keys.map((key) => deleteFile(key)));
-      }
-      if (request.status === "Rejected" && status !== "Rejected") {
-        const rejectionAttachments = request.rejectionAttachments as MediaItem[];
-        const keys = rejectionAttachments.map((item) => item.key).filter(Boolean) as string[];
-        await Promise.all(keys.map((key) => deleteFile(key)));
-      }
-    },
-    onSuccess: (_data, status) => {
-      queryClient.invalidateQueries({ queryKey: ["document-requests"] });
-      toast.success(`Request marked as ${status}.`);
-    },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Failed to update status. Please try again.");
-    },
-  });
 
   function handleStatusSelect(status: DocumentRequest["status"]) {
     // Coming back from Claimed keeps the pickup details that were already filled in.
@@ -90,7 +56,7 @@ export default function DocumentRequestActionsMenu({
       setRejectOpen(true);
       return;
     }
-    changeStatus(status);
+    saveStatus({ status });
   }
 
   if (!isAdmin && !isOwnRequest) return null;
@@ -143,7 +109,7 @@ export default function DocumentRequestActionsMenu({
                     .map((status) => (
                       <DropdownMenuItem
                         key={status}
-                        disabled={status === request.status || isChangingStatus}
+                        disabled={status === request.status || isSaving}
                         onSelect={() => handleStatusSelect(status)}
                       >
                         {status}

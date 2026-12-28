@@ -29,12 +29,15 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import DatePicker from "@/components/date-picker";
 import MultiSelect from "@/components/multi-select";
 import StatCard from "@/components/stat-card";
+import SubmissionQueueBanner from "@/components/submission-queue-banner";
 import BusinessSubmissionsTable from "@/components/community-hub/business-submissions-table";
 import BusinessGrid from "@/components/community-hub/business-grid";
 import BusinessesMapView from "@/components/community-hub/businesses-map-view";
 import ViewSubmissionDialog from "@/components/community-hub/dialogs/view-submission-dialog";
+import { latestCopy, useReviewQueue } from "@/hooks/use-review-queue";
 import { useViewParam } from "@/hooks/use-view-param";
-import { getBusinessById, getBusinesses, getBusinessStats } from "@/actions/business";
+import { getBusinessById, getBusinesses, getBusinessQueue } from "@/actions/business";
+import { nextBusinessLabel } from "@/lib/pages/business";
 import { BUSINESS_CATEGORIES, BUSINESS_STATUSES } from "@/schemas/business-schema";
 import type { Business } from "@/db/schema";
 import type { LocationValue } from "@/components/map-picker";
@@ -105,9 +108,11 @@ export default function AdminCommunityHub() {
     enabled: viewId !== null,
   });
 
-  const { data: stats, isLoading: isStatsLoading } = useQuery({
-    queryKey: ["businesses", "admin", "stats"],
-    queryFn: () => getBusinessStats(),
+  const { queue, bannerProps, dialogProps } = useReviewQueue({
+    domain: "businesses",
+    loadQueue: getBusinessQueue,
+    viewId,
+    setViewId,
   });
 
   // The table, grid and map are different views of the same filtered list, so they share
@@ -135,8 +140,10 @@ export default function AdminCommunityHub() {
   });
 
   const businesses = data?.pages.flatMap((page) => page.items) ?? [];
-  // A clicked row is already loaded, so its dialog opens without waiting on that fetch.
-  const viewedBusiness = businesses.find((business) => business.id === viewId) ?? fetchedBusiness;
+  const viewedBusiness = latestCopy(
+    businesses.find(({ id }) => id === viewId),
+    fetchedBusiness
+  );
   const businessesWithLocation = businesses.filter(
     (business): business is typeof business & { location: LocationValue } => !!business.location
   );
@@ -153,21 +160,29 @@ export default function AdminCommunityHub() {
 
   return (
     <div className="space-y-4">
+      <SubmissionQueueBanner
+        icon={Store}
+        singular="business"
+        plural="businesses"
+        describe={nextBusinessLabel}
+        {...bannerProps}
+      />
+
       <div className="grid gap-4 grid-cols-2">
         <StatCard
           label="Pending Review"
-          value={stats?.pending ?? 0}
-          description="Awaiting verification"
+          value={queue?.pending ?? 0}
+          description="Not reviewed yet"
           icon={Hourglass}
-          isLoading={isStatsLoading}
+          isLoading={!queue}
           iconClassName="bg-amber-500/10 text-amber-600"
         />
         <StatCard
           label="Total Businesses"
-          value={stats?.total ?? 0}
+          value={queue?.total ?? 0}
           description="All businesses in system"
           icon={Store}
-          isLoading={isStatsLoading}
+          isLoading={!queue}
         />
       </div>
 
@@ -343,7 +358,7 @@ export default function AdminCommunityHub() {
       </Tabs>
 
       {viewedBusiness && viewId !== null && (
-        <ViewSubmissionDialog business={viewedBusiness} open onOpenChange={(open) => !open && setViewId(null)} />
+        <ViewSubmissionDialog business={viewedBusiness} open {...dialogProps} />
       )}
     </div>
   );

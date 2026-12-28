@@ -7,7 +7,7 @@ The portal calls OpenAI in eight places, all through the Vercel AI SDK (`ai` and
 | Chat assistant | `gpt-6-luna`, low reasoning effort | `src/app/api/chat/route.ts` | Signed-in users | Every chat message |
 | Knowledge base search query | `gpt-6-luna`, low reasoning effort | `src/features/assistant/context/knowledge-base-search.ts` | (part of the chat) | Every chat message, before the reply |
 | Embeddings | `text-embedding-3-small`, 1536 dimensions | `knowledge-base-search.ts`, `src/actions/knowledge-base.ts` | (chat), admins | Every chat message; each PDF upload |
-| Complaint triage | `gpt-6-luna`, low reasoning effort | `analyzeComplaint`, `src/actions/complaints.ts` | Signed-in users | Submitting a complaint |
+| Complaint triage | `gpt-6-luna`, low reasoning effort | `analyzeComplaint`, `src/actions/complaints.ts` | Residents with credentials, and admins | Submitting or editing a complaint |
 | Complaint response plan | `gpt-6-luna`, low reasoning effort | `generateComplaintInsight`, `src/actions/complaints.ts` | Admins | "Generate Insight" in a complaint's Submission Info |
 | Valid ID check | `gpt-6-luna`, low reasoning effort | `checkValidIdPhoto`, `src/lib/valid-id-check.ts` | Residents | Submitting the verification form or Update Valid ID |
 | Receipt check | `gpt-6-luna`, low reasoning effort | `readReceiptImage`, `src/lib/receipt-check.ts` | Residents | Adding a payment receipt to a form, and again on submitting or editing it |
@@ -71,7 +71,7 @@ Relevant excerpts are added to the system prompt in a clearly marked reference b
 
 ## Complaint triage
 
-When a resident submits a complaint, `analyzeComplaint` classifies it with `generateObject` and `complaintInsightsSchema`: one of nine categories and one of four priorities. The prompt's rubric bases the priority on actual danger and how many people are affected, explicitly ignoring all caps, exclamation points and demands, and picks the lower level when in doubt. Temperature 0 keeps the same complaint getting the same answer. The resident never sees or picks these fields. See [Complaints](features/complaints.md#filing-a-complaint) for the rubric.
+When a resident submits or edits a complaint, the server runs `analyzeComplaint` before saving it, so the priority can't be set from the browser. It classifies it with `generateObject` and `complaintInsightsSchema`: one of nine categories and one of four priorities. The prompt's rubric bases the priority on actual danger and how many people are affected, explicitly ignoring all caps, exclamation points and demands, and picks the lower level when in doubt. Temperature 0 keeps the same complaint getting the same answer. The resident never sees or picks these fields. See [Complaints](features/complaints.md#filing-a-complaint) for the rubric.
 
 If the call fails, the complaint isn't filed and the resident sees an error.
 

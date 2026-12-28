@@ -2,7 +2,7 @@
 
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { generateObject } from "ai";
-import { and, asc, count, desc, eq, gte, ilike, inArray, like, lte, ne, notInArray, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, ilike, inArray, isNull, like, lte, ne, notInArray, or, sql } from "drizzle-orm";
 import { getAuthRole, requireAdmin, requireSubmitter } from "@/lib/auth";
 import { deleteNotificationsFor, notifyDeletion, notifyStatusChange } from "@/lib/notify";
 import { getUserDisplayInfo, getUserDisplayInfoMap } from "@/lib/clerk-users";
@@ -10,6 +10,12 @@ import { logAudit } from "@/lib/audit";
 import { textModel, textModelOptions } from "@/lib/openai";
 import { formatReferenceNumber, referenceNumberSearchPattern } from "@/lib/pages/complaints";
 import { distanceInMeters } from "@/lib/geolocation";
+import {
+  buildReviewQueue,
+  CHANGED_WHILE_SAVING_ERROR,
+  getChangedSinceSeenError,
+  type ReviewQueue,
+} from "@/lib/review-queue";
 import { db } from "@/db/config";
 import { complaintFollowersTable, complaintsTable, type Complaint } from "@/db/schema";
 import {
@@ -21,15 +27,9 @@ import {
 import type { MediaItem } from "@/components/file-uploader";
 import type { LocationValue } from "@/components/map-picker";
 
-interface AnalyzeComplaintInput {
-  subject: string;
-  description: string;
-}
-
-export async function analyzeComplaint(data: AnalyzeComplaintInput): Promise<ComplaintInsights> {
-  const { userId } = await auth();
-  if (!userId) throw new Error("Unauthorized");
-
+// Called when a complaint is saved instead of by the form, so a resident can't choose their own
+// complaint's priority, which decides its place in the review queue.
+async function analyzeComplaint(data: Pick<CreateComplaintInput, "subject" | "description">): Promise<ComplaintInsights> {
   const { object } = await generateObject({
     model: textModel,
     schema: complaintInsightsSchema,
@@ -93,12 +93,11 @@ export type CreateComplaintInput = {
   description: string;
   location: LocationValue;
   evidence: Omit<MediaItem, "file">[];
-  category: Complaint["category"];
-  priority: Complaint["priority"];
 };
 
 export async function createComplaint(data: CreateComplaintInput) {
   const { userId } = await requireSubmitter();
+  const insights = await analyzeComplaint(data);
 
   await db.insert(complaintsTable).values({
     complainantId: userId,
@@ -106,13 +105,13 @@ export async function createComplaint(data: CreateComplaintInput) {
     description: data.description,
     location: data.location,
     evidence: data.evidence,
-    category: data.category,
-    priority: data.priority,
+    ...insights,
   });
 }
 
 export async function updateComplaint(id: number, data: CreateComplaintInput) {
   const { userId } = await requireSubmitter();
+  const insights = await analyzeComplaint(data);
 
   const [updatedComplaint] = await db
     .update(complaintsTable)
@@ -121,8 +120,7 @@ export async function updateComplaint(id: number, data: CreateComplaintInput) {
       description: data.description,
       location: data.location,
       evidence: data.evidence,
-      category: data.category,
-      priority: data.priority,
+      ...insights,
       aiInsight: null,
       updatedAt: new Date(),
     })
@@ -496,23 +494,31 @@ export async function getComplaints({
   return fetchComplaintsPage(conditions, offset, COMPLAINTS_PAGE_SIZE, orderFn);
 }
 
-export type ComplaintStats = {
-  total: number;
-  pending: number;
-};
+// Backs the admin page's banner and stat cards. An admin's queue has every Pending complaint, and
+// only the In Progress ones they're handling, the highest priority first and then the oldest. The
+// priority enum is declared from Low to Urgent, which is the order the database sorts it in.
+export async function getComplaintQueue(seenIds: number[] = []): Promise<ReviewQueue<ComplaintWithComplainant>> {
+  const adminId = await requireAdmin();
 
-export async function getComplaintStats(): Promise<ComplaintStats> {
-  await requireAdmin();
-
-  const [totalResult, pendingResult] = await Promise.all([
-    db.select({ count: count() }).from(complaintsTable),
-    db.select({ count: count() }).from(complaintsTable).where(eq(complaintsTable.status, "Pending")),
+  const [[{ total }], rows] = await Promise.all([
+    db.select({ total: count() }).from(complaintsTable),
+    db
+      .select({ id: complaintsTable.id, status: complaintsTable.status })
+      .from(complaintsTable)
+      .where(
+        or(
+          eq(complaintsTable.status, "Pending"),
+          and(
+            eq(complaintsTable.status, "In Progress"),
+            // Without a handler, theirs is no longer an admin (see releaseSubmissions).
+            or(eq(complaintsTable.handlerId, adminId), isNull(complaintsTable.handlerId))
+          )
+        )
+      )
+      .orderBy(desc(complaintsTable.priority), complaintsTable.createdAt, complaintsTable.id),
   ]);
 
-  return {
-    total: totalResult[0]?.count ?? 0,
-    pending: pendingResult[0]?.count ?? 0,
-  };
+  return buildReviewQueue({ total, rows, seenIds, getById: getComplaintById });
 }
 
 export type ComplaintStatusDetails = {
@@ -520,17 +526,24 @@ export type ComplaintStatusDetails = {
   attachments?: Omit<MediaItem, "file">[];
 };
 
+// Messages the admin should read are returned as `{ error }` instead of thrown (see createCourtReservation).
 export async function setComplaintStatus(
   id: number,
   status: Complaint["status"],
-  details?: ComplaintStatusDetails
+  details?: ComplaintStatusDetails,
+  // The `updatedAt` of the complaint the admin was looking at, to refuse the change if someone else
+  // changed it since.
+  seenUpdatedAt?: Date
 ) {
   const handlerId = await requireAdmin();
 
   const [existing] = await db.select().from(complaintsTable).where(eq(complaintsTable.id, id));
-  if (!existing) throw new Error("Complaint not found");
+  if (!existing) return { error: "This complaint was deleted, so its status can't be changed." };
+  const changedError = getChangedSinceSeenError("complaint", existing, seenUpdatedAt);
+  if (changedError) return { error: changedError };
+  if (existing.status === status) return;
 
-  await db
+  const [updated] = await db
     .update(complaintsTable)
     .set({
       status,
@@ -547,7 +560,9 @@ export async function setComplaintStatus(
           : {}
         : { dismissalReason: null, dismissalAttachments: [] }),
     })
-    .where(eq(complaintsTable.id, id));
+    .where(and(eq(complaintsTable.id, id), eq(complaintsTable.status, existing.status)))
+    .returning({ id: complaintsTable.id });
+  if (!updated) return { error: CHANGED_WHILE_SAVING_ERROR };
 
   const followers = await db
     .select({ userId: complaintFollowersTable.userId })

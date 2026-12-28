@@ -48,3 +48,12 @@ export function formatOperatingHours(hours: OperatingHours): string {
   const days = hours.days.join(", ");
   return `${days} · ${formatTime(hours.opens)} – ${formatTime(hours.closes)}`;
 }
+
+// e.g. "Aling Nena's Store by Nena Santos, submitted December 27, 2026"
+export function nextBusinessLabel({
+  name,
+  ownerName,
+  createdAt,
+}: Pick<Business, "name" | "createdAt"> & { ownerName: string }) {
+  return `${name} by ${ownerName}, submitted ${formatDate(createdAt)}`;
+}

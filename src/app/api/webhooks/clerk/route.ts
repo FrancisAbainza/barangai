@@ -9,6 +9,7 @@ import {
   userSnapshotsTable,
 } from "@/db/schema";
 import { getPrimaryEmail } from "@/lib/clerk-users";
+import { releaseSubmissions } from "@/lib/release-submissions";
 import { isAdminRole } from "@/lib/roles";
 import { verifyResidentIdentityAgainstRBI } from "@/lib/rbi-identity";
 
@@ -79,6 +80,8 @@ export async function POST(req: NextRequest) {
         .update(residentProfilesTable)
         .set({ status: "Deleted", updatedAt: now })
         .where(eq(residentProfilesTable.userId, userId));
+
+      await releaseSubmissions(userId);
 
       // Their submissions outlive the account, so a later status change would still reach their phones.
       await db.delete(pushSubscriptionsTable).where(eq(pushSubscriptionsTable.userId, userId));

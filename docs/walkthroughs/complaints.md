@@ -2,7 +2,7 @@
 
 This traces the code behind [complaints](../features/complaints.md) in the order it runs, jumping between files when the code does. It covers a resident filing a complaint (the AI picks its category and priority, and the app looks for complaints already filed nearby), a second resident following that complaint instead of filing their own, and an admin resolving it, which notifies both of them.
 
-Line numbers are as of November 4, 2026. If they've shifted, search for the quoted code.
+Line numbers are as of November 4, 2026, except in "Resolving it" and "Generating a response plan", which are as of December 28, 2026. If they've shifted, search for the quoted code.
 
 ## Filing a complaint
 
@@ -10,7 +10,7 @@ The resident has saved their Resident Credentials. On `/portal/complaint`, they 
 
 ### In the browser
 
-**1.** [resident-complaint.tsx:51](../../src/components/complaint/resident-complaint.tsx#L51)
+**1.** [resident-complaint.tsx:29](../../src/components/complaint/resident-complaint.tsx#L29)
 
 ```tsx
 <Button onClick={() => setIsReportDialogOpen(true)} className="gap-2">
@@ -18,7 +18,7 @@ The resident has saved their Resident Credentials. On `/portal/complaint`, they 
 
 `setIsReportDialogOpen` comes from `useDialogParam("report-complaint")` (line 15), so it adds `?dialog=report-complaint` to the URL, and line 60 opens `ReportComplaintDialog` with `open={isReportDialogOpen && hasResidentProfile}`. A resident without Resident Credentials sees a banner instead of the button (lines 30-34).
 
-**2.** [complaint-form.tsx:32-35](../../src/components/complaint/forms/complaint-form.tsx#L32-L35)
+**2.** [complaint-form.tsx:38-41](../../src/components/complaint/forms/complaint-form.tsx#L38-L41)
 
 ```tsx
 } = useForm<ComplaintFormValues>({
@@ -27,7 +27,7 @@ The resident has saved their Resident Credentials. On `/portal/complaint`, they 
 });
 ```
 
-The form starts empty (`baseDefaults`, lines 20-24), unless the AI assistant's link filled in the subject or description ([report-complaint-dialog.tsx:58](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L58), passed in at line 136). There's no category or priority field: the AI picks them in step 8.
+The form starts empty (`baseDefaults`, lines 20-24), unless the AI assistant's link filled in the subject or description ([report-complaint-dialog.tsx:58](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L58), passed in at line 136). There's no category or priority field: the AI picks them in step 12.
 
 **3.** [map-picker.tsx:92-94](../../src/components/map-picker.tsx#L92-L94)
 
@@ -61,7 +61,7 @@ Asks Google's Geocoder for the address at those coordinates ([geocoding.ts:12-15
 
 The photo is kept in the browser as a `MediaItem` holding the `File`, the same as a document request's receipt ([Document requests](document-requests.md), step 6). It isn't uploaded yet, and won't be at all if the resident ends up following another complaint.
 
-**6.** [complaint-form.tsx:38](../../src/components/complaint/forms/complaint-form.tsx#L38)
+**6.** [complaint-form.tsx:44](../../src/components/complaint/forms/complaint-form.tsx#L44)
 
 ```tsx
 <form onSubmit={handleSubmit(onSubmit)}>
@@ -69,35 +69,18 @@ The photo is kept in the browser as a `MediaItem` holding the `File`, the same a
 
 **Submit Complaint** checks the values against `complaintFormSchema` ([complaint-schema.ts:54-61](../../src/schemas/complaint-schema.ts#L54-L61)): a subject of at least 3 characters, a description of at least 10, a location, and at most 5 files. They pass, so it calls `onSubmit`, which is [report-complaint-dialog.tsx:137-138](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L137-L138), `await submitComplaint(data)`.
 
-**7.** [report-complaint-dialog.tsx:74-78](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L74-L78)
+**7.** [report-complaint-dialog.tsx:65-66](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L65-L66)
 
 ```tsx
-const [insights, matches] = await Promise.all([
-  analyzeComplaint({ subject: data.subject, description: data.description }),
-  // The duplicate check is a convenience, so it failing shouldn't stop the resident from filing.
-  findSimilarComplaints(data.location).catch((): SimilarComplaint[] => []),
-]);
+// The duplicate check is a convenience, so it failing shouldn't stop the resident from filing.
+const matches = await findSimilarComplaints(data.location).catch((): SimilarComplaint[] => []);
 ```
 
-Calls two server actions at once and waits for both. If the duplicate check fails, it counts as no matches. If the AI call fails, the whole submit fails (see step 14).
+Asks the server for complaints already filed nearby. If that fails, it counts as no matches.
 
-### On the server: the AI's category and priority
+### On the server: complaints nearby
 
-**8.** [complaints.ts:33-52](../../src/actions/complaints.ts#L33-L52)
-
-```ts
-const { object } = await generateObject({
-  model: textModel,
-  schema: complaintInsightsSchema,
-  providerOptions: { openai: textModelOptions },
-  prompt: `You are triaging a resident complaint submitted to a Philippine barangay (village) administrative office. …
-```
-
-After checking the user is signed in (lines 30-31), it sends the subject and description to `gpt-6-luna` ([openai.ts:5](../../src/lib/openai.ts#L5)). `generateObject` makes the reply fit `complaintInsightsSchema` ([complaint-schema.ts:21-24](../../src/schemas/complaint-schema.ts#L21-L24)): one of the categories and one of Low, Medium, High or Urgent. The rubric at lines 44-51 bases the priority on what happened, not on how upset the resident sounds. For a clogged drain it returns something like `{ category: "Sanitation", priority: "Medium" }`.
-
-### On the server, at the same time: complaints nearby
-
-**9.** [complaints.ts:289-300](../../src/actions/complaints.ts#L289-L300)
+**8.** [complaints.ts:317-328](../../src/actions/complaints.ts#L317-L328)
 
 ```ts
 const candidates = await db
@@ -106,9 +89,9 @@ const candidates = await db
   .where(and(...matchableBy(userId), notInArray(complaintsTable.id, followedComplaintIds(userId))));
 ```
 
-Loads the complaints this resident could be shown. `matchableBy` (lines 263-269) keeps the ones that are Pending or In Progress, filed by someone else, and not about Noise, Domestic or Others (lines 254-257 say why). Complaints they already follow are left out. The complainant isn't selected, so it can't reach the browser.
+Loads the complaints this resident could be shown. `matchableBy` ([line 291](../../src/actions/complaints.ts#L291)) keeps the ones that are Pending or In Progress, filed by someone else, and not about Noise, Domestic or Others (the comment above it says why). Complaints they already follow are left out. The complainant isn't selected, so it can't reach the browser.
 
-**10.** [complaints.ts:302-310](../../src/actions/complaints.ts#L302-L310)
+**9.** [complaints.ts:330-338](../../src/actions/complaints.ts#L330-L338)
 
 ```ts
 return candidates
@@ -122,68 +105,72 @@ return candidates
   .slice(0, MAX_SIMILAR_COMPLAINTS);
 ```
 
-Works out each one's straight-line distance from the picked spot ([geolocation.ts:4-12](../../src/lib/geolocation.ts#L4-L12)), keeps those within 150 m, and returns the nearest 3. It matches by distance only, since the AI may call the same drain Sanitation once and Environment the next time (lines 280-283). Nothing is within 150 m, so it returns `[]`.
+Works out each one's straight-line distance from the picked spot ([geolocation.ts:4-12](../../src/lib/geolocation.ts#L4-L12)), keeps those within 150 m, and returns the nearest 3. It matches by distance only, since the AI may call the same drain Sanitation once and Environment the next time. Nothing is within 150 m, so it returns `[]`.
 
 ### Back in the browser
 
-**11.** [report-complaint-dialog.tsx:79-82](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L79-L82)
+**10.** [report-complaint-dialog.tsx:67-70](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L67-L70)
 
 ```tsx
-if (matches.length > 0) return { data, insights, matches };
+if (matches.length > 0) return { data, matches };
 
-await createWithEvidence(data, insights);
+await createWithEvidence(data);
 return null;
 ```
 
 No matches, so it files the complaint right away. With matches, it would stop here and ask (see [Following an existing complaint](#following-an-existing-complaint)).
 
-**12.** [report-complaint-dialog.tsx:38-53](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L38-L53)
+**11.** [report-complaint-dialog.tsx:36-45](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L36-L45)
 
 ```tsx
-async function createWithEvidence(data: ComplaintFormValues, insights: ComplaintInsights) {
-  const evidence = await Promise.all(
-    data.evidence.map(async (item) => {
-      if (!item.file) return item;
-      const key = await uploadFile(item.file, "complaints/evidence");
-      return { ...item, key, file: undefined };
-    })
-  );
-
-  await createComplaint({
-    subject: data.subject,
-    description: data.description,
-    location: data.location,
-    evidence,
-    ...insights,
-  });
+async function createWithEvidence(data: ComplaintFormValues) {
+  const evidence = await uploadAddedFiles(data.evidence, "complaints/evidence");
+  try {
+    await createComplaint({ ...data, evidence });
+  } catch (error) {
+    // The form still has the files, and uploads them again if the resident tries again.
+    await deleteRemovedFiles(evidence, []);
+    throw error;
+  }
 }
 ```
 
-Uploads the photo under `complaints/evidence` (how `uploadFile` works is in [Document requests](document-requests.md), step 8), then calls `createComplaint` with the form's values and the AI's category and priority.
+Uploads the photo under `complaints/evidence` (how `uploadFile` works is in [Document requests](document-requests.md), step 8), then calls `createComplaint` with the form's values. If it can't be saved, the photo is deleted again.
 
-### On the server
+### On the server: the AI's category and priority
 
-**13.** [complaints.ts:100-110](../../src/actions/complaints.ts#L100-L110)
+**12.** [complaints.ts:33-36](../../src/actions/complaints.ts#L33-L36)
 
 ```ts
-const { userId } = await requireSubmitter();
+const { object } = await generateObject({
+  model: textModel,
+  schema: complaintInsightsSchema,
+  providerOptions: { openai: textModelOptions },
+  prompt: `You are triaging a resident complaint submitted to a Philippine barangay (village) administrative office. …
+```
 
+`createComplaint` first runs `requireSubmitter`, which stops a signed-out caller, or a resident without Resident Credentials ([auth.ts:30-41](../../src/lib/auth.ts#L30-L41)). Then it calls `analyzeComplaint`, which sends the subject and description to `gpt-6-luna` ([openai.ts:5](../../src/lib/openai.ts#L5)). `generateObject` makes the reply fit `complaintInsightsSchema` ([complaint-schema.ts:21-24](../../src/schemas/complaint-schema.ts#L21-L24)): one of the categories and one of Low, Medium, High or Urgent. The rubric in the prompt bases the priority on what happened, not on how upset the resident sounds. For a clogged drain it returns something like `{ category: "Sanitation", priority: "Medium" }`. If the AI call fails, nothing is saved (see step 14).
+
+The priority decides a complaint's place in the admins' review queue (step 22), so it's worked out here instead of being accepted from the browser. An edit runs the same check again.
+
+**13.** [complaints.ts:102-109](../../src/actions/complaints.ts#L102-L109)
+
+```ts
 await db.insert(complaintsTable).values({
   complainantId: userId,
   subject: data.subject,
   description: data.description,
   location: data.location,
   evidence: data.evidence,
-  category: data.category,
-  priority: data.priority,
+  ...insights,
 });
 ```
 
-`requireSubmitter` stops a signed-out caller, or a resident without Resident Credentials ([auth.ts:30-41](../../src/lib/auth.ts#L30-L41)). Then it saves the complaint, with the session's user as the complainant. `status` defaults to Pending ([schema.ts:225](../../src/db/schema.ts#L225)). Filing sends no notification and isn't audit logged.
+Saves the complaint, with the session's user as the complainant and the AI's category and priority. `status` defaults to Pending ([schema.ts:225](../../src/db/schema.ts#L225)). Filing sends no notification and isn't audit logged.
 
 ### Back in the browser
 
-**14.** [report-complaint-dialog.tsx:84-86](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L84-L86), then [lines 66-70](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L66-L70)
+**14.** [report-complaint-dialog.tsx:57-61](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L57-L61), then [lines 66-70](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L66-L70)
 
 ```tsx
 function handleCreated() {
@@ -193,23 +180,23 @@ function handleCreated() {
 }
 ```
 
-`onSuccess` gets `null` from step 11, so it calls `handleCreated`. **My Complaints** fetches again and shows the complaint as Pending, and the dialog closes. If anything in steps 7-13 threw, lines 88-90 show "Failed to submit complaint. Please try again." and the form keeps what the resident entered.
+`onSuccess` gets `null` from step 10, so it calls `handleCreated`. **My Complaints** fetches again and shows the complaint as Pending, and the dialog closes. If anything in steps 7-13 threw, lines 88-90 show "Failed to submit complaint. Please try again." and the form keeps what the resident entered.
 
 ## Following an existing complaint
 
-A second resident reports the same drain, and taps a spot 40 m from the first complaint. Steps 1-10 run again for them. This time step 10 returns the first complaint.
+A second resident reports the same drain, and taps a spot 40 m from the first complaint. Steps 1-9 run again for them. This time step 9 returns the first complaint.
 
 ### In the browser
 
-**15.** [report-complaint-dialog.tsx:79](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L79)
+**15.** [report-complaint-dialog.tsx:67](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L67)
 
 ```tsx
-if (matches.length > 0) return { data, insights, matches };
+if (matches.length > 0) return { data, matches };
 ```
 
 Returns before anything is uploaded or created, holding the resident's entries, the AI's answer and the matches.
 
-**16.** [report-complaint-dialog.tsx:84-85](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L84-L85)
+**16.** [report-complaint-dialog.tsx:72-73](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L72-L73)
 
 ```tsx
 onSuccess: (submission) => {
@@ -222,7 +209,7 @@ onSuccess: (submission) => {
 - [report-complaint-dialog.tsx:134](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L134) The form is hidden, not removed, so **Back** returns to it with what the resident typed.
 - [report-complaint-dialog.tsx:146](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L146) Each match shows its subject, status, description, address, distance (rounded to 10 m), category and filing date. It doesn't show who filed it.
 
-**17.** [report-complaint-dialog.tsx:170](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L170)
+**17.** [report-complaint-dialog.tsx:158](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L158)
 
 ```tsx
 onClick={() => follow(match.id)}
@@ -232,7 +219,7 @@ The resident taps **This is the same issue**, which calls `followComplaint` (lin
 
 ### On the server
 
-**18.** [complaints.ts:319-323](../../src/actions/complaints.ts#L319-L323)
+**18.** [complaints.ts:347-351](../../src/actions/complaints.ts#L347-L351)
 
 ```ts
 const [complaint] = await db
@@ -242,9 +229,9 @@ const [complaint] = await db
 if (!complaint) throw new Error("This complaint can no longer be followed.");
 ```
 
-Checks again that the complaint is one this resident may follow (step 9's rules), since the id came from the browser and the complaint may have been resolved in the meantime.
+Checks again that the complaint is one this resident may follow (step 8's rules), since the id came from the browser and the complaint may have been resolved in the meantime.
 
-**19.** [complaints.ts:325](../../src/actions/complaints.ts#L325)
+**19.** [complaints.ts:353](../../src/actions/complaints.ts#L353)
 
 ```ts
 await db.insert(complaintFollowersTable).values({ complaintId: id, userId }).onConflictDoNothing();
@@ -254,7 +241,7 @@ Adds a `complaint_followers` row. Following twice changes nothing.
 
 ### Back in the browser
 
-**20.** [report-complaint-dialog.tsx:107-111](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L107-L111)
+**20.** [report-complaint-dialog.tsx:95-99](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L95-L99)
 
 ```tsx
 onSuccess: () => {
@@ -268,81 +255,86 @@ The dialog closes. The second resident's own report was never created, and their
 
 **21.** **My Complaints** fetches again, through `getMyComplaints`:
 
-- [complaints.ts:226](../../src/actions/complaints.ts#L226) `return fetchComplaintsPage([filedOrFollowedBy(userId)], offset, MY_COMPLAINTS_PAGE_SIZE, desc, userId);`
-- [complaints.ts:216-218](../../src/actions/complaints.ts#L216-L218) `filedOrFollowedBy` matches the complaints they filed and the ones in `complaint_followers` for them, so the first resident's complaint is included.
-- [complaints.ts:156](../../src/actions/complaints.ts#L156) `isFollowed` is true for a complaint someone else filed.
-- [complaints.ts:181-191](../../src/actions/complaints.ts#L181-L191) For those, the complainant's id, name and email and the AI response plan are blanked on the server, and `isFollowing` is set, so the browser never receives them.
+- [complaints.ts:254](../../src/actions/complaints.ts#L254) `return fetchComplaintsPage([filedOrFollowedBy(userId)], offset, MY_COMPLAINTS_PAGE_SIZE, desc, userId);`
+- [complaints.ts:244-246](../../src/actions/complaints.ts#L244-L246) `filedOrFollowedBy` matches the complaints they filed and the ones in `complaint_followers` for them, so the first resident's complaint is included.
+- [complaints.ts:184](../../src/actions/complaints.ts#L184) `isFollowed` is true for a complaint someone else filed.
+- [complaints.ts:209-219](../../src/actions/complaints.ts#L209-L219) For those, the complainant's id, name and email and the AI response plan are blanked on the server, and `isFollowing` is set, so the browser never receives them.
 
 The complaint shows in their list read-only. Its actions menu offers **Remove from My Complaints** ([complaint-actions-menu.tsx:147-152](../../src/components/complaint/complaint-actions-menu.tsx#L147-L152)) instead of **Delete complaint**, which calls `unfollowComplaint` and deletes their notifications about it.
 
 ### The other choices
 
-- **Submit as New Complaint** ([report-complaint-dialog.tsx:186](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L186)) calls `createWithEvidence` with the held entries and the AI's answer (lines 93-94), which runs steps 12-14.
+- **Submit as New Complaint** ([report-complaint-dialog.tsx:186](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L186)) calls `createWithEvidence` with the held entries, which runs steps 11-14.
 - **Back** ([report-complaint-dialog.tsx:183](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L183)) clears `pending`, which shows the form again.
 
 ## Resolving it
 
-An admin clears the drain, opens `/portal/complaint`, and picks **Set status → Resolved** from the complaint's actions menu ([admin-complaint.tsx:427](../../src/components/complaint/admin-complaint.tsx#L427)).
+An admin clears the drain, opens `/portal/complaint` and clicks **Review next** in the banner until this complaint opens. Then they set it to **Resolved** in the **Set Status** tab.
 
 ### In the browser
 
-**22.** [complaint-actions-menu.tsx:81-85](../../src/components/complaint/complaint-actions-menu.tsx#L81-L85)
+**22.** [admin-complaint.tsx:169-174](../../src/components/complaint/admin-complaint.tsx#L169-L174)
 
 ```tsx
-function handleStatusSelect(status: Complaint["status"]) {
-  if (status === "Resolved") {
-    setResolveOpen(true);
-    return;
-  }
-```
-
-Resolved needs a message for the complainant, so this opens `AdminResolveComplaintDialog` instead of changing the status. Dismissed opens its own dialog the same way (lines 86-89). Pending and In Progress go straight to `changeStatus` (line 90), which first deletes the attachments of a Resolved or Dismissed status it's leaving (lines 49-58).
-
-**23.** [complaint-resolution-schema.ts:5-6](../../src/schemas/complaint-resolution-schema.ts#L5-L6)
-
-```ts
-message: z.string().min(1, "Enter a message for the complainant"),
-attachments: z.array(z.custom<MediaItem>()),
-```
-
-The admin writes what was done and adds a photo of the cleared drain. The message is required, and the attachments are optional.
-
-**24.** [admin-resolve-complaint-dialog.tsx:27-38](../../src/components/complaint/dialogs/admin-resolve-complaint-dialog.tsx#L27-L38)
-
-```tsx
-const attachments = await Promise.all(
-  data.attachments.map(async (item) => {
-    if (!item.file) return item;
-    const key = await uploadFile(item.file, "complaints/resolution-attachments");
-    return { ...item, key, file: undefined };
-  })
-);
-
-await setComplaintStatus(complaint.id, "Resolved", {
-  message: data.message,
-  attachments,
+const { queue, bannerProps, dialogProps } = useReviewQueue({
+  domain: "complaints",
+  loadQueue: getComplaintQueue,
+  viewId,
+  setViewId,
 });
 ```
 
-Uploads the photo under `complaints/resolution-attachments`, then calls the server action with the message and the photo's key.
+Runs the banner, the dialog it opens and the prompt for the next complaint. All four admin pages share this hook, and [Document requests](document-requests.md#marking-it-processing), steps 13-14, follows it line by line. Only the order differs: `getComplaintQueue` ([complaints.ts:500-522](../../src/actions/complaints.ts#L500-L522)) gets every Pending complaint and the In Progress ones that this admin is handling, the most urgent first, then the oldest. In Progress ones without a handler are in it too: `releaseSubmissions` ([release-submissions.ts:9](../../src/lib/release-submissions.ts#L9)) clears the handler when an admin is demoted, banned or deleted, so theirs go to every admin. Sorting by `priority` works because the enum lists Low to Urgent in that order.
+
+**23.** [view-complaint-dialog.tsx:463-476](../../src/components/complaint/dialogs/view-complaint-dialog.tsx#L463-L476) and [set-complaint-status.tsx:33-38](../../src/components/complaint/set-complaint-status.tsx#L33-L38)
+
+```tsx
+<ComplaintResolutionForm
+  onSubmit={(data) => saveStatus({ status: "Resolved", ...data })}
+  secondaryButton={skipButton}
+/>
+```
+
+Admins get the **Set Status** tab while the complaint is Pending or In Progress (`canSetStatus`, [line 96](../../src/components/complaint/dialogs/view-complaint-dialog.tsx#L96)). Resolved needs a message for the complainant, so choosing it shows this form. `complaintResolutionSchema` ([complaint-resolution-schema.ts:5-6](../../src/schemas/complaint-resolution-schema.ts#L5-L6)) requires the message, and the attachments are optional. The admin writes what was done and adds a photo of the cleared drain. Dismissed has a form for a reason, and In Progress only a button.
+
+**24.** [use-save-status.ts:43-53](../../src/hooks/use-save-status.ts#L43-L53)
+
+```ts
+const uploaded = await uploadAddedFiles(attachments, uploadPrefix(status));
+
+const result = await setStatus(
+  status,
+  message || uploaded.length > 0 ? { message: message ?? "", attachments: uploaded } : undefined
+);
+if (result?.error) {
+  // The form still has the files, and uploads them again if the admin tries again.
+  await deleteRemovedFiles(uploaded, []);
+  throw new Error(result.error);
+}
+```
+
+`saveStatus` comes from `useSetComplaintStatus` ([use-set-complaint-status.ts:8-22](../../src/hooks/use-set-complaint-status.ts#L8-L22)), a thin wrapper around this shared hook. It uploads the photo under `complaints/resolution-attachments`, then calls `setComplaintStatus` with the message, the photo's key and the `updatedAt` of the complaint that the admin is looking at.
 
 ### On the server
 
-**25.** [complaints.ts:436-439](../../src/actions/complaints.ts#L436-L439)
+**25.** [complaints.ts:538-544](../../src/actions/complaints.ts#L538-L544)
 
 ```ts
 const handlerId = await requireAdmin();
 
 const [existing] = await db.select().from(complaintsTable).where(eq(complaintsTable.id, id));
-if (!existing) throw new Error("Complaint not found");
+if (!existing) return { error: "This complaint was deleted, so its status can't be changed." };
+const changedError = getChangedSinceSeenError("complaint", existing, seenUpdatedAt);
+if (changedError) return { error: changedError };
+if (existing.status === status) return;
 ```
 
-Throws unless the caller is an admin, and loads the complaint as it is before the change.
+Throws unless the caller is an admin, and loads the complaint as it is before the change. If another admin changed its status while the dialog was open, `updatedAt` is different, so nothing is saved and the admin is told why ([review-queue.ts:44-53](../../src/lib/review-queue.ts#L44-L53)).
 
-**26.** [complaints.ts:441-458](../../src/actions/complaints.ts#L441-L458)
+**26.** [complaints.ts:546-565](../../src/actions/complaints.ts#L546-L565)
 
 ```ts
-await db
+const [updated] = await db
   .update(complaintsTable)
   .set({
     status,
@@ -357,12 +349,14 @@ await db
       ? // …the same for the dismissal
       : { dismissalReason: null, dismissalAttachments: [] }),
   })
-  .where(eq(complaintsTable.id, id));
+  .where(and(eq(complaintsTable.id, id), eq(complaintsTable.status, existing.status)))
+  .returning({ id: complaintsTable.id });
+if (!updated) return { error: CHANGED_WHILE_SAVING_ERROR };
 ```
 
-Saves Resolved with the admin as its handler, and the message and photo as the resolution. The dismissal fields are cleared.
+Saves Resolved with the admin as its handler, and the message and photo as the resolution. The dismissal fields are cleared. If another admin changed the status since step 25, it matches no row, so nothing is saved.
 
-**27.** [complaints.ts:460-474](../../src/actions/complaints.ts#L460-L474)
+**27.** [complaints.ts:567-581](../../src/actions/complaints.ts#L567-L581)
 
 ```ts
 const followers = await db
@@ -378,7 +372,7 @@ await notifyStatusChange({
 
 Loads the followers, the second resident among them, and notifies everyone. The complainant gets `Your complaint "Clogged drainage" is now Resolved.` and the follower gets `A complaint "Clogged drainage" you're following is now Resolved.` Each links to `/portal/complaint?view=<id>`. [Phone notifications](phone-notifications.md#sending-a-status-change) traces this line by line, from this call (its step 5) to the push reaching their phones.
 
-**28.** [complaints.ts:476-482](../../src/actions/complaints.ts#L476-L482)
+**28.** [complaints.ts:583-589](../../src/actions/complaints.ts#L583-L589)
 
 ```ts
 await logAudit({
@@ -390,22 +384,40 @@ await logAudit({
 });
 ```
 
-Records the change on the Audit Logs page, with the resolution message ([audit.ts:138-149](../../src/lib/audit.ts#L138-L149)).
+Records the change on the Audit Logs page, with the resolution message ([audit.ts:112-137](../../src/lib/audit.ts#L112-L137)).
 
 ### Back in the browser
 
-**29.** [admin-resolve-complaint-dialog.tsx:40-44](../../src/components/complaint/dialogs/admin-resolve-complaint-dialog.tsx#L40-L44) The table fetches again, the toast says "Complaint marked as Resolved.", and the dialog closes. When either resident opens the complaint from their notification, its Submission Info shows the resolution message and photo. The follower's copy still has no complainant details (step 21).
+**29.** [use-save-status.ts:57-66](../../src/hooks/use-save-status.ts#L57-L66)
+
+```ts
+onSuccess: (_data, { status }) => {
+  toast.success(successMessage(status));
+},
+// …
+onSettled: () => {
+  for (const key of queryKeys) queryClient.invalidateQueries({ queryKey: [key] });
+},
+```
+
+The toast says "Complaint marked as Resolved.", the table and the banner load again, and the dialog closes. Since the complaint was opened from the banner, `NextSubmissionDialog` asks whether to go on with the next one. If the server returned an error, the toast shows it instead and the dialog stays open with the complaint as it is now.
+
+When either resident opens the complaint from their notification, its Submission Info shows the resolution message and photo. The follower's copy still has no complainant details (step 21).
+
+### From the actions menu
+
+The ⋯ menu of each row also has **Set status**, even for finished complaints, which have no **Set Status** tab. Resolved and Dismissed open their own dialogs, with the same forms ([complaint-actions-menu.tsx:62-72](../../src/components/complaint/complaint-actions-menu.tsx#L62-L72)). Everything saves through `useSetComplaintStatus`, so an outdated table can't overwrite another admin's change either. When a complaint leaves Resolved or Dismissed, step 26 clears the message, and the hook then deletes the old attachments from R2 (`replacedFiles`). One that can't be deleted doesn't undo the change.
 
 ## Generating a response plan
 
-Before acting on a complaint, an admin can open its Submission Info and tap **Generate Insight** on the AI Insight tab ([view-complaint-dialog.tsx:348](../../src/components/complaint/dialogs/view-complaint-dialog.tsx#L348)).
+Before acting on a complaint, an admin can open its Submission Info and tap **Generate Insight** on the AI Insight tab ([view-complaint-dialog.tsx:405](../../src/components/complaint/dialogs/view-complaint-dialog.tsx#L405)).
 
-**30.** [view-complaint-dialog.tsx:90-98](../../src/components/complaint/dialogs/view-complaint-dialog.tsx#L90-L98)
+**30.** [view-complaint-dialog.tsx:111-119](../../src/components/complaint/dialogs/view-complaint-dialog.tsx#L111-L119)
 
 ```tsx
-mutationFn: () =>
+mutationFn: (id: number) =>
   generateComplaintInsight({
-    id: complaint.id,
+    id,
     subject: complaint.subject,
     description: complaint.description,
     category: complaint.category,
@@ -433,10 +445,12 @@ await db.update(complaintsTable).set({ aiInsight: object }).where(eq(complaintsT
 
 Admins only. `gpt-6-luna` fills in `complaintAiInsightSchema` ([complaint-schema.ts:30-50](../../src/schemas/complaint-schema.ts#L30-L50)): a budget range, manpower, a timeframe, a suggested solution, resources, a public safety risk level and prevention advice. The result is saved on the complaint, replacing any earlier one. It isn't audit logged.
 
-**32.** [view-complaint-dialog.tsx:107](../../src/components/complaint/dialogs/view-complaint-dialog.tsx#L107)
+**32.** [view-complaint-dialog.tsx:129-131](../../src/components/complaint/dialogs/view-complaint-dialog.tsx#L129-L131)
 
 ```tsx
-const insight = generatedInsight ?? complaint.aiInsight;
+const isInsightForThis = insightComplaintId === complaint.id;
+// …
+const insight = (isInsightForThis && generatedInsight) || complaint.aiInsight;
 ```
 
-The dialog shows the new plan straight from the mutation's result, while `onSuccess` (lines 99-101) refetches the lists so the saved one is there next time. Residents never see it, since the AI Insight tab is only rendered for admins (line 331). A follower's copy of the complaint doesn't have it at all (step 21), but the complainant's own copy does, hidden only by that check.
+The dialog shows the new plan straight from the mutation's result, if it's for the complaint that's open (**Skip for now** may have moved on to another one), while `onSuccess` (lines 120-122) refetches the lists so the saved one is there next time. Residents never see it, since the AI Insight tab is only rendered for admins (line 388). A follower's copy of the complaint doesn't have it at all (step 21), but the complainant's own copy does, hidden only by that check.

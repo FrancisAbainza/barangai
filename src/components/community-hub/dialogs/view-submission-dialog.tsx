@@ -2,17 +2,28 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useUser } from "@clerk/nextjs";
 import { useQuery } from "@tanstack/react-query";
-import { Ban, IdCard, MapPin, Store, UserCog, UserRound } from "lucide-react";
+import { Ban, IdCard, ListChecks, MapPin, Store, UserCog, UserRound } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import MediaLightbox from "@/components/media-lightbox";
 import MediaPreviewList from "@/components/media-preview-list";
+import SetBusinessStatus from "@/components/community-hub/set-business-status";
 import MapView from "@/components/map-view";
+import { useScrollReset } from "@/hooks/use-scroll-reset";
+import { isAdminRole } from "@/lib/roles";
 import { fetchFile } from "@/lib/storage";
 import {
   businessCategoryLabel,
@@ -31,6 +42,11 @@ interface ViewSubmissionDialogProps {
   business: BusinessWithOwner;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  // Called after an admin sets the status here, which also closes the dialog.
+  onStatusSaved?: () => void;
+  // Adds a button to the Set Status tab for going on with another business instead.
+  onSkip?: () => void;
+  isSkipping?: boolean;
 }
 
 function ValidIdPreview({ label, item }: { label: string; item: MediaItem | undefined }) {
@@ -53,9 +69,16 @@ export default function ViewSubmissionDialog({
   business,
   open,
   onOpenChange,
+  onStatusSaved,
+  onSkip,
+  isSkipping,
 }: ViewSubmissionDialogProps) {
   const photos = business.photos as MediaItem[];
   const permit = business.permit as MediaItem[];
+
+  const { user } = useUser();
+  const isAdmin = isAdminRole(user?.publicMetadata?.role as string | undefined);
+  const canSetStatus = isAdmin && (business.status === "Pending" || business.status === "Processing");
 
   const { data: profile, isLoading: isProfileLoading } = useQuery({
     queryKey: ["resident-profile", business.ownerId],
@@ -63,14 +86,23 @@ export default function ViewSubmissionDialog({
     enabled: open,
   });
 
+  const contentRef = useScrollReset(business.id);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent ref={contentRef} className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{business.name}</DialogTitle>
+          <DialogTitle>
+            {business.name} ({formatReferenceNumber(business.id)})
+          </DialogTitle>
+          {isAdmin && <DialogDescription>Submitted by {business.ownerName}</DialogDescription>}
         </DialogHeader>
 
-        <Tabs defaultValue="business">
+        {/* An admin starts over, with empty forms, when the business changes. */}
+        <Tabs
+          key={canSetStatus ? `${business.id}-${business.updatedAt.getTime()}` : business.id}
+          defaultValue="business"
+        >
           <TabsList className="w-full">
             <TabsTrigger value="business" className="flex-1" aria-label="Business Info">
               <Store />
@@ -80,6 +112,12 @@ export default function ViewSubmissionDialog({
               <IdCard />
               <span className="hidden sm:inline">Owner Info</span>
             </TabsTrigger>
+            {canSetStatus && (
+              <TabsTrigger value="status" className="flex-1" aria-label="Set Status">
+                <ListChecks />
+                <span className="hidden sm:inline">Set Status</span>
+              </TabsTrigger>
+            )}
           </TabsList>
 
           <TabsContent value="business" className="space-y-4 pt-2">
@@ -282,6 +320,21 @@ export default function ViewSubmissionDialog({
               </Button>
             </DialogFooter>
           </TabsContent>
+
+          {canSetStatus && (
+            // Stays mounted, so going back to check the business keeps what was typed here.
+            <TabsContent value="status" forceMount className="pt-2 data-[state=inactive]:hidden">
+              <SetBusinessStatus
+                business={business}
+                onSaved={() => {
+                  onOpenChange(false);
+                  onStatusSaved?.();
+                }}
+                onSkip={onSkip}
+                isSkipping={isSkipping}
+              />
+            </TabsContent>
+          )}
         </Tabs>
       </DialogContent>
     </Dialog>

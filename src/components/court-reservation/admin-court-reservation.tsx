@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { ArrowUpDown, CalendarCheck, Clock, Hourglass, ListFilter, Search, SportShoe } from "lucide-react";
+import { ArrowUpDown, CalendarCheck, Clock, Hourglass, ListFilter, Search, SportShoe, Undo2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -38,18 +38,21 @@ import EmptyState from "@/components/empty-state";
 import LoadMoreTrigger from "@/components/load-more-trigger";
 import MultiSelect from "@/components/multi-select";
 import StatCard from "@/components/stat-card";
+import SubmissionQueueBanner from "@/components/submission-queue-banner";
 import CourtReservationActionsMenu from "@/components/court-reservation/court-reservation-actions-menu";
 import CourtReservationDialog from "@/components/court-reservation/dialogs/court-reservation-dialog";
 import CourtAvailabilityDialog from "@/components/court-reservation/dialogs/court-availability-dialog";
 import { useDialogParam } from "@/hooks/use-dialog-param";
 import ViewCourtReservationDialog from "@/components/court-reservation/dialogs/view-court-reservation-dialog";
+import { latestCopy, useReviewQueue } from "@/hooks/use-review-queue";
 import { useViewParam } from "@/hooks/use-view-param";
-import { getCourtReservationById, getCourtReservations, getCourtReservationStats } from "@/actions/court-reservations";
+import { getCourtReservationById, getCourtReservations, getCourtReservationQueue } from "@/actions/court-reservations";
 import {
   statusBadgeVariant,
   formatReferenceNumber,
   formatReservationTime,
   formatReservationDate,
+  nextReservationLabel,
 } from "@/lib/pages/court-reservations";
 import { courtReservationStatusEnum, type CourtReservation } from "@/db/schema";
 
@@ -133,9 +136,11 @@ export default function AdminCourtReservation() {
     enabled: viewId !== null,
   });
 
-  const { data: stats, isLoading: isStatsLoading } = useQuery({
-    queryKey: ["court-reservations", "admin", "stats"],
-    queryFn: () => getCourtReservationStats(),
+  const { queue, bannerProps, dialogProps } = useReviewQueue({
+    domain: "court-reservations",
+    loadQueue: getCourtReservationQueue,
+    viewId,
+    setViewId,
   });
 
   const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
@@ -158,27 +163,47 @@ export default function AdminCourtReservation() {
   });
 
   const reservations = data?.pages.flatMap((page) => page.items) ?? [];
-  // A clicked row is already loaded, so its dialog opens without waiting on that fetch.
-  const viewedReservation = reservations.find((reservation) => reservation.id === viewId) ?? fetchedReservation;
+  const viewedReservation = latestCopy(
+    reservations.find(({ id }) => id === viewId),
+    fetchedReservation
+  );
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 grid-cols-2">
+      <SubmissionQueueBanner
+        icon={CalendarCheck}
+        singular="reservation"
+        plural="reservations"
+        describe={nextReservationLabel}
+        {...bannerProps}
+      />
+
+      <div className="grid gap-4 grid-cols-2 lg:grid-cols-3">
         <StatCard
           label="Pending"
-          value={stats?.pending ?? 0}
-          description="Awaiting review"
+          value={queue?.pending ?? 0}
+          description="Not reviewed yet"
           icon={Hourglass}
-          isLoading={isStatsLoading}
+          isLoading={!queue}
           iconClassName="bg-amber-500/10 text-amber-600"
         />
         <StatCard
-          label="Total Reservations"
-          value={stats?.total ?? 0}
-          description="All reservations in system"
-          icon={CalendarCheck}
-          isLoading={isStatsLoading}
+          label="To Refund"
+          value={queue ? queue.open - queue.pending : 0}
+          description="Expired before review"
+          icon={Undo2}
+          isLoading={!queue}
+          iconClassName="bg-blue-500/10 text-blue-600"
         />
+        <div className="col-span-2 lg:col-span-1">
+          <StatCard
+            label="Total Reservations"
+            value={queue?.total ?? 0}
+            description="All reservations in system"
+            icon={CalendarCheck}
+            isLoading={!queue}
+          />
+        </div>
       </div>
 
       <div className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-card p-6 shadow-sm sm:flex-row md:items-center">
@@ -355,7 +380,7 @@ export default function AdminCourtReservation() {
       )}
 
       {viewedReservation && viewId !== null && (
-        <ViewCourtReservationDialog reservation={viewedReservation} open onOpenChange={(open) => !open && setViewId(null)} />
+        <ViewCourtReservationDialog reservation={viewedReservation} open {...dialogProps} />
       )}
     </div>
   );

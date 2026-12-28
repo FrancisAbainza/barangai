@@ -8,6 +8,7 @@ import {
   Ban,
   CheckCircle2,
   IdCard,
+  ListChecks,
   MapPin,
   MessageSquareWarning,
   Sparkles,
@@ -18,13 +19,22 @@ import {
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import MediaLightbox from "@/components/media-lightbox";
 import MediaPreviewList from "@/components/media-preview-list";
+import SetComplaintStatus from "@/components/complaint/set-complaint-status";
 import MapView from "@/components/map-view";
+import { useScrollReset } from "@/hooks/use-scroll-reset";
 import { fetchFile } from "@/lib/storage";
 import { isAdminRole } from "@/lib/roles";
 import {
@@ -45,6 +55,11 @@ interface ViewComplaintDialogProps {
   complaint: ComplaintWithComplainant;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  // Called after an admin sets the status here, which also closes the dialog.
+  onStatusSaved?: () => void;
+  // Adds a button to the Set Status tab for going on with another complaint instead.
+  onSkip?: () => void;
+  isSkipping?: boolean;
 }
 
 function ValidIdPreview({ label, item }: { label: string; item: MediaItem | undefined }) {
@@ -67,6 +82,9 @@ export default function ViewComplaintDialog({
   complaint,
   open,
   onOpenChange,
+  onStatusSaved,
+  onSkip,
+  isSkipping,
 }: ViewComplaintDialogProps) {
   const evidence = complaint.evidence as MediaItem[];
   const resolutionAttachments = complaint.resolutionAttachments as MediaItem[];
@@ -75,6 +93,7 @@ export default function ViewComplaintDialog({
 
   const { user } = useUser();
   const isAdmin = isAdminRole(user?.publicMetadata?.role as string | undefined);
+  const canSetStatus = isAdmin && (complaint.status === "Pending" || complaint.status === "In Progress");
 
   const { data: profile, isLoading: isProfileLoading } = useQuery({
     queryKey: ["resident-profile", complaint.complainantId],
@@ -86,11 +105,12 @@ export default function ViewComplaintDialog({
   const {
     mutate: generateInsight,
     data: generatedInsight,
-    isPending: isGeneratingInsight,
+    isPending: isInsightPending,
+    variables: insightComplaintId,
   } = useMutation({
-    mutationFn: () =>
+    mutationFn: (id: number) =>
       generateComplaintInsight({
-        id: complaint.id,
+        id,
         subject: complaint.subject,
         description: complaint.description,
         category: complaint.category,
@@ -105,16 +125,28 @@ export default function ViewComplaintDialog({
     },
   });
 
-  const insight = generatedInsight ?? complaint.aiInsight;
+  // Skipping can show another complaint here before or after this one's insight is generated.
+  const isInsightForThis = insightComplaintId === complaint.id;
+  const isGeneratingInsight = isInsightPending && isInsightForThis;
+  const insight = (isInsightForThis && generatedInsight) || complaint.aiInsight;
+
+  const contentRef = useScrollReset(complaint.id);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent ref={contentRef} className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{complaint.subject}</DialogTitle>
+          <DialogTitle>
+            {complaint.subject} ({formatReferenceNumber(complaint.id)})
+          </DialogTitle>
+          {isAdmin && <DialogDescription>Filed by {complaint.complainantName}</DialogDescription>}
         </DialogHeader>
 
-        <Tabs defaultValue="complaint">
+        {/* An admin starts over, with empty forms, when the complaint changes. */}
+        <Tabs
+          key={canSetStatus ? `${complaint.id}-${complaint.updatedAt.getTime()}` : complaint.id}
+          defaultValue="complaint"
+        >
           <TabsList className="w-full">
             <TabsTrigger value="complaint" className="flex-1" aria-label="Complaint Info">
               <MessageSquareWarning />
@@ -130,6 +162,12 @@ export default function ViewComplaintDialog({
               <TabsTrigger value="ai-insight" className="flex-1" aria-label="AI Insight">
                 <Sparkles />
                 <span className="hidden sm:inline">AI Insight</span>
+              </TabsTrigger>
+            )}
+            {canSetStatus && (
+              <TabsTrigger value="status" className="flex-1" aria-label="Set Status">
+                <ListChecks />
+                <span className="hidden sm:inline">Set Status</span>
               </TabsTrigger>
             )}
           </TabsList>
@@ -364,7 +402,7 @@ export default function ViewComplaintDialog({
                       Summarize this complaint and surface suggested next steps.
                     </p>
                   </div>
-                  <Button size="sm" onClick={() => generateInsight()}>
+                  <Button size="sm" onClick={() => generateInsight(complaint.id)}>
                     <Sparkles className="size-4" />
                     Generate Insight
                   </Button>
@@ -413,12 +451,27 @@ export default function ViewComplaintDialog({
                     <p className="text-sm text-muted-foreground">{insight.preventionAdvice}</p>
                   </Field>
 
-                  <Button size="sm" variant="outline" onClick={() => generateInsight()}>
+                  <Button size="sm" variant="outline" onClick={() => generateInsight(complaint.id)}>
                     <Sparkles className="size-4" />
                     Regenerate
                   </Button>
                 </>
               )}
+            </TabsContent>
+          )}
+
+          {canSetStatus && (
+            // Stays mounted, so going back to check the complaint keeps what was typed here.
+            <TabsContent value="status" forceMount className="pt-2 data-[state=inactive]:hidden">
+              <SetComplaintStatus
+                complaint={complaint}
+                onSaved={() => {
+                  onOpenChange(false);
+                  onStatusSaved?.();
+                }}
+                onSkip={onSkip}
+                isSkipping={isSkipping}
+              />
             </TabsContent>
           )}
         </Tabs>

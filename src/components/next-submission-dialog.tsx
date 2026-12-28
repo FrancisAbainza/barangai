@@ -11,18 +11,22 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-interface NextSubmissionDialogProps {
+// Its state, which `useReviewQueue` keeps.
+export interface NextSubmissionPrompt {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   isLoading: boolean;
+  onReviewNext: () => void;
+  isOpening: boolean;
+}
+
+interface NextSubmissionDialogProps extends NextSubmissionPrompt {
   // e.g. "4 requests left to review"
   title: string;
   // Describes the submission the button opens. Without one, that was the last one.
   next?: string;
   // Shown when that was the last one.
   lastDescription: string;
-  onReviewNext: () => void;
-  isOpening: boolean;
 }
 
 // Asks an admin who just finished a submission opened from the queue banner whether to go on.

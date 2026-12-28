@@ -2,10 +2,11 @@
 
 import { auth } from "@clerk/nextjs/server";
 import { requireAdmin } from "@/lib/auth";
+import { awaitingRefundCondition } from "@/lib/awaiting-refund";
 import { getUserDisplayInfoMap } from "@/lib/clerk-users";
 import { db } from "@/db/config";
 import { businessesTable, complaintsTable, courtReservationsTable, documentRequestsTable } from "@/db/schema";
-import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, or } from "drizzle-orm";
 
 export type MyActivitySummary = {
   documentRequests: { total: number; active: number };
@@ -102,7 +103,7 @@ export async function getNeedsAttentionQueue(): Promise<NeedsAttentionItem[]> {
     db
       .select()
       .from(courtReservationsTable)
-      .where(eq(courtReservationsTable.status, "Pending"))
+      .where(or(eq(courtReservationsTable.status, "Pending"), awaitingRefundCondition))
       .orderBy(asc(courtReservationsTable.createdAt))
       .limit(NEEDS_ATTENTION_LIMIT),
     db

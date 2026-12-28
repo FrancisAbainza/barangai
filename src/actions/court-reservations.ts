@@ -11,6 +11,7 @@ import { and, asc, count, desc, eq, inArray, like, ne, or, sql } from "drizzle-o
 import type { MediaItem } from "@/components/file-uploader";
 import {
   calculateCourtFee,
+  canChangeStatus,
   isFridayCourtReservationDate,
   isBeyondCourtReservationMaxDate,
   isPastCourtReservationStartTime,
@@ -21,17 +22,26 @@ import {
   COURT_LAST_START,
   COURT_OPEN_START,
   COURT_PURPOSE_MAX_LENGTH,
+  isReservationOver,
   rangesOverlap,
   referenceNumberSearchPattern,
   type CourtTimeRange,
 } from "@/lib/pages/court-reservations";
 import { PAYMENT_REFERENCE_NUMBER_USED_ERROR } from "@/lib/payment-receipt";
+import { awaitingRefundCondition } from "@/lib/awaiting-refund";
 import { findPaymentReferenceUse } from "@/lib/payment-reference-check";
 import { checkReceipt, type PaymentCheckResult } from "@/lib/receipt-check";
+import {
+  buildReviewQueue,
+  CHANGED_WHILE_SAVING_ERROR,
+  getChangedSinceSeenError,
+  type ReviewQueue,
+} from "@/lib/review-queue";
+import { REFUND_RECEIPT_REQUIRED_ERROR } from "@/schemas/court-reservation-refund-schema";
 import { getBarangaySettings } from "@/actions/settings";
 
 // Time ranges (minutes after midnight) already taken on `date`. A Pending reservation holds its time
-// too, because it's already paid for and the portal doesn't process refunds.
+// too, because it's already paid for and a refund has to be sent by hand.
 export async function getTakenTimeRanges(
   date: string,
   excludeReservationId?: number,
@@ -394,37 +404,50 @@ export async function getCourtReservations({
   return fetchCourtReservationsPage(conditions, offset, COURT_RESERVATIONS_PAGE_SIZE, orderFn);
 }
 
-export type CourtReservationStats = {
-  total: number;
-  pending: number;
-};
-
-export async function getCourtReservationStats(): Promise<CourtReservationStats> {
+// Backs the admin page's banner and stat cards. The queue has every Pending reservation, the
+// earliest reserved date and time first, then the Expired ones to refund. Pending ones that are
+// already over come last, since they expire at midnight.
+export async function getCourtReservationQueue(seenIds: number[] = []): Promise<ReviewQueue<CourtReservationWithRequester>> {
   await requireAdmin();
 
-  const [totalResult, pendingResult] = await Promise.all([
-    db.select({ count: count() }).from(courtReservationsTable),
+  const [[{ total }], rows] = await Promise.all([
+    db.select({ total: count() }).from(courtReservationsTable),
     db
-      .select({ count: count() })
+      .select({
+        id: courtReservationsTable.id,
+        status: courtReservationsTable.status,
+        date: courtReservationsTable.date,
+        startTime: courtReservationsTable.startTime,
+        durationHours: courtReservationsTable.durationHours,
+      })
       .from(courtReservationsTable)
-      .where(eq(courtReservationsTable.status, "Pending")),
+      .where(or(eq(courtReservationsTable.status, "Pending"), awaitingRefundCondition))
+      .orderBy(courtReservationsTable.date, courtReservationsTable.startTime, courtReservationsTable.id),
   ]);
 
-  return {
-    total: totalResult[0]?.count ?? 0,
-    pending: pendingResult[0]?.count ?? 0,
-  };
+  const pending = rows.filter((row) => row.status === "Pending");
+  const ordered = [
+    ...pending.filter((row) => !isReservationOver(row)),
+    ...rows.filter((row) => row.status === "Expired"),
+    ...pending.filter(isReservationOver),
+  ];
+  return buildReviewQueue({ total, rows: ordered, seenIds, getById: getCourtReservationById });
 }
 
-export type CourtReservationRejectionDetails = {
-  reason: string;
+// Why it was rejected, or the note and receipt of its refund.
+export type CourtReservationStatusDetails = {
+  message: string;
   attachments?: Omit<MediaItem, "file">[];
 };
 
+// Messages the admin should read are returned as `{ error }` instead of thrown (see createCourtReservation).
 export async function setCourtReservationStatus(
   id: number,
   status: CourtReservation["status"],
-  details?: CourtReservationRejectionDetails
+  details?: CourtReservationStatusDetails,
+  // The `updatedAt` of the reservation the admin was looking at, to refuse the change if someone else
+  // changed it since.
+  seenUpdatedAt?: Date
 ) {
   const handlerId = await requireAdmin();
 
@@ -432,46 +455,62 @@ export async function setCourtReservationStatus(
     .select()
     .from(courtReservationsTable)
     .where(eq(courtReservationsTable.id, id));
-  if (!reservation) throw new Error("Court reservation not found");
+  if (!reservation) return { error: "This reservation was deleted, so its status can't be changed." };
+  const changedError = getChangedSinceSeenError("reservation", reservation, seenUpdatedAt);
+  if (changedError) return { error: changedError };
+  if (reservation.status === status) return;
+  if (!canChangeStatus(reservation, status)) {
+    if (status === "Approved" && isReservationOver(reservation)) {
+      return { error: "This reservation's time has already passed, so it can't be approved." };
+    }
+    return { error: `This reservation can't be changed from ${reservation.status} to ${status}.` };
+  }
+  if (status === "Refunded" && !details?.attachments?.length) return { error: REFUND_RECEIPT_REQUIRED_ERROR };
 
-  const isLeavingRejected = reservation.status === "Rejected" && status !== "Rejected";
-  if (status === "Approved" || isLeavingRejected) {
+  const isTakingTimeBack =
+    (status === "Pending" || status === "Approved") &&
+    (reservation.status === "Rejected" || reservation.status === "Refunded");
+  if (status === "Approved" || isTakingTimeBack) {
     const range = getReservationRange(reservation);
-    // Rejecting gave up the time, so a rejected reservation can't take it back from a Pending one. A
+    // Rejecting or refunding gave up the time, so it can't be taken back from a Pending one. A
     // Pending one is compared only with approved ones, so that two that already overlap don't block
     // each other.
-    const takenRanges = await getTakenTimeRanges(reservation.date, id, !isLeavingRejected);
+    const takenRanges = await getTakenTimeRanges(reservation.date, id, !isTakingTimeBack);
     if (takenRanges.some((taken) => rangesOverlap(range, taken))) {
       // Returned, not thrown, so the message survives production builds (see createCourtReservation).
       return {
-        error: isLeavingRejected
-          ? "This reservation's time was already taken by another reservation, so it has to stay rejected."
+        error: isTakingTimeBack
+          ? `This reservation's time was already taken by another reservation, so it has to stay ${reservation.status.toLowerCase()}.`
           : "This reservation's time overlaps another approved reservation.",
       };
     }
   }
 
   // A rejected reservation's payment can be used again, so it can't come back once it was.
-  if (isLeavingRejected && reservation.paymentReferenceNumber) {
+  if (reservation.status === "Rejected" && reservation.paymentReferenceNumber) {
     const usedBy = await findPaymentReferenceUse(reservation.paymentReferenceNumber, { type: "court-reservation", id });
     if (usedBy) {
       return { error: `This reservation's payment reference number is now used for ${usedBy}, so it has to stay rejected.` };
     }
   }
 
-  await db
+  const [updated] = await db
     .update(courtReservationsTable)
     .set({
       status,
       handlerId: status === "Pending" ? null : handlerId,
       ...(status === "Rejected"
         ? details
-          ? { rejectionReason: details.reason, rejectionAttachments: details.attachments ?? [] }
+          ? { rejectionReason: details.message, rejectionAttachments: details.attachments ?? [] }
           : {}
         : { rejectionReason: null, rejectionAttachments: [] }),
+      refundNote: status === "Refunded" ? details?.message || null : null,
+      refundReceipt: status === "Refunded" ? (details?.attachments ?? []) : [],
       updatedAt: new Date(),
     })
-    .where(eq(courtReservationsTable.id, id));
+    .where(and(eq(courtReservationsTable.id, id), eq(courtReservationsTable.status, reservation.status)))
+    .returning({ id: courtReservationsTable.id });
+  if (!updated) return { error: CHANGED_WHILE_SAVING_ERROR };
 
   const reservationDate = new Date(`${reservation.date}T00:00:00`).toLocaleDateString("en-US", {
     month: "short",
@@ -493,7 +532,7 @@ export async function setCourtReservationStatus(
     entityType: "court-reservation",
     entityId: id,
     summary: `Changed ${formatReferenceNumber(id)} (${reservationDate}) from ${reservation.status} to ${status}`,
-    changes: details ? [{ label: "Message", from: null, to: details.reason }] : [],
+    changes: details?.message ? [{ label: "Message", from: null, to: details.message }] : [],
   });
 }
 

@@ -43,9 +43,9 @@ A profile's status is recomputed in several places, so keep them consistent: `sa
 
 ### Data flow
 
-Client components call server actions in `src/actions/<domain>.ts` through React Query. API routes exist only for R2, the chat, the Clerk webhook and the cron job.
+Client components call server actions in `src/actions/<domain>.ts` through React Query. API routes exist only for R2, the chat, the Clerk webhook and the cron jobs.
 
-- **Query keys** start with the domain (`["complaints", "admin", "stats"]`), and mutations invalidate the whole prefix (`["complaints"]`). `revalidatePath` is used only for server-rendered settings.
+- **Query keys** start with the domain (`["complaints", "admin", "queue"]`), and mutations invalidate the whole prefix (`["complaints"]`). `revalidatePath` is used only for server-rendered settings.
 - **Per domain:** `src/components/<domain>/` (`dialogs/`, `forms/`, tables), a Zod schema in `src/schemas/`, and labels, badge variants and reference numbers in `src/lib/pages/<domain>.ts`. Enum values live in the schema files and feed the `pgEnum`s in `src/db/schema.ts`.
 - **User names and emails** live in Clerk, not in the tables. Actions join them in memory with `getUserDisplayInfoMap` (`src/lib/clerk-users.ts`), which falls back to `user_snapshots` for deleted users. It fetches at most 100 users per call.
 - **No interactive transactions:** the database client is `neon-http`. Use `db.batch` for writes that must succeed together.
@@ -60,7 +60,9 @@ Actions that change or delete a submission also have to:
 1. Notify the resident with `notifyStatusChange` or `notifyDeletion` (`src/lib/notify.ts`), which also sends Web Push notifications. These skip admins and the person making the change.
 2. Record admin actions with `logAudit` (`src/lib/audit.ts`) after the change is saved. If residents can call the action too, log only when `isAdmin`. New actions or entity types go in `src/lib/pages/audit-logs.ts` and need no database change.
 
-`setComplaintStatus` and `deleteComplaint` in `src/actions/complaints.ts` show the full pattern. Separately, a daily Vercel cron (`vercel.json`) marks document requests `Expired` after 7 days in `Ready for Pickup`; it needs `CRON_SECRET`.
+`setComplaintStatus` and `deleteComplaint` in `src/actions/complaints.ts` show the full pattern. Separately, two daily Vercel crons (`vercel.json`) mark submissions `Expired`: document requests after 7 days in `Ready for Pickup`, and court reservations still `Pending` when their date passes. Both need `CRON_SECRET` (`src/lib/cron.ts`). The Hobby plan runs a cron at most once a day, at any time within its hour (UTC), and can skip or repeat a run, so they have to be safe to run late or twice.
+
+An `Expired` reservation that was paid stays in the review queue until an admin sends the money outside the portal and sets it to `Refunded` with the receipt. Only the cron sets `Expired`, but admins can refund any paid reservation. `canChangeStatus` (`src/lib/pages/court-reservations.ts`) has the status changes allowed for reservations.
 
 ### GCash payments
 

@@ -2,7 +2,7 @@
 
 This traces the code behind [Community Hub](../features/community-hub.md) businesses in the order it runs, jumping between files when the code does. It covers a resident submitting their business, an admin verifying it so everyone can see it, and the owner editing it later, which sends it back for review.
 
-Line numbers are as of November 4, 2026. If they've shifted, search for the quoted code.
+Line numbers are as of November 4, 2026, except in "Verifying it" and "Other paths", which are as of December 28, 2026. If they've shifted, search for the quoted code.
 
 ## Submitting a business
 
@@ -20,7 +20,7 @@ const [open, setOpen] = useDialogParam("submit-business");
 
 The dialog is on the Community Hub page for both roles ([page.tsx:23](../../src/app/portal/community-hub/page.tsx#L23)). Its open state lives in the URL as `?dialog=submit-business`, like the other services' forms, so the AI assistant can link to it.
 
-**2.** [create-business-dialog.tsx:25-29](../../src/components/community-hub/dialogs/create-business-dialog.tsx#L25-L29) and [line 67](../../src/components/community-hub/dialogs/create-business-dialog.tsx#L67)
+**2.** [create-business-dialog.tsx:25-67](../../src/components/community-hub/dialogs/create-business-dialog.tsx#L25-L67) and [line 67](../../src/components/community-hub/dialogs/create-business-dialog.tsx#L67)
 
 ```tsx
 const { data: residentProfile, isLoading: isResidentProfileLoading } = useQuery({
@@ -47,7 +47,7 @@ Residents need Resident Credentials to submit, and admins don't. Without them, t
 
 Tapping it calls the dialog's `onOpenChange`, which is `setOpen` (line 70), so `?dialog=submit-business` is added and the dialog opens.
 
-**4.** [business-form.tsx:46-49](../../src/components/community-hub/forms/business-form.tsx#L46-L49)
+**4.** [business-form.tsx:47-50](../../src/components/community-hub/forms/business-form.tsx#L47-L50)
 
 ```tsx
 } = useForm<BusinessFormValues>({
@@ -64,7 +64,7 @@ The form starts empty with Food & Beverage picked (`baseDefaults`, lines 28-38),
 - Photos take up to 10 images ([business-form.tsx:211-215](../../src/components/community-hub/forms/business-form.tsx#L211-L215)), and the permit exactly 1 document ([business-form.tsx:229-233](../../src/components/community-hub/forms/business-form.tsx#L229-L233)). Both stay in the browser until submit, like a document request's receipt ([Document requests](document-requests.md), step 6).
 - The location is the same `MapPicker` as a complaint's ([business-form.tsx:248](../../src/components/community-hub/forms/business-form.tsx#L248); see [Complaints](complaints.md), steps 3-4), but optional. A business without one isn't on the map.
 
-**6.** [business-form.tsx:52](../../src/components/community-hub/forms/business-form.tsx#L52)
+**6.** [business-form.tsx:54](../../src/components/community-hub/forms/business-form.tsx#L54)
 
 ```tsx
 <form onSubmit={handleSubmit(onSubmit)}>
@@ -102,7 +102,7 @@ Uploads the photos under `community-hub/photos` and the permit under `community-
 
 ### On the server
 
-**8.** [business.ts:21-22](../../src/actions/business.ts#L21-L22)
+**8.** [business.ts:27-28](../../src/actions/business.ts#L27-L28)
 
 ```ts
 const { userId, isAdmin } = await getAuthRole();
@@ -111,7 +111,7 @@ if (!userId) throw new Error("Unauthorized");
 
 Only checks that the caller is signed in. Unlike the other services' create actions, it doesn't use `requireSubmitter`, so Resident Credentials are required only by the dialog (step 2), and a call made without the dialog doesn't need them.
 
-**9.** [business.ts:24-36](../../src/actions/business.ts#L24-L36)
+**9.** [business.ts:30-43](../../src/actions/business.ts#L30-L43)
 
 ```ts
 await db.insert(businessesTable).values({
@@ -143,7 +143,7 @@ onSuccess: () => {
 
 Every `["businesses"]` query fetches again, and the dialog closes. If anything in steps 7-9 threw, lines 62-64 show "Failed to submit business. Please try again." and the form keeps what the resident entered.
 
-**11.** [resident-community-hub.tsx:69-77](../../src/components/community-hub/resident-community-hub.tsx#L69-L77)
+**11.** [resident-community-hub.tsx:69-72](../../src/components/community-hub/resident-community-hub.tsx#L69-L72)
 
 ```tsx
 const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
@@ -154,60 +154,65 @@ const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } = useI
 
 The resident's list is one of those queries. On the server, `getVerifiedBusinesses`:
 
-- [business.ts:214-215](../../src/actions/business.ts#L214-L215) `const conditions = [ownedByMe ? isOwn : or(isOwn, eq(businessesTable.status, "Verified"))];` lists Verified businesses plus the caller's own in any status, so other residents never see a Pending one.
-- [business.ts:226](../../src/actions/business.ts#L226) `return fetchBusinessesPage(conditions, offset, desc, isOwn);` passes `isOwn` as `pinFirst`, which [lines 63-67](../../src/actions/business.ts#L63-L67) sort ahead of the rest.
+- [business.ts:231](../../src/actions/business.ts#L231) `const conditions = [ownedByMe ? isOwn : or(isOwn, eq(businessesTable.status, "Verified"))];` lists Verified businesses plus the caller's own in any status, so other residents never see a Pending one.
+- [business.ts:242](../../src/actions/business.ts#L242) `return fetchBusinessesPage(conditions, offset, desc, isOwn);` passes `isOwn` as `pinFirst`, which [lines 63-67](../../src/actions/business.ts#L63-L67) sort ahead of the rest.
 
 "Aling Nena's Karinderya" is first in the grid, with a badge saying it isn't verified yet. `fetchBusinessesPage` returns each business's whole row and its owner's name and email (lines 84-89). For other people's Verified businesses, that includes the permit's key, which any signed-in user can open through `/api/r2`, though the page only shows the permit to the owner and admins.
 
 ## Verifying it
 
-An admin opens `/portal/community-hub`, checks the permit in the business's Submission Info, and picks **Set status → Verified** from its actions menu, in the table ([business-submissions-table.tsx:123](../../src/components/community-hub/business-submissions-table.tsx#L123)) or on its card.
+An admin opens `/portal/community-hub` and clicks **Review next** in the banner until this business opens. They check the permit in **Business Info**, then set it to **Verified** in the **Set Status** tab.
 
 ### In the browser
 
-**12.** [business-actions-menu.tsx:61-66](../../src/components/community-hub/business-actions-menu.tsx#L61-L66)
+**12.** [admin-community-hub.tsx:111-116](../../src/components/community-hub/admin-community-hub.tsx#L111-L116)
 
 ```tsx
-function handleStatusSelect(status: Business["status"]) {
-  if (status === "Rejected") {
-    setRejectOpen(true);
-    return;
-  }
-  changeStatus(status);
+const { queue, bannerProps, dialogProps } = useReviewQueue({
+  domain: "businesses",
+  loadQueue: getBusinessQueue,
+  viewId,
+  setViewId,
+});
 ```
 
-Verified needs no details, so it goes straight to `changeStatus`. Rejected opens a dialog for a reason and attachments instead.
+Runs the banner, the dialog it opens and the prompt for the next business. All four admin pages share this hook, and [Document requests](document-requests.md#marking-it-processing), steps 13-14, follows it line by line. `getBusinessQueue` ([business.ts:247-269](../../src/actions/business.ts#L247-L269)) gets every Pending business and the Processing ones that this admin is handling, oldest first. It also gets the ones left without a handler, because their admin was demoted, banned or deleted ([release-submissions.ts:9](../../src/lib/release-submissions.ts#L9)).
 
-**13.** [business-actions-menu.tsx:45-50](../../src/components/community-hub/business-actions-menu.tsx#L45-L50)
+**13.** [set-business-status.tsx:22-29](../../src/components/community-hub/set-business-status.tsx#L22-L29)
 
 ```tsx
-if (business.status === "Rejected" && status !== "Rejected") {
-  const rejectionAttachments = business.rejectionAttachments as MediaItem[];
-  const keys = rejectionAttachments.map((item) => item.key).filter(Boolean) as string[];
-  await Promise.all(keys.map((key) => deleteFile(key)));
-}
-await setBusinessStatus(business.id, status);
+<StatusConfirmation
+  description="Lists the business in the Community Hub, where every resident can see it. Check the business permit in Business Info first."
+  submitLabel="Verify Business"
+  icon={BadgeCheck}
+  onSubmit={() => saveStatus({ status: "Verified" })}
+  isSaving={isSaving}
+  secondaryButton={skipButton}
+/>
 ```
 
-Moving away from Rejected would delete the rejection's attachments from R2 first. The business is Pending, so it calls the server action.
+Admins get the **Set Status** tab while the business is Pending or Processing (`canSetStatus`, [view-submission-dialog.tsx:81](../../src/components/community-hub/dialogs/view-submission-dialog.tsx#L81)). Verified needs no details, so it only shows this button. `saveStatus` comes from `useSetBusinessStatus` ([use-set-business-status.ts:8-23](../../src/hooks/use-set-business-status.ts#L8-L23)), which calls the server action through the shared `useSaveStatus` ([use-save-status.ts:41-56](../../src/hooks/use-save-status.ts#L41-L56)), with the `updatedAt` of the business that the admin is looking at.
 
 ### On the server
 
-**14.** [business.ts:258-261](../../src/actions/business.ts#L258-L261)
+**14.** [business.ts:285-291](../../src/actions/business.ts#L285-L291)
 
 ```ts
 const handlerId = await requireAdmin();
 
 const [existing] = await db.select().from(businessesTable).where(eq(businessesTable.id, id));
-if (!existing) throw new Error("Business not found");
+if (!existing) return { error: "This business was deleted, so its status can't be changed." };
+const changedError = getChangedSinceSeenError("business", existing, seenUpdatedAt);
+if (changedError) return { error: changedError };
+if (existing.status === status) return;
 ```
 
-Throws unless the caller is an admin, and loads the business as it is before the change.
+Throws unless the caller is an admin, and loads the business as it is before the change. If the owner edited it or another admin handled it while the dialog was open, `updatedAt` is different, so nothing is saved and the admin is told which of the two happened ([review-queue.ts:44-53](../../src/lib/review-queue.ts#L44-L53)).
 
-**15.** [business.ts:263-275](../../src/actions/business.ts#L263-L275)
+**15.** [business.ts:293-307](../../src/actions/business.ts#L293-L307)
 
 ```ts
-await db
+const [updated] = await db
   .update(businessesTable)
   .set({
     status,
@@ -217,12 +222,14 @@ await db
       : { rejectionReason: null, rejectionAttachments: [] }),
     updatedAt: new Date(),
   })
-  .where(eq(businessesTable.id, id));
+  .where(and(eq(businessesTable.id, id), eq(businessesTable.status, existing.status)))
+  .returning({ id: businessesTable.id });
+if (!updated) return { error: CHANGED_WHILE_SAVING_ERROR };
 ```
 
-Saves Verified with the admin as its handler, and clears any rejection.
+Saves Verified with the admin as its handler, and clears any rejection. If another admin changed the status since step 14, it matches no row, so nothing is saved.
 
-**16.** [business.ts:277-285](../../src/actions/business.ts#L277-L285)
+**16.** [business.ts:309-317](../../src/actions/business.ts#L309-L317)
 
 ```ts
 await notifyStatusChange({
@@ -238,7 +245,7 @@ await notifyStatusChange({
 
 Notifies the owner: `Your business "Aling Nena's Karinderya" is now Verified.`, linking to `/portal/community-hub?view=<id>`, its Submission Info. From here it's the same code as a complaint's status change, line by line in [Phone notifications](phone-notifications.md#sending-a-status-change) (steps 6-20).
 
-**17.** [business.ts:287-293](../../src/actions/business.ts#L287-L293)
+**17.** [business.ts:319-325](../../src/actions/business.ts#L319-L325)
 
 ```ts
 await logAudit({
@@ -250,18 +257,23 @@ await logAudit({
 });
 ```
 
-Records "Changed CH-5 "Aling Nena's Karinderya" from Pending to Verified" on the Audit Logs page ([audit.ts:138-149](../../src/lib/audit.ts#L138-L149)).
+Records "Changed CH-5 "Aling Nena's Karinderya" from Pending to Verified" on the Audit Logs page ([audit.ts:112-137](../../src/lib/audit.ts#L112-L137)).
 
 ### Back in the browser
 
-**18.** [business-actions-menu.tsx:52-55](../../src/components/community-hub/business-actions-menu.tsx#L52-L55)
+**18.** [use-save-status.ts:57-66](../../src/hooks/use-save-status.ts#L57-L66)
 
-```tsx
-onSuccess: (_data, status) => {
-  queryClient.invalidateQueries({ queryKey: ["businesses"] });
-  toast.success(`Business marked as ${status}.`);
+```ts
+onSuccess: (_data, { status }) => {
+  toast.success(successMessage(status));
+},
+// …
+onSettled: () => {
+  for (const key of queryKeys) queryClient.invalidateQueries({ queryKey: [key] });
 },
 ```
+
+The toast says "Business marked as Verified." and the dialog closes. Since the business was opened from the banner, `NextSubmissionDialog` asks whether to go on with the next one.
 
 The admin's lists fetch again. From now on the business is Verified, so step 11's condition includes it for every resident, the map pins it at its location, and the AI assistant's `findBusinesses` lists it, since it loads every Verified business.
 
@@ -279,7 +291,7 @@ const needsConfirmation = !isAdmin && business.status === "Verified";
 
 A resident's edit sends the business back for review, so for a Verified one they confirm first. The form opens with the business's current values (lines 97-107).
 
-**20.** [edit-business-dialog.tsx:108-111](../../src/components/community-hub/dialogs/edit-business-dialog.tsx#L108-L111)
+**20.** [edit-business-dialog.tsx:98-101](../../src/components/community-hub/dialogs/edit-business-dialog.tsx#L98-L101)
 
 ```tsx
 onSubmit={async (data) => {
@@ -312,15 +324,15 @@ The photos and permit that were already saved have no `file`, so they keep their
 
 ### On the server
 
-**22.** [business.ts:318](../../src/actions/business.ts#L318)
+**22.** [business.ts:351](../../src/actions/business.ts#L351)
 
 ```ts
 const { business, isAdmin } = await requireBusinessOwnerOrAdmin(id);
 ```
 
-Runs `requireBusinessOwnerOrAdmin` ([business.ts:306-315](../../src/actions/business.ts#L306-L315)): the caller must be signed in, the business must exist, and the caller must own it or be an admin.
+Runs `requireBusinessOwnerOrAdmin` ([business.ts:339-348](../../src/actions/business.ts#L339-L348)): the caller must be signed in, the business must exist, and the caller must own it or be an admin.
 
-**23.** [business.ts:320-345](../../src/actions/business.ts#L320-L345)
+**23.** [business.ts:353-378](../../src/actions/business.ts#L353-L378)
 
 ```ts
 await db
@@ -345,7 +357,7 @@ await db
 
 Saves the new values. The owner isn't an admin, so the business goes back to Pending with no handler, as if just submitted. It drops out of other residents' lists until an admin verifies it again (steps 12-18). The resident's edit sends no notification and isn't audit logged.
 
-**24.** [business.ts:347-355](../../src/actions/business.ts#L347-L355)
+**24.** [business.ts:381-396](../../src/actions/business.ts#L381-L396)
 
 ```ts
 if (isAdmin) {
@@ -359,7 +371,7 @@ if (isAdmin) {
 }
 ```
 
-Skipped for the owner. An admin's edit keeps the status and is logged with the name, description, category, contact number and social link that changed (`BUSINESS_AUDIT_LABELS`, lines 297-303).
+Skipped for the owner. An admin's edit keeps the status and is logged with the name, description, category, contact number and social link that changed (`BUSINESS_AUDIT_LABELS`, lines 329-336).
 
 ### Back in the browser
 
@@ -379,6 +391,7 @@ Had the business been Rejected, step 23 would have cleared the rejection, so its
 
 ## Other paths
 
-- **Rejecting.** `RejectBusinessDialog` asks for a reason and up to 5 attachments, uploads them under `community-hub/rejection-attachments`, and calls `setBusinessStatus(id, "Rejected", { reason, attachments })`. Step 15 saves them (lines 268-270), and steps 16-17 notify and log with the reason. The owner sees the reason in Submission Info, edits the business, and step 23 resubmits it.
+- **Rejecting.** In the **Set Status** tab, Rejected shows a form for a reason and up to 5 attachments. `useSaveStatus` uploads them under `community-hub/rejection-attachments`, and step 15 saves them ([lines 298-302](../../src/actions/business.ts#L298-L302)). Steps 16-17 notify and log with the reason. The owner sees the reason in Submission Info, edits the business, and step 23 resubmits it.
+- **From the actions menu.** The ⋯ menu in the table and on each card also has **Set status**, even for finished businesses, which have no **Set Status** tab. Rejected opens `RejectBusinessDialog`, with the same form and hook. The other statuses save through the same hook right away, so an outdated table can't overwrite another admin's change. When that leaves Rejected, the hook deletes the rejection's attachments from R2 (`replacedFiles`), but only after the server accepted the change.
 - **Opening a business from a link.** `?business=<id>` opens the details dialog everyone sees, and `?view=<id>` opens the Submission Info with the permit and review status, for the owner and admins. How the AI assistant's `?business=` links open is in [AI assistant](ai-assistant.md#asking-for-the-nearest-business), step 19.
 - **Deleting.** `deleteBusiness` lets the owner delete their business in any status and admins delete any. Only an admin's delete notifies the owner and is audit logged.

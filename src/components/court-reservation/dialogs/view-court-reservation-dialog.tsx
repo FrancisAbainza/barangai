@@ -4,16 +4,25 @@ import Image from "next/image";
 import Link from "next/link";
 import { useUser } from "@clerk/nextjs";
 import { useQuery } from "@tanstack/react-query";
-import { Ban, CalendarCheck, IdCard, UserCog, UserRound } from "lucide-react";
+import { Ban, CalendarCheck, IdCard, Hourglass, ListChecks, Undo2, UserCog, UserRound } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import MediaLightbox from "@/components/media-lightbox";
 import MediaPreviewList from "@/components/media-preview-list";
+import SetCourtReservationStatus from "@/components/court-reservation/set-court-reservation-status";
 import ReceiptCheckResult from "@/components/receipt-check-result";
+import { useScrollReset } from "@/hooks/use-scroll-reset";
 import { formatPaymentReferenceNumber } from "@/lib/payment-receipt";
 import { isAdminRole } from "@/lib/roles";
 import { fetchFile } from "@/lib/storage";
@@ -24,6 +33,7 @@ import type { MediaItem } from "@/components/file-uploader";
 import {
   statusBadgeVariant,
   handlerLabel,
+  isAwaitingRefund,
   formatReferenceNumber,
   formatReservationTime,
   formatFee,
@@ -35,6 +45,11 @@ interface ViewCourtReservationDialogProps {
   reservation: CourtReservationWithRequester;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  // Called after an admin sets the status here, which also closes the dialog.
+  onStatusSaved?: () => void;
+  // Adds a button to the Set Status tab for going on with another reservation instead.
+  onSkip?: () => void;
+  isSkipping?: boolean;
 }
 
 function ValidIdPreview({ label, item }: { label: string; item: MediaItem | undefined }) {
@@ -57,11 +72,16 @@ export default function ViewCourtReservationDialog({
   reservation,
   open,
   onOpenChange,
+  onStatusSaved,
+  onSkip,
+  isSkipping,
 }: ViewCourtReservationDialogProps) {
   const gcashPayment = reservation.gcashPayment as MediaItem[];
   const rejectionAttachments = reservation.rejectionAttachments as MediaItem[];
+  const refundReceipt = reservation.refundReceipt as MediaItem[];
   const { user } = useUser();
   const isAdmin = isAdminRole(user?.publicMetadata?.role as string | undefined);
+  const canSetStatus = isAdmin && (reservation.status === "Pending" || isAwaitingRefund(reservation));
 
   const { data: profile, isLoading: isProfileLoading } = useQuery({
     queryKey: ["resident-profile", reservation.requesterId],
@@ -69,14 +89,23 @@ export default function ViewCourtReservationDialog({
     enabled: open,
   });
 
+  const contentRef = useScrollReset(reservation.id);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent ref={contentRef} className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Court Reservation</DialogTitle>
+          <DialogTitle>
+            Court Reservation ({formatReferenceNumber(reservation.id)})
+          </DialogTitle>
+          {isAdmin && <DialogDescription>Requested by {reservation.requesterName}</DialogDescription>}
         </DialogHeader>
 
-        <Tabs defaultValue="reservation">
+        {/* An admin starts over, with empty forms, when the reservation changes. */}
+        <Tabs
+          key={canSetStatus ? `${reservation.id}-${reservation.updatedAt.getTime()}` : reservation.id}
+          defaultValue="reservation"
+        >
           <TabsList className="w-full">
             <TabsTrigger value="reservation" className="flex-1" aria-label="Reservation Info">
               <CalendarCheck />
@@ -86,6 +115,12 @@ export default function ViewCourtReservationDialog({
               <IdCard />
               <span className="hidden sm:inline">Requester Info</span>
             </TabsTrigger>
+            {canSetStatus && (
+              <TabsTrigger value="status" className="flex-1" aria-label="Set Status">
+                <ListChecks />
+                <span className="hidden sm:inline">Set Status</span>
+              </TabsTrigger>
+            )}
           </TabsList>
 
           <TabsContent value="reservation" className="space-y-4 pt-2">
@@ -101,6 +136,22 @@ export default function ViewCourtReservationDialog({
                 </div>
               </Field>
             </div>
+
+            {reservation.status === "Expired" && (
+              <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/40">
+                <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300">
+                  <Hourglass className="size-4 shrink-0" />
+                  <p className="text-sm font-semibold">
+                    {isAwaitingRefund(reservation) ? "Expired - Needs Refund" : "Expired"}
+                  </p>
+                </div>
+                <p className="text-sm">
+                  This reservation expired because its date passed before the barangay reviewed it.
+                  {isAwaitingRefund(reservation) &&
+                    ` The payment of ${formatFee(Number(reservation.totalAmount))} needs to be refunded.`}
+                </p>
+              </div>
+            )}
 
             {reservation.handlerName && (
               <div className="flex items-center gap-2 rounded-lg border bg-muted/40 p-3">
@@ -170,6 +221,22 @@ export default function ViewCourtReservationDialog({
                 )}
               </div>
             )}
+
+            {reservation.status === "Refunded" && (
+              <div className="space-y-3 rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-950/40">
+                <div className="flex items-center gap-2 text-blue-800 dark:text-blue-300">
+                  <Undo2 className="size-4" />
+                  <p className="text-sm font-semibold">Refunded</p>
+                </div>
+
+                {reservation.refundNote && <p className="text-sm">{reservation.refundNote}</p>}
+
+                <div className="space-y-2">
+                  <p className="text-xs font-medium text-muted-foreground">Refund Receipt</p>
+                  <MediaPreviewList items={refundReceipt} />
+                </div>
+              </div>
+            )}
           </TabsContent>
 
           <TabsContent value="requester" className="space-y-4 pt-2">
@@ -196,6 +263,10 @@ export default function ViewCourtReservationDialog({
                   <Field>
                     <FieldLabel>Email</FieldLabel>
                     <p className="text-sm">{reservation.requesterEmail}</p>
+                  </Field>
+                  <Field>
+                    <FieldLabel>Mobile Number</FieldLabel>
+                    <p className="text-sm">{profile.mobileNumber || "—"}</p>
                   </Field>
                   <Field>
                     <FieldLabel>Profile Status</FieldLabel>
@@ -262,6 +333,21 @@ export default function ViewCourtReservationDialog({
               </Button>
             </DialogFooter>
           </TabsContent>
+
+          {canSetStatus && (
+            // Stays mounted, so going back to check the reservation keeps what was typed here.
+            <TabsContent value="status" forceMount className="pt-2 data-[state=inactive]:hidden">
+              <SetCourtReservationStatus
+                reservation={reservation}
+                onSaved={() => {
+                  onOpenChange(false);
+                  onStatusSaved?.();
+                }}
+                onSkip={onSkip}
+                isSkipping={isSkipping}
+              />
+            </TabsContent>
+          )}
         </Tabs>
       </DialogContent>
     </Dialog>

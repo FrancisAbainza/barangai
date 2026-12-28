@@ -11,7 +11,8 @@ import { isAdminRole } from "@/lib/roles";
 type NotificationTarget = {
   userId: string;
   followerIds?: string[];
-  actorId: string;
+  // Left out when the system makes the change.
+  actorId?: string;
   type: Notification["type"];
   referenceId: number;
   subject: string;

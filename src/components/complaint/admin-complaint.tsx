@@ -49,16 +49,19 @@ import EmptyState from "@/components/empty-state";
 import LoadMoreTrigger from "@/components/load-more-trigger";
 import MultiSelect from "@/components/multi-select";
 import StatCard from "@/components/stat-card";
+import SubmissionQueueBanner from "@/components/submission-queue-banner";
 import ComplaintActionsMenu from "@/components/complaint/complaint-actions-menu";
 import ComplaintsMapView from "@/components/complaint/complaints-map-view";
 import ViewComplaintDialog from "@/components/complaint/dialogs/view-complaint-dialog";
+import { latestCopy, useReviewQueue } from "@/hooks/use-review-queue";
 import { useViewParam } from "@/hooks/use-view-param";
-import { getComplaintById, getComplaintStats, getComplaints } from "@/actions/complaints";
+import { getComplaintById, getComplaintQueue, getComplaints } from "@/actions/complaints";
 import {
   statusBadgeVariant,
   priorityBadgeVariant,
   formatDate,
   formatReferenceNumber,
+  nextComplaintLabel,
   otherResidentsLabel,
 } from "@/lib/pages/complaints";
 import { complaintCategoryEnum, complaintPriorityEnum, complaintStatusEnum, type Complaint } from "@/db/schema";
@@ -163,9 +166,11 @@ export default function AdminComplaint() {
     enabled: viewId !== null,
   });
 
-  const { data: stats, isLoading: isStatsLoading } = useQuery({
-    queryKey: ["complaints", "admin", "stats"],
-    queryFn: () => getComplaintStats(),
+  const { queue, bannerProps, dialogProps } = useReviewQueue({
+    domain: "complaints",
+    loadQueue: getComplaintQueue,
+    viewId,
+    setViewId,
   });
 
   const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
@@ -191,8 +196,10 @@ export default function AdminComplaint() {
   });
 
   const complaints = data?.pages.flatMap((page) => page.items) ?? [];
-  // A clicked row is already loaded, so its dialog opens without waiting on that fetch.
-  const viewedComplaint = complaints.find((complaint) => complaint.id === viewId) ?? fetchedComplaint;
+  const viewedComplaint = latestCopy(
+    complaints.find(({ id }) => id === viewId),
+    fetchedComplaint
+  );
 
   // The map should plot every matching complaint, not just the first page, so keep
   // paging through the same infinite query once the admin switches to the map tab.
@@ -204,21 +211,29 @@ export default function AdminComplaint() {
 
   return (
     <div className="space-y-4">
+      <SubmissionQueueBanner
+        icon={MessageSquareWarning}
+        singular="complaint"
+        plural="complaints"
+        describe={nextComplaintLabel}
+        {...bannerProps}
+      />
+
       <div className="grid gap-4 grid-cols-2">
         <StatCard
           label="Pending"
-          value={stats?.pending ?? 0}
-          description="Awaiting review"
+          value={queue?.pending ?? 0}
+          description="Not reviewed yet"
           icon={Hourglass}
-          isLoading={isStatsLoading}
+          isLoading={!queue}
           iconClassName="bg-amber-500/10 text-amber-600"
         />
         <StatCard
           label="Total Complaints"
-          value={stats?.total ?? 0}
+          value={queue?.total ?? 0}
           description="All complaints in system"
           icon={FileText}
-          isLoading={isStatsLoading}
+          isLoading={!queue}
         />
       </div>
 
@@ -440,7 +455,7 @@ export default function AdminComplaint() {
       </Tabs>
 
       {viewedComplaint && viewId !== null && (
-        <ViewComplaintDialog complaint={viewedComplaint} open onOpenChange={(open) => !open && setViewId(null)} />
+        <ViewComplaintDialog complaint={viewedComplaint} open {...dialogProps} />
       )}
     </div>
   );

@@ -41,7 +41,7 @@ Pick the sections that apply, copy their items into a task list, then finish wit
 
 - [ ] Add it to the domain's `*_STATUSES` in `src/schemas/`. Document request statuses are listed in `src/db/schema.ts` instead.
 - [ ] Badge color and labels in `src/lib/pages/<domain>.ts`.
-- [ ] Search `src` for an existing status of that domain. These name statuses directly: the domain's actions, its actions menu and view dialog, `src/actions/home.ts`, `src/components/home/needs-attention-queue.tsx`, `src/components/complaint/complaints-map-view.tsx` and `src/features/assistant/tools/admin/get-submission-overview.ts`. Analytics breakdowns read the enum, so they update themselves.
+- [ ] Search `src` for an existing status of that domain. These name statuses directly: the domain's actions, its actions menu and view dialog, `src/actions/home.ts`, the Set Status tab (`set-<domain>-status.tsx` and `use-set-<domain>-status.ts`), `src/components/home/needs-attention-queue.tsx`, `src/components/complaint/complaints-map-view.tsx` and `src/features/assistant/tools/admin/get-submission-overview.ts`. Analytics breakdowns read the enum, so they update themselves.
 - [ ] Decide who can still edit or delete a submission in that status, and check it in the action.
 
 ## A file upload field

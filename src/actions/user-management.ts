@@ -27,6 +27,7 @@ import {
 import { getAuthRole, requireAdmin, requireSuperAdmin } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
 import { getUserDisplayInfo } from "@/lib/clerk-users";
+import { releaseSubmissions } from "@/lib/release-submissions";
 import { isAdminRole, roleLabel } from "@/lib/roles";
 import { bucket, r2 } from "@/lib/r2";
 import type { MediaItem } from "@/components/file-uploader";
@@ -234,6 +235,7 @@ export async function updateUserRole(userId: string, role: "admin" | "superadmin
   await client.users.updateUserMetadata(userId, {
     publicMetadata: { role },
   });
+  if (!isAdminRole(role)) await releaseSubmissions(userId);
 
   // Admins don't have Resident Credentials, so making someone an admin clears theirs,
   // valid ID photos included.
@@ -277,6 +279,7 @@ export async function setUserBanned(userId: string, banned: boolean) {
 
   if (banned) {
     await client.users.banUser(userId);
+    await releaseSubmissions(userId);
   } else {
     await client.users.unbanUser(userId);
   }
@@ -420,6 +423,7 @@ export async function deleteAllUserData(userId: string) {
         .select({
           gcashPayment: courtReservationsTable.gcashPayment,
           rejectionAttachments: courtReservationsTable.rejectionAttachments,
+          refundReceipt: courtReservationsTable.refundReceipt,
         })
         .from(courtReservationsTable)
         .where(eq(courtReservationsTable.requesterId, userId)),
@@ -441,7 +445,7 @@ export async function deleteAllUserData(userId: string) {
     ...complaints.flatMap((row) => [row.evidence, row.resolutionAttachments, row.dismissalAttachments]),
     ...transparencyProjects.flatMap((row) => [row.media, row.attachments]),
     ...businesses.flatMap((row) => [row.photos, row.permit, row.rejectionAttachments]),
-    ...courtReservations.flatMap((row) => [row.gcashPayment, row.rejectionAttachments]),
+    ...courtReservations.flatMap((row) => [row.gcashPayment, row.rejectionAttachments, row.refundReceipt]),
     ...residentProfile.flatMap((row) => [row.validIdFront, row.validIdBack]),
   ]);
 

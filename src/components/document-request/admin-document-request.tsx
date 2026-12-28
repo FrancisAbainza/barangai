@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowUpDown, FileCheck, FileText, Hourglass, ListFilter, Search } from "lucide-react";
-import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -38,11 +37,11 @@ import DatePicker from "@/components/date-picker";
 import EmptyState from "@/components/empty-state";
 import LoadMoreTrigger from "@/components/load-more-trigger";
 import MultiSelect from "@/components/multi-select";
-import NextSubmissionDialog from "@/components/next-submission-dialog";
 import StatCard from "@/components/stat-card";
 import SubmissionQueueBanner from "@/components/submission-queue-banner";
 import DocumentRequestActionsMenu from "@/components/document-request/document-request-actions-menu";
 import ViewDocumentRequestDialog from "@/components/document-request/dialogs/view-document-request-dialog";
+import { latestCopy, useReviewQueue } from "@/hooks/use-review-queue";
 import { useViewParam } from "@/hooks/use-view-param";
 import { getDocumentRequestById, getDocumentRequestQueue, getDocumentRequests } from "@/actions/document-requests";
 import {
@@ -80,11 +79,6 @@ function useDebouncedValue<T>(value: T, delayMs: number) {
   }, [value, delayMs]);
 
   return debounced;
-}
-
-function requestCount(count: number) {
-  if (count === 0) return "No requests";
-  return count === 1 ? "1 request" : `${count} requests`;
 }
 
 function formatSubmittedDate(date: Date) {
@@ -159,60 +153,12 @@ export default function AdminDocumentRequest() {
     enabled: viewId !== null,
   });
 
-  const queryClient = useQueryClient();
-  // The requests skipped or saved this round, which lasts until the admin stops. Review next in the
-  // banner always starts a new one, from the beginning of the queue.
-  const seenIds = useRef<number[]>([]);
-  const {
-    data: queue,
-    dataUpdatedAt: queueUpdatedAt,
-    refetch: refetchQueue,
-  } = useQuery({
-    queryKey: ["document-requests", "admin", "queue"],
-    queryFn: () => getDocumentRequestQueue(seenIds.current),
-    refetchInterval: 60_000,
+  const { queue, bannerProps, dialogProps } = useReviewQueue({
+    domain: "document-requests",
+    loadQueue: getDocumentRequestQueue,
+    viewId,
+    setViewId,
   });
-
-  // The request opened from the queue. Saving its status asks whether to go on with the next one.
-  const [queuedId, setQueuedId] = useState<number | null>(null);
-  const [isOpeningNext, setIsOpeningNext] = useState(false);
-  // When that status was saved, while the admin is being asked. The queue still has the request
-  // until it's loaded again.
-  const [savedAt, setSavedAt] = useState<number | null>(null);
-
-  async function reviewNext() {
-    setIsOpeningNext(true);
-    // Loaded again so that it's still the next one, in case another admin has handled it.
-    const { data: latestQueue, isError } = await refetchQueue();
-    setIsOpeningNext(false);
-    if (isError) {
-      toast.error("Failed to load the next request. Please try again.");
-      return;
-    }
-    const next = latestQueue?.next;
-    if (!next) return;
-
-    queryClient.setQueryData(["document-requests", "admin", "view", next.id], next);
-    setSavedAt(null);
-    setQueuedId(next.id);
-    setViewId(next.id);
-  }
-
-  function reviewFromBanner() {
-    seenIds.current = [];
-    reviewNext();
-  }
-
-  function skip(id: number) {
-    seenIds.current.push(id);
-    reviewNext();
-  }
-
-  function handleStatusSaved(id: number) {
-    seenIds.current.push(id);
-    setSavedAt(Date.now());
-    refetchQueue();
-  }
 
   const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
     queryKey: [
@@ -237,22 +183,19 @@ export default function AdminDocumentRequest() {
   });
 
   const requests = data?.pages.flatMap((page) => page.items) ?? [];
-  // A clicked row is already loaded, so its dialog opens without waiting on that fetch. The fetched
-  // copy replaces it if the request has changed since the table was loaded.
-  const clickedRequest = requests.find((request) => request.id === viewId);
-  const isRowOutdated =
-    clickedRequest && fetchedRequest && fetchedRequest.updatedAt > clickedRequest.updatedAt;
-  const viewedRequest = isRowOutdated ? fetchedRequest : (clickedRequest ?? fetchedRequest);
+  const viewedRequest = latestCopy(
+    requests.find(({ id }) => id === viewId),
+    fetchedRequest
+  );
 
   return (
     <div className="space-y-4">
       <SubmissionQueueBanner
         icon={FileCheck}
-        title={`${requestCount(queue?.open ?? 0)} to review`}
-        next={queue?.first ? nextRequestLabel(queue.first) : undefined}
-        isLoading={!queue}
-        onReviewNext={reviewFromBanner}
-        isOpening={isOpeningNext}
+        singular="request"
+        plural="requests"
+        describe={nextRequestLabel}
+        {...bannerProps}
       />
 
       <div className="grid gap-4 grid-cols-2">
@@ -450,34 +393,8 @@ export default function AdminDocumentRequest() {
       )}
 
       {viewedRequest && viewId !== null && (
-        <ViewDocumentRequestDialog
-          request={viewedRequest}
-          open
-          onOpenChange={(open) => {
-            if (open) return;
-            setViewId(null);
-            setQueuedId(null);
-          }}
-          onStatusSaved={() => viewId === queuedId && handleStatusSaved(viewId)}
-          onSkip={viewId === queuedId && queue && queue.left > 1 ? () => skip(viewId) : undefined}
-          isSkipping={isOpeningNext}
-        />
+        <ViewDocumentRequestDialog request={viewedRequest} open {...dialogProps} />
       )}
-
-      <NextSubmissionDialog
-        open={savedAt !== null}
-        onOpenChange={(open) => !open && setSavedAt(null)}
-        isLoading={savedAt !== null && queueUpdatedAt < savedAt}
-        title={`${requestCount(queue?.left ?? 0)} left to review`}
-        next={queue?.next ? nextRequestLabel(queue.next) : undefined}
-        lastDescription={
-          queue?.open
-            ? `Unfinished requests (${queue.open}) will come up again the next time you click Review next.`
-            : "That was the last one."
-        }
-        onReviewNext={reviewNext}
-        isOpening={isOpeningNext}
-      />
     </div>
   );
 }

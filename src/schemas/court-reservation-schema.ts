@@ -11,7 +11,7 @@ import {
   parseTimeInput,
 } from "@/lib/pages/court-reservations";
 
-export const COURT_RESERVATION_STATUSES = ["Pending", "Approved", "Rejected"] as const;
+export const COURT_RESERVATION_STATUSES = ["Pending", "Approved", "Rejected", "Expired", "Refunded"] as const;
 
 export function getCourtReservationFormSchema(isAdmin: boolean) {
   return z
