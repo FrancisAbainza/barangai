@@ -1,8 +1,10 @@
 import { Suspense } from "react";
 import { hasPortalAccess } from "@/actions/resident-profile";
 import { AiAssistantWidget } from "@/features/assistant/ui/assistant-widget";
+import { LoadingScreen } from "@/components/loading-screen";
 import { PortalAccessGuard } from "@/components/portal-access-guard";
 import PortalHeader from "@/components/portal-header";
+import { PortalLoadingOverlay } from "@/components/portal-loading-overlay";
 import PortalSidebar from "@/components/portal-sidebar";
 import { PushSubscriptionSync } from "@/components/push-subscription-sync";
 import { ThemePreferenceSync } from "@/components/theme-preference-sync";
@@ -13,7 +15,16 @@ import { redirect } from "next/navigation";
 // embedding a full PDF (src/actions/knowledge-base.ts) can exceed the default limit.
 export const maxDuration = 60;
 
-export default async function PortalLayout({ children }: { children: React.ReactNode }) {
+export default function PortalLayout({ children }: { children: React.ReactNode }) {
+  // A loading.tsx here would only cover the pages, not the access check in this layout.
+  return (
+    <Suspense fallback={<LoadingScreen />}>
+      <PortalShell>{children}</PortalShell>
+    </Suspense>
+  );
+}
+
+async function PortalShell({ children }: { children: React.ReactNode }) {
   if (!(await hasPortalAccess())) redirect("/verification");
 
   return (
@@ -29,6 +40,7 @@ export default async function PortalLayout({ children }: { children: React.React
       </SidebarInset>
       <AiAssistantWidget />
       <PortalAccessGuard />
+      <PortalLoadingOverlay />
       <ThemePreferenceSync />
       <PushSubscriptionSync />
     </SidebarProvider>

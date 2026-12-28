@@ -31,6 +31,7 @@ Next.js 16 App Router app for a Philippine barangay: a public site plus a `/port
 ### Auth and roles
 
 - `src/proxy.ts` is the Clerk middleware (Next 16's name for middleware). It holds the matchers for protected, admin-only, super-admin-only and resident-only routes, and redirects signed-in users from public pages to their `/portal` counterparts. A new restricted page needs an entry there.
+- Public pages are in the `src/app/(public)` route group, whose layout has the public header. Don't put anything that depends on being signed in in the root layout: it isn't rendered again on client-side navigation, so it would stay on screen after signing in or out.
 - The role is in Clerk `publicMetadata.role`, exposed to the server as `sessionClaims.metadata.role`. Only `admin` and `superadmin` are stored; no role means resident. Use the helpers in `src/lib/roles.ts` (client-safe), since `isAdminRole` includes super admins.
 - Server actions enforce authorization themselves with `src/lib/auth.ts`: `getAuthRole`, `requireAdmin`, `requireSuperAdmin`, and `requireSubmitter` for submitting requests.
 - Most feature pages pick `admin-<domain>.tsx` or `resident-<domain>.tsx` by role. That only decides the UI, so actions must also withhold data the viewer shouldn't see (e.g. `fetchComplaintsPage` blanks the complainant on followed complaints).

@@ -1,4 +1,4 @@
-@version 1.15 · December 2026
+@version 1.16 · December 2026
 
 @part Introduction
 
@@ -15,7 +15,7 @@ This manual explains how to use the Barangay Maduya Portal, the official website
 ## How this manual is organized
 
 - **Part I, Introduction:** what the Barangay Maduya Portal is, user roles, accounts and how to get around the portal.
-- **Part II, Resident Guide:** every service residents use, step by step: Resident Credentials and Verification, Document Requests, Complaints, Court Reservation, Community Hub, News and Announcements, Transparency, Notifications, About Us and the AI Assistant.
+- **Part II, Resident Guide:** every service residents use, step by step: Resident Credentials and Verification, Document Requests, Complaints, Court Reservation, Community Hub, News and Announcements, Transparency, Notifications, the How-To Guide for walk-in services, About Us and the AI Assistant.
 - **Part III, Administrator Guide:** how barangay admins review submissions, manage news and projects, read the monthly reports on the Analytics page, and manage users, Barangay Settings, the Audit Logs and the AI Assistant's knowledge base.
 - **Part IV, Reference:** status meanings, reference numbers, upload limits, option lists, frequently asked questions and a glossary.
 
@@ -30,11 +30,11 @@ Some details change whenever the barangay updates them, so this manual does not 
 - The barangay's goal, mission and vision.
 - The current Barangay Officials and Sangguniang Kabataan (SK) officials.
 
-The AI Assistant always knows the current values of all of these. If a value ever seems different between this manual and the portal, the portal is correct.
+The AI Assistant always knows the current values of all of these. The fees for walk-in services at the Barangay Hall aren't in Barangay Settings or in this manual; the How-To Guide page shows them. If a value ever seems different between this manual and the portal, the portal is correct.
 
 ## Terms used in this manual
 
-- **Public website:** the pages anyone can open without signing in: Home, News, Transparency and About Us, plus the Privacy Policy and Terms of Service.
+- **Public website:** the pages anyone can open without signing in: Home, News, Transparency, the How-To Guide and About Us, plus the Privacy Policy and Terms of Service.
 - **Portal:** the signed-in part of the website, where residents and admins use the barangay's services.
 - **Submission:** anything a user sends to the barangay for review: a document request, a complaint, a court reservation or a Community Hub business.
 - **Submission Info:** the window that shows every detail of one submission, including its status and the barangay's reply.
@@ -55,6 +55,7 @@ The Barangay Maduya Portal is the barangay's one-stop digital portal for baranga
 - Discover local businesses in the Community Hub directory and list their own business.
 - Read news and announcements, including events and emergency announcements.
 - View the barangay's transparency projects with their budgets and locations.
+- Read the How-To Guide to see what to bring, what to pay and which steps to follow for services at the Barangay Hall.
 - Get notified in the portal, and on their phone if they turn on phone notifications, when the barangay updates the status of their submissions.
 - Ask the AI Assistant questions about barangay services by typing or speaking.
 - Read the public website and the portal in English or Filipino.
@@ -103,7 +104,7 @@ Admin accounts don't request documents or file complaints, because residents sub
 
 ## The public website and the portal
 
-Anyone can open the Barangay Maduya public website without an account. The public website has four main pages: Home, News & Announcements, Transparency and About Us. The top menu shows Home, News and About Us, a **Filipino** button that shows the website in Filipino (see Viewing the portal in Filipino), and **Log in** and **Register** buttons. On a phone, the pages and the Log in and Register buttons are in the menu, and the language button is beside the menu button. Transparency is linked from the Home page's services section and footer. The Privacy Policy and Terms of Service are public pages too (see Privacy Policy and Terms of Service below).
+Anyone can open the Barangay Maduya public website without an account. The public website has five main pages: Home, News & Announcements, Transparency, the How-To Guide and About Us. The top menu shows Home, News, How-To Guide and About Us, a **Filipino** button that shows the website in Filipino (see Viewing the portal in Filipino), and **Log in** and **Register** buttons. On a phone, the pages and the Log in and Register buttons are in the menu, and the language button is beside the menu button. Transparency is linked from the Home page's services section and footer. The Privacy Policy and Terms of Service are public pages too (see Privacy Policy and Terms of Service below).
 
 Every other service, such as document requests, complaints, court reservations and the Community Hub, is in the portal and needs an account. If you open a portal link while signed out, you're asked to log in first, then taken to the page you wanted.
 
@@ -250,7 +251,7 @@ The Privacy Policy explains, in line with the Data Privacy Act of 2012 (Republic
 - **Who can see it:** only you and barangay staff can see your Resident Credentials, valid ID, document requests, court reservations and payment receipts. Other users see your name and profile photo on your comments and reactions, and your business's details once it's verified, but never its permit. A resident who reports a similar issue near an open complaint you filed may see its details and follow it, but never your name.
 - **How long it's kept:** your submissions stay in the barangay's records even after they're completed. Read notifications are deleted automatically 30 days after you read them. The Audit Logs of barangay staff's actions are kept for accountability. Deleting your account doesn't delete your Resident Credentials or submissions automatically; you can ask the barangay to delete them.
 - **Identity verification and the RBI:** the portal checks your primary email and name against the RBI, the barangay's resident registry, to verify your identity. It also checks the front photo of your valid ID automatically: that it's a readable, valid ID that isn't expired, and that its name and birthdate match the RBI. Only administrators can see the RBI workbook, and the details that come from it, such as address, date of birth, sex and civil status, are read-only for residents but visible to authorized barangay administrators.
-- **Services that process your information for the portal:** Clerk (accounts and signing in), Neon (database), Cloudflare (uploaded files), OpenAI (the AI Assistant, voice messages, sorting complaints and checking the front photo of your valid ID) and Google Maps (maps and directions).
+- **Services that process your information for the portal:** Clerk (accounts and signing in), Neon (database), Cloudflare (uploaded files), OpenAI (the AI Assistant, voice messages, sorting complaints, checking the front photo of your valid ID and reading the payment receipts you upload) and Google Maps (maps and directions).
 - **Your rights:** to be informed, to access, correct or get a copy of your personal information, to object to its processing or ask for it to be blocked or deleted, to claim damages, and to file a complaint with the National Privacy Commission. The portal doesn't sell your information or use it for advertising.
 
 The Terms of Service cover who can use the portal (residents of Barangay Maduya and people with business with the barangay; users under 18 need a parent's or guardian's permission), keeping your account details accurate and private, using only your own valid ID, filing truthful complaints, paying only to the barangay's GCash account, and the rules for comments: nothing false, abusive, obscene, spam or containing someone else's personal information. The barangay may remove content that breaks these rules and suspend accounts that keep breaking them. The Terms also state that the AI Assistant's answers are not official decisions of the barangay, and that every service is still available in person at the Barangay Hall.
@@ -269,7 +270,7 @@ The sidebar's pages are sorted into groups, each with a small heading:
 |---|---|---|
 | Overview | Home, Notifications | Home, Analytics |
 | Services | Document Request, Complaint, Court Reservation | Document Request, Complaint, Court Reservation |
-| Community | News & Announcements, Community Hub, Transparency, About Us | News & Announcements, Community Hub, Transparency, About Us |
+| Community | News & Announcements, Community Hub, Transparency, How-To Guide, About Us | News & Announcements, Community Hub, Transparency, How-To Guide, About Us |
 | Administration | (not shown) | User Management, Barangay Settings, and for Super Admins only, Audit Logs |
 
 Residents' sidebars have no Administration group. Admins don't have Notifications, and only Super Admins have Audit Logs.
@@ -346,6 +347,12 @@ Several pages in the Barangay Maduya Portal have maps: the Map tab on the Compla
 - **Show My Location** marks where you are on the map.
 - The maps shade the area outside Barangay Maduya and outline the barangay's boundary.
 
+## Loading screens and pages that can't be found
+
+While the portal opens, or while you sign out, a full-screen page with the barangay's logo and a loading circle appears for a moment. When you move between portal pages, a loading circle may appear beside the sidebar. Wait for the page to finish loading.
+
+If a link leads to a page that doesn't exist, the website shows "Page not found" and the message "This page doesn't exist or may have been removed." This also happens when you open a link to a news post or transparency project that was deleted. Click **Go to Home** to return to the Home page.
+
 ## Uploading files
 
 Forms with uploads have a box where you can drag and drop files, or click to select them. Each upload box says which kinds of files it accepts and the size limit.
@@ -369,7 +376,7 @@ Resident Credentials are your resident profile in the Barangay Maduya Portal: yo
 - Reserve the court on the Court Reservation page.
 - Add a business to the Community Hub.
 
-The public website stays open to everyone, signed in or not: Home, News & Announcements, Transparency and About Us. The Community Hub directory, Notifications and the AI Assistant are part of the portal, so they need a Verified profile too.
+Anyone who isn't signed in can still read the public website: Home, News & Announcements, Transparency, the How-To Guide and About Us. While you're signed in but not yet verified, those pages open the **Verify your resident identity** page instead, so sign out first if you want to read them. The Community Hub directory, Notifications and the AI Assistant are part of the portal, so they need a Verified profile too.
 
 Resident Credentials are only for residents. Admin accounts don't have them and don't need them to reserve the court or add a business. When an account is made an Admin or Super Admin, any resident profile it has, including the uploaded valid ID photos, is deleted.
 
@@ -631,6 +638,8 @@ A complaint in the portal, a blotter and an emergency are handled in different w
 - **Emergency:** don't use the portal. Call the barangay hotline shown at the top of the public website and on its Home page.
 
 Filing a complaint in the portal doesn't create a blotter entry. If you also need a blotter for an incident you reported in the portal, you still have to go to the barangay in person to file it.
+
+To have a dispute with another person heard at the barangay, or to get a certificate to file a complaint, go to the Barangay Hall in person. The How-To Guide page has the steps under **File a Complaint Against Someone**.
 
 ## How to file a complaint
 
@@ -984,6 +993,131 @@ If several people use the portal on the same phone, the phone gets the alerts of
 
 You don't get a notification when you submit, edit or delete something yourself, when a status is set to the same status it already had, when an Online Soft Copy is marked Claimed because you opened it, or when a pickup request becomes Expired after seven days (a court reservation that becomes Expired does send one). These don't send phone notifications either. When you stop following a complaint with **Remove from My Complaints**, that complaint's notifications are removed too. The portal doesn't send notifications by email or text message. To get alerts outside the portal, turn on phone notifications.
 
+# How-To Guide (Walk-in Services)
+
+## About the How-To Guide page
+
+The How-To Guide page explains how to get barangay services in person at the Barangay Hall: what to bring, what to pay and where to go. Its information is based on the 2026 Citizen's Charter of Barangay Maduya. Anyone can read it on the public website by clicking **How-To Guide** in the top menu or in the Home page's footer. Signed-in users open it from **How-To Guide** in the portal's sidebar.
+
+Click a button at the top of the How-To Guide page to jump to a section:
+
+- **Clearances & certificates**
+- **Solo Parent ID renewal**
+- **Ayuda distribution**
+- **Other services**
+- **VAWC & protection**
+
+In the **Clearances & Certificates** and **Other Services** sections, each service shows its fee and processing time. Click a service to see its **Walk-in steps** and the **What to bring** list. The bottom of the page has the barangay's hotlines for questions.
+
+> NOTE: The steps, fees and times on the How-To Guide page are for walk-ins at the Barangay Hall. Online requests may have different fees, which are shown on the online request forms.
+
+Barangay Clearance or Certificate and Small Business Clearance also have a **Request online instead** button, which opens the online Barangay Clearance form for residents. If you're signed out, you're asked to log in first.
+
+## Walk-in clearances and certificates: what to bring
+
+These are the requirements for getting a clearance or certificate in person at the Barangay Hall. The walk-in fee for each one is shown on the How-To Guide page.
+
+- **Barangay Clearance or Certificate:** a government-issued ID. Apartment tenants also need an endorsement from their landlord or landlady.
+- **Small Business Clearance** (businesses worth ₱30,000 and below): for a new business, a government-issued ID, the DTI registration and the contract of lease. For a renewal, the old barangay business clearance.
+- **Clearance for a Building Permit:** a government-issued ID. Apartment tenants also need an endorsement from their landlord or landlady. Get this clearance before you apply for a building permit.
+- **Clearance for an Electronic Permit** (for telecom companies and their installations): a request letter from the telecom company and an approval from the Building Official.
+- **First-Time Jobseeker Certificate** (free, for residents of at least 6 months who are looking for their first job): a valid ID, a birth certificate, and a diploma or school certification. Apartment tenants need a valid ID, a diploma or school certification, and an endorsement from their landlord or landlady.
+
+To get a paid walk-in clearance at the Barangay Hall:
+
+1. Sign the logbook and show your requirements to the Barangay Clerk.
+2. Pay the fee to the Barangay Treasurer and keep your official receipt.
+3. Show your receipt to the Barangay Secretary or Clerk and get your clearance.
+
+To get a First-Time Jobseeker Certificate at the Barangay Hall:
+
+1. Sign the logbook and fill out a request slip with the Barangay Desk Officer.
+2. Show your diploma and valid ID to the Barangay Secretary.
+3. Sign the Oath of Undertaking and get your certificate.
+
+## Renewing a Solo Parent ID
+
+You renew a Solo Parent ID in person each year. You can't apply for or renew a Solo Parent ID online. The Solo Parent Certification on the Document Request page is a different document, not the ID. Renewing the Solo Parent ID is free and usually takes 7 working days if your documents are complete, but it can take from one day to two weeks. The ID is valid for 1 year.
+
+To renew a Solo Parent ID:
+
+1. Get a blank application form at the barangay or the social welfare office (MSWDO).
+2. Submit the form with your requirements.
+3. A social worker checks your documents and situation.
+4. Answer a short interview.
+5. Claim your new ID. Leave your contact number, or call or visit to ask if it's ready.
+
+What to bring to renew a Solo Parent ID:
+
+- Your expired or expiring Solo Parent ID
+- Updated application form
+- Updated barangay certification
+- Updated sworn affidavit
+- Your child's PSA birth certificate
+- Valid government ID
+- Proof that your child still depends on you, such as a school certificate
+- Proof of income, if asked
+
+## Claiming ayuda
+
+Ayuda (assistance) is for beneficiaries on the barangay's list. The details can vary by program, so confirm them with the Barangay Hall. To claim ayuda:
+
+1. Wait for the announcement. The barangay tells beneficiaries the schedule and venue by text, social media or announcement.
+2. Get your stub if one is given out, and keep it safe until the day of the distribution.
+3. Go to the venue on your schedule. Show your stub and a valid ID or other proof of identity. Staff check your name against the list.
+4. Hand over your stub and sign the logbook. Your signature is proof that you received the ayuda.
+5. Receive your ayuda.
+
+More about ayuda distribution:
+
+- **How ayuda beneficiaries are chosen:** the barangay checks its census and records against each program's rules. It looks at your household, your income and whether you're in a target group, such as senior citizens, PWDs or solo parents.
+- **If you have no ID:** the barangay can still verify you if staff know you or you have other proof.
+- **If you lost your stub or missed the date:** tell the barangay before the announced deadline. A stub can be reissued for a valid reason, such as illness. Unclaimed ayuda isn't given to someone else without proper documents and approval.
+
+## Other walk-in services: disputes, equipment and records
+
+These services at the Barangay Hall are free:
+
+- **File a Complaint Against Someone:** for disputes to be heard at the barangay, and to get a certificate to file a complaint. Bring a valid ID and proof of your complaint to the Barangay Investigator. Apartment tenants also need an endorsement from their landlord or landlady. The Punong Barangay and Secretary then interview you and set the hearing with the other party. This is separate from the portal's Complaint page.
+- **Borrow Barangay Equipment:** bring a valid ID and a request letter stating the purpose to the Barangay Admin Assistant, then fill out the request slip and sign the documents.
+- **Request Barangay Records or Data** (for students and researchers): bring a valid ID and a request letter stating the purpose to the Barangay Secretary, then fill out a request slip and sign the documents.
+
+## Reporting violence against women and children (VAWC)
+
+> IMPORTANT: If you're in danger right now, call 911 or the barangay hotlines shown on the How-To Guide page. Don't wait to complete your papers, and don't use the portal's Complaint page to report violence.
+
+Reporting violence against women and their children (VAWC) is free and confidential, and your report is recorded on the same day. To report VAWC:
+
+1. Go to the Barangay VAW Desk or the police. At the police station, look for the Women and Children Protection Desk (WCPD).
+2. Talk to the VAW Desk Officer. Your safety comes first.
+3. Have the incident recorded. The officer logs it and helps you fill out the intake form.
+4. Get medical care if you're hurt, and ask the clinic or hospital for a medical certificate.
+5. The barangay alerts the police and MSWDO, ideally within 4 hours. You can still report even if more time has passed.
+6. Get further help. You may be referred to the MSWDO, police or court.
+
+If you have them, bring a valid ID, a medical certificate, a police report and other evidence to your VAWC report.
+
+These people can file a VAWC report:
+
+- The victim
+- A parent or guardian
+- A relative up to the 4th civil degree
+- A social worker (DSWD or local government)
+- A police officer
+- The Punong Barangay or a Kagawad
+- A lawyer, counselor, therapist or healthcare provider
+- At least two concerned citizens who personally know about the incident
+
+## Getting a Barangay Protection Order (BPO)
+
+A Barangay Protection Order (BPO) is free. If the application is valid, it's issued on the same day, and it's effective for 15 days. To get a BPO:
+
+1. Fill out the written BPO application. It's separate from the VAWC report form.
+2. The Punong Barangay reviews and signs it. An available Barangay Kagawad signs if the Punong Barangay is away.
+3. The order is sent to the respondent and the police, who help enforce it.
+
+No one should pressure you to make up or settle a VAWC case. How long the full case takes depends on the police, MSWDO or court.
+
 # About Us
 
 The About Us page introduces Barangay Maduya. It shows:
@@ -1015,6 +1149,7 @@ While the assistant is working on a reply, three moving dots show where its answ
 - **Local businesses:** what's in the Community Hub, what's nearby, their hours, whether they're open now, and their contact numbers and addresses.
 - **News and announcements:** events, emergencies, brownouts and water interruptions posted by the barangay.
 - **Transparency projects:** the barangay's projects and their budget totals.
+- **Walk-in services:** what the How-To Guide covers, such as renewing a Solo Parent ID, claiming ayuda or reporting VAWC.
 - **General barangay questions:** for example what a barangay clearance is for, or how disputes are settled at the barangay.
 
 ## Buttons in the AI Assistant's replies
@@ -1926,6 +2061,10 @@ Yes. The Barangay Maduya Portal works on phones, tablets and computers. On a pho
 
 Yes. Click the language button at the bottom of the portal's sidebar, or **Filipino** in the public website's top menu, and the page reloads in Filipino. Click it again to go back to English. Google Translate translates the pages automatically, so some words may not be translated perfectly. The choice is saved in your browser, so set it again on another device. The AI Assistant also understands questions in Filipino and Taglish.
 
+### Why does the website say "Page not found"?
+
+The link is wrong, or the page was removed, for example because a news post or transparency project was deleted. Click **Go to Home** to return to the Home page.
+
 ## Document requests
 
 ### How do I request a barangay clearance? (Paano mag-request ng barangay clearance?)
@@ -1942,7 +2081,7 @@ Under **Supporting Documents** on the Medical / Lab Assistance form, upload both
 
 ### How much is a barangay clearance? (Magkano ang barangay clearance?)
 
-Scholarship, Financial Support, Hospital Support and PAO (Public Attorney's Office) clearances are free. Clearance for Local Employment, Bank / Loan Requirements, and the Small, Medium and Large Business clearances have fees set by the barangay. The current fee is shown beside each purpose on the Barangay Clearance form, and the AI Assistant can tell you the current amounts.
+Scholarship, Financial Support, Hospital Support and PAO (Public Attorney's Office) clearances are free. Clearance for Local Employment, Bank / Loan Requirements, and the Small, Medium and Large Business clearances have fees set by the barangay. The current fee is shown beside each purpose on the Barangay Clearance form, and the AI Assistant can tell you the current amounts. These are the fees for online requests. Fees for walk-ins at the Barangay Hall may be different and are shown on the How-To Guide page.
 
 ### Who can get free certification for a Barangay Clearance or Additional Transactions request?
 
@@ -2134,6 +2273,24 @@ Its reserved time has already passed, or it overlaps another approved reservatio
 
 The submission changed while you had it open: the resident edited or deleted it, or another admin set its status first. Check the submission again, then set its status if it still needs one.
 
+## Walk-in services at the Barangay Hall
+
+### What do I need to bring to the Barangay Hall? (Ano ang dadalhin sa barangay?)
+
+It depends on the service. Open the **How-To Guide** page, which anyone can read on the public website, and click the service to see its **What to bring** list, steps and fee. For a walk-in Barangay Clearance, bring a government-issued ID. Apartment tenants also need an endorsement from their landlord or landlady.
+
+### How do I renew my Solo Parent ID? (Paano mag-renew ng Solo Parent ID?)
+
+Renew your Solo Parent ID in person; it can't be done online. Get an application form at the barangay or the social welfare office (MSWDO), submit it with your requirements, and answer a short interview. Renewal is free and usually takes 7 working days. The **How-To Guide** page lists everything to bring.
+
+### How do I claim ayuda? (Paano kumuha ng ayuda?)
+
+If you're on the barangay's list of beneficiaries, wait for the announced schedule and venue, then bring your stub, if one was given out, and a valid ID or other proof of identity. If you lost your stub or can't go on the date, tell the barangay before the announced deadline.
+
+### How do I report abuse or violence at home? (Paano mag-report ng pang-aabuso o VAWC?)
+
+If you're in danger right now, call 911 or the barangay hotlines. Otherwise, go to the Barangay VAW Desk or the police's Women and Children Protection Desk (WCPD). Reporting is free and confidential, and you don't need complete papers. Don't use the portal's Complaint page to report violence. You can also apply for a Barangay Protection Order (BPO) at the barangay.
+
 ## Admins and the Audit Logs
 
 ### Who can see the Audit Logs? (Sino ang makakakita ng audit logs?)
@@ -2215,7 +2372,8 @@ Check the file's size and type: images up to 15 MB, videos up to 100 MB, documen
 - **Audit Logs:** the portal's record of the changes admins make: who did what, when, and each field's value before and after. Super Admins see every admin's changes; Admins see only their own.
 - **Barangay:** the smallest administrative division in the Philippines, headed by the Punong Barangay.
 - **Barangay Clearance:** a certification from the barangay, commonly required for employment, business, loan or legal transactions.
-- **Barangay Hall:** the barangay's office, where residents claim documents requested for pickup.
+- **Barangay Hall:** the barangay's office, where residents claim documents requested for pickup and get walk-in services.
+- **Barangay Protection Order (BPO):** a free order from the barangay that protects a victim of violence against women and children. It's effective for 15 days.
 - **Blotter:** the barangay's official record of reported incidents. A blotter must be filed in person at the barangay; it can't be filed in the portal. The portal's Complaint page is only for non-emergency complaints and is not a blotter.
 - **Certificate of Indigency:** proof of low-income status, used for financial, medical, burial or educational assistance.
 - **Certificate of No Objection:** a statement that the barangay has no objection to a specific activity, such as construction, an event or a business permit application.
@@ -2225,8 +2383,10 @@ Check the file's size and type: images up to 15 MB, videos up to 100 MB, documen
 - **Free certification:** a Barangay Clearance or Additional Transactions certification with no payment, for PWDs, Senior Citizens, 4Ps beneficiaries, Solo Parents and Pregnant Women who upload proof of eligibility.
 - **GCash:** the mobile wallet used to pay for paid Barangay Clearances, Additional Transactions and court reservations.
 - **Handler:** the admin who last changed a submission's status and is handling it.
+- **How-To Guide:** the page that lists what to bring, the fees and the steps for walk-in services at the Barangay Hall.
 - **Kagawad:** a member of the Sangguniang Barangay (barangay council).
 - **Knowledge Base:** the PDF reference documents admins upload in Barangay Settings for the AI Assistant to answer questions from.
+- **MSWDO:** the local government's social welfare office, which handles Solo Parent IDs and helps with VAWC cases.
 - **Online Soft Copy:** a digital copy of a requested document, received through the request's Submission Info.
 - **PAO (Public Attorney's Office):** the government office that provides free legal assistance; a free Barangay Clearance purpose.
 - **Phone notifications:** alerts on a resident's phone or computer for each of their notifications, turned on separately on each device from the Notifications page.
@@ -2244,4 +2404,5 @@ Check the file's size and type: images up to 15 MB, videos up to 100 MB, documen
 - **Submission Info:** the window with all details, status and the barangay's reply for one submission.
 - **Super Admin:** an admin who can also manage roles, delete accounts and user data, edit or delete any admin's posts, and view every admin's changes in the Audit Logs.
 - **Unverified:** the status of a resident profile that doesn't match the RBI. The resident can't send new submissions, and is sent to the Verify your resident identity page instead of the portal.
+- **VAWC:** violence against women and their children. It's reported in person at the Barangay VAW Desk or to the police, not on the portal's Complaint page.
 - **Verified:** the status of a resident profile that matches the RBI, or of a Community Hub business the barangay approved, making it visible in the directory.
