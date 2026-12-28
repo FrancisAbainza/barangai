@@ -15,6 +15,7 @@ const PAGE_IDS = [
   "community-hub",
   "news",
   "transparency",
+  "how-to",
   "about-us",
   "my-profile",
   "notifications",

@@ -95,7 +95,7 @@ Amounts are called budgets, even when the user asks "magkano ang ginastos", beca
 
 | Page | Resident | Admin | Super admin |
 |---|---|---|---|
-| Document Request, Complaint, Court Reservation, Community Hub, News & Announcements, Transparency, About Us | Yes | Yes | Yes |
+| Document Request, Complaint, Court Reservation, Community Hub, News & Announcements, Transparency, How-To Guide, About Us | Yes | Yes | Yes |
 | Notifications | Yes | No | No |
 | Analytics, User Management, Barangay Settings | No | Yes | Yes |
 | Audit Logs | No | No | Yes |

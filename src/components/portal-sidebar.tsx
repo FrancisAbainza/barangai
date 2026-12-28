@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Bell,
+  BookOpenCheck,
   ChartColumn,
   Home,
   Megaphone,
@@ -77,6 +78,7 @@ const menuGroups: { label: string; items: MenuItem[] }[] = [
       { title: "News & Announcements", href: "/portal/news", icon: Megaphone },
       { title: "Community Hub", href: "/portal/community-hub", icon: Store },
       { title: "Transparency", href: "/portal/transparency", icon: Eye },
+      { title: "How-To Guide", href: "/portal/how-to", icon: BookOpenCheck },
       { title: "About Us", href: "/portal/about-us", icon: Info },
     ],
   },

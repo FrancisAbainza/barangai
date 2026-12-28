@@ -57,6 +57,16 @@ export const PORTAL_NAVIGATION_TARGETS = {
       admin: "View and add the barangay's transparency projects.",
     },
   },
+  "how-to": {
+    label: "How-To Guide",
+    href: "/portal/how-to",
+    for: {
+      resident:
+        "See what to bring, the fees and the steps for barangay services at the hall: clearances, certificates, Solo Parent ID renewal, ayuda distribution, VAWC reports and Barangay Protection Orders.",
+      admin:
+        "See what to bring, the fees and the steps for barangay services at the hall: clearances, certificates, Solo Parent ID renewal, ayuda distribution, VAWC reports and Barangay Protection Orders.",
+    },
+  },
   "about-us": {
     label: "About Us",
     href: "/portal/about-us",

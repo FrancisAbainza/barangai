@@ -122,6 +122,7 @@ const footerLinks = [
   { href: "/", label: "Home" },
   { href: "/news", label: "News" },
   { href: "/transparency", label: "Transparency" },
+  { href: "/how-to", label: "How-To Guide" },
   { href: "/about-us", label: "About Us" },
 ];
 

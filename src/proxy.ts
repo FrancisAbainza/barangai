@@ -12,7 +12,7 @@ const isSuperAdminRoute = createRouteMatcher(["/portal/audit-logs(.*)"]);
 const isResidentOnlyRoute = createRouteMatcher(["/portal/notifications(.*)"]);
 // Pages with a /portal counterpart. This includes the post pages share links point to
 // (/news/[id], /transparency/[id]), so a signed-in user opening one stays in the portal.
-const isPublicOnlyRoute = createRouteMatcher(['/', '/news', '/news/:id', '/about-us', '/transparency', '/transparency/:id'])
+const isPublicOnlyRoute = createRouteMatcher(['/', '/news', '/news/:id', '/about-us', '/how-to', '/transparency', '/transparency/:id'])
 
 export default clerkMiddleware(async (auth, req) => {
   const { sessionClaims, userId } = await auth();

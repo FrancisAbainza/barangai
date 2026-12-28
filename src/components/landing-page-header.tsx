@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { Home, Info, Megaphone, Menu, UserRound } from "lucide-react";
+import { BookOpenCheck, Home, Info, Megaphone, Menu, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SignInButton, SignUpButton } from "@clerk/nextjs";
 import Link from "next/link";
@@ -16,6 +16,7 @@ import { LanguageToggle } from "./language-toggle";
 const publicNavLinks = [
   { href: "/", label: "Home", icon: Home },
   { href: "/news", label: "News", icon: Megaphone },
+  { href: "/how-to", label: "How-To Guide", icon: BookOpenCheck },
   { href: "/about-us", label: "About Us", icon: Info },
 ];
 
