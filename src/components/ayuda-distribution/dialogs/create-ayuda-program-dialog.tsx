@@ -36,7 +36,7 @@ export default function CreateAyudaProgramDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="lg" className="shrink-0">
+        <Button className="shrink-0 bg-white text-primary-deep hover:bg-white/90">
           <HandHeart />
           New Program
         </Button>

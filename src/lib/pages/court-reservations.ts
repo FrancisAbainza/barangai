@@ -74,6 +74,9 @@ export function canChangeStatus(
   }
 }
 
+export const FRIDAY_COURT_MESSAGE =
+  "The covered court can't be reserved on Fridays. Friday is Araw ng Kabataan, when the youth can use it freely.";
+
 export function isFridayCourtReservationDate(date: string | Date): boolean {
   if (typeof date === "string" && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
   const parsed = typeof date === "string" ? parseDateValue(date) : date;

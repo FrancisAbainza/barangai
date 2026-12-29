@@ -34,6 +34,7 @@ export type MyAyuda = Pick<
   | "startTime"
   | "endTime"
   | "venue"
+  | "location"
   | "claimDeadline"
   | "cancellationReason"
 > &
@@ -87,6 +88,7 @@ export async function getAyudaOfUser(userId: string): Promise<MyAyuda[]> {
       startTime: program.startTime,
       endTime: program.endTime,
       venue: program.venue,
+      location: program.location,
       claimDeadline: program.claimDeadline,
       cancellationReason: program.cancellationReason,
       programStatus: program.status,

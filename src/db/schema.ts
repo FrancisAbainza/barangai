@@ -419,6 +419,8 @@ export const ayudaProgramsTable = pgTable("ayuda_programs", {
   startTime: varchar({ length: 5 }),
   endTime: varchar({ length: 5 }),
   venue: varchar({ length: 255 }),
+  // The venue on the map. Blank when there's no single place, such as a house-to-house distribution.
+  location: json().$type<LocationValue | null>(),
   claimDeadline: date(),
   status: ayudaProgramStatusEnum().notNull().default("Draft"),
   cancellationReason: text(),

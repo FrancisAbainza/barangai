@@ -11,6 +11,7 @@ import {
   CheckCheck,
   CircleCheck,
   Hourglass,
+  MapPin,
   Megaphone,
   MoreHorizontal,
   Pencil,
@@ -39,10 +40,12 @@ import AddFromRbiDialog from "@/components/ayuda-distribution/dialogs/add-from-r
 import ConfirmDialog from "@/components/ayuda-distribution/dialogs/confirm-dialog";
 import EditAyudaProgramDialog from "@/components/ayuda-distribution/dialogs/edit-ayuda-program-dialog";
 import ReasonDialog from "@/components/ayuda-distribution/dialogs/reason-dialog";
+import MapView from "@/components/map-view";
 import { NotFoundMessage } from "@/components/not-found-message";
 import StatCard from "@/components/stat-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -61,6 +64,7 @@ type OpenDialog =
   | "rbi"
   | "clear"
   | "edit"
+  | "location"
   | "publish"
   | "remind"
   | "complete"
@@ -279,6 +283,17 @@ export default function AyudaProgramDetail({ programId }: { programId: number })
             <dd className="font-medium break-words">{value}</dd>
           </div>
         ))}
+        {program.location && (
+          <div className="min-w-0">
+            <dt className="text-muted-foreground">Location</dt>
+            <dd className="mt-1">
+              <Button variant="outline" size="sm" onClick={() => setDialog("location")}>
+                <MapPin />
+                View Location
+              </Button>
+            </dd>
+          </div>
+        )}
       </dl>
 
       {/* On phones, one line keeps the masterlist close to the top on distribution day. */}
@@ -327,6 +342,17 @@ export default function AyudaProgramDetail({ programId }: { programId: number })
         <BeneficiariesTable program={program} />
       </section>
 
+      {program.location && (
+        <Dialog {...dialogProps("location")}>
+          <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>{program.venue || "Distribution Location"}</DialogTitle>
+              <DialogDescription>{program.location.address || "Address unavailable"}</DialogDescription>
+            </DialogHeader>
+            <MapView location={program.location} className="h-96" />
+          </DialogContent>
+        </Dialog>
+      )}
       <AddFromRbiDialog program={program} {...dialogProps("rbi")} />
       <ConfirmDialog
         {...dialogProps("clear")}

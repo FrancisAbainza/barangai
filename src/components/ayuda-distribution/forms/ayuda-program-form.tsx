@@ -2,8 +2,9 @@
 
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Save } from "lucide-react";
+import { Loader2, Save, X } from "lucide-react";
 import DatePicker from "@/components/date-picker";
+import MapPicker from "@/components/map-picker";
 import TimePicker from "@/components/time-picker";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
@@ -21,6 +22,7 @@ const baseDefaults: AyudaProgramFormValues = {
   startTime: "",
   endTime: "",
   venue: "",
+  location: null,
   claimDeadline: "",
 };
 
@@ -184,6 +186,30 @@ export default function AyudaProgramForm({
           />
           <FieldError errors={[errors.venue]} />
         </Field>
+
+        <Controller
+          name="location"
+          control={control}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel>
+                Location <span className="font-normal text-muted-foreground">(optional)</span>
+              </FieldLabel>
+              <FieldDescription>
+                Click the map to pin the venue, so beneficiaries can get directions to it. Leave it blank if the ayuda
+                is given house to house.
+              </FieldDescription>
+              <MapPicker value={field.value ?? undefined} onChange={field.onChange} />
+              {field.value && (
+                <Button type="button" variant="outline" onClick={() => field.onChange(null)}>
+                  <X />
+                  Remove Location
+                </Button>
+              )}
+              <FieldError errors={[fieldState.error]} />
+            </Field>
+          )}
+        />
 
         <Controller
           name="claimDeadline"

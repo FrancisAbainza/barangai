@@ -1,10 +1,11 @@
 import { embed, generateText, type UIMessage } from "ai";
-import { cosineDistance, desc, eq, gt, sql } from "drizzle-orm";
+import { and, cosineDistance, desc, eq, gt, inArray, or, sql } from "drizzle-orm";
 import { openai } from "@ai-sdk/openai";
 import { db } from "@/db/config";
 import { knowledgeBaseChunksTable, knowledgeBaseDocumentsTable } from "@/db/schema";
 import {
   KNOWLEDGE_BASE_EMBEDDING_MODEL,
+  KNOWLEDGE_BASE_NEIGHBORS_OF,
   KNOWLEDGE_BASE_TOP_K,
   MAX_KNOWLEDGE_BASE_CONTEXT_CHARS,
 } from "@/features/assistant/context/knowledge-base";
@@ -38,6 +39,7 @@ async function writeSearchQuery(conversation: UIMessage[], isAdmin: boolean): Pr
 - Translate the user's question from any language into English while preserving its meaning.
 - Use the earlier messages only to work out what the last one refers to.
 - Return an empty string for greetings, thanks, unrelated requests, or questions answered by live database tools (current officials, settings, fees, businesses, announcements, submissions, ayuda programs, notifications, accounts, resident counts or availability), and when the user only wants something done now or a text written (approve DR-12, post this announcement, cancel my request, "yes", "write a reply"). For mixed requests, search only for the policy or procedure part.
+- When the user asks why something was refused, rejected or changed, didn't work or can't be found, always write a query for the possible reasons, e.g. "Why does the form refuse a resident's GCash receipt?".
 - Name the specific feature and what the user wants to do with it, in the portal's terms where they apply: Document Request, Barangay Clearance, Certificate of Residency, Certificate of No Objection, Certificate of Indigency, Solo Parent Certification, Medical / Lab Assistance, Additional Transactions, Tel Net Tower, Fiber Optic Cable, Pickup at Barangay Hall, Online Soft Copy, Complaint, blotter, Court Reservation, refund, Community Hub business, Ayuda Distribution, ayuda program, masterlist, stub, beneficiary, RBI (Registry of Barangay Inhabitants), resident verification, News & Announcements, Transparency project, Resident Credentials, Notifications, Submission Info, review queue, Analytics, How-To Guide, Barangay Settings, User Management, Audit Logs, AI Assistant, Knowledge Base. When the user says "request" without saying what kind, write "document request".
 - Don't turn a question about the barangay itself, such as its rules, fees, requirements, programs or services, into one about using the portal.
 - Leave out "Barangay Maduya" and "portal": every part of the manual mentions them.
@@ -58,31 +60,70 @@ async function searchKnowledgeBase(query: string): Promise<string | null> {
   // embedding over the wire and scoring it in memory.
   const similarity = sql<number>`1 - (${cosineDistance(knowledgeBaseChunksTable.embedding, queryEmbedding)})`;
 
+  const columns = {
+    documentId: knowledgeBaseChunksTable.documentId,
+    chunkIndex: knowledgeBaseChunksTable.chunkIndex,
+    content: knowledgeBaseChunksTable.content,
+    fileName: knowledgeBaseDocumentsTable.fileName,
+  };
+
   // Every uploaded document's chunks are ranked together.
-  const chunks = await db
-    .select({ content: knowledgeBaseChunksTable.content, fileName: knowledgeBaseDocumentsTable.fileName, similarity })
+  const matches = await db
+    .select({ ...columns, similarity })
     .from(knowledgeBaseChunksTable)
     .innerJoin(knowledgeBaseDocumentsTable, eq(knowledgeBaseChunksTable.documentId, knowledgeBaseDocumentsTable.id))
     .where(gt(similarity, 0.2))
     .orderBy(desc(similarity))
     .limit(KNOWLEDGE_BASE_TOP_K);
 
-  if (chunks.length === 0) return null;
+  if (matches.length === 0) return null;
 
-  // Deduplicate repeated passages and cap total context size so a large result set cannot crowd
-  // out the conversation. Keep source labels so conflicting documents remain distinguishable.
+  // Chunks are cut by length, so a section's steps can be in the chunk before or after the one that
+  // matched: "release ayuda to a representative" matched the end of that section but not its steps.
+  const neighbors = await db
+    .select(columns)
+    .from(knowledgeBaseChunksTable)
+    .innerJoin(knowledgeBaseDocumentsTable, eq(knowledgeBaseChunksTable.documentId, knowledgeBaseDocumentsTable.id))
+    .where(
+      or(
+        ...matches
+          .slice(0, KNOWLEDGE_BASE_NEIGHBORS_OF)
+          .map(({ documentId, chunkIndex }) =>
+            and(
+              eq(knowledgeBaseChunksTable.documentId, documentId),
+              inArray(knowledgeBaseChunksTable.chunkIndex, [chunkIndex - 1, chunkIndex + 1])
+            )
+          )
+      )
+    );
+
+  const keyOf = (documentId: number, chunkIndex: number) => `${documentId}:${chunkIndex}`;
+  const chunks = new Map([...neighbors, ...matches].map((chunk) => [keyOf(chunk.documentId, chunk.chunkIndex), chunk]));
+
+  // Best match first, with the chunks next to each other in a document joined into one excerpt.
+  // Repeated passages are dropped and the total size is capped so the excerpts can't crowd out the
+  // conversation. Source labels keep conflicting documents distinguishable.
   const seen = new Set<string>();
   const excerpts: string[] = [];
   let totalChars = 0;
-  for (const chunk of chunks) {
-    const normalized = chunk.content.replace(/\s+/g, " ").trim().toLocaleLowerCase();
-    if (!normalized || seen.has(normalized)) continue;
-    seen.add(normalized);
+  for (const { documentId, chunkIndex, fileName } of matches) {
+    let index = chunkIndex;
+    while (chunks.has(keyOf(documentId, index - 1))) index--;
 
-    const label = `[Excerpt ${excerpts.length + 1}, from "${chunk.fileName}"]\n`;
+    const passages: string[] = [];
+    for (let chunk = chunks.get(keyOf(documentId, index)); chunk; chunk = chunks.get(keyOf(documentId, ++index))) {
+      chunks.delete(keyOf(documentId, index));
+      const normalized = chunk.content.replace(/\s+/g, " ").trim().toLocaleLowerCase();
+      if (!normalized || seen.has(normalized)) continue;
+      seen.add(normalized);
+      passages.push(chunk.content);
+    }
+    if (passages.length === 0) continue;
+
+    const label = `[Excerpt ${excerpts.length + 1}, from "${fileName}"]\n`;
     const remaining = MAX_KNOWLEDGE_BASE_CONTEXT_CHARS - totalChars - label.length;
     if (remaining <= 0) break;
-    const content = chunk.content.slice(0, remaining).trimEnd();
+    const content = passages.join("\n").slice(0, remaining).trimEnd();
     excerpts.push(`${label}${content}`);
     totalChars += label.length + content.length + 2;
   }

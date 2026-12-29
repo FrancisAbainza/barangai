@@ -34,6 +34,7 @@ export function buildGetMyAyudaTool({ userId }: AssistantToolContext) {
           stubNumber: program.stubNumber && formatStubNumber(program.id, program.stubNumber),
           schedule: formatSchedule(program),
           venue: program.venue,
+          hasMapAndDirections: program.programStatus !== "Cancelled" && !!program.location,
           claimDeadline: program.claimDeadline && formatDay(program.claimDeadline),
           claimedAt: program.claimedAt && formatPhilippineDate(program.claimedAt, true),
           claimedByMember: program.claimedByMember,
@@ -44,7 +45,7 @@ export function buildGetMyAyudaTool({ userId }: AssistantToolContext) {
         instruction:
           programs.length === 0
             ? "The user isn't on any published ayuda list right now. The barangay chooses beneficiaries from its records, so there's no application in the portal. If they think they should be listed, they can ask at the Barangay Hall. Don't guess why they aren't listed."
-            : "Answer only from these programs. Only one that is Scheduled and Unclaimed can still be claimed. If it's given to each household or family, there is one stub for all of them, and anyone in whoCanClaim can claim it once. Tell the user to bring the stub and a valid ID, and give the program's link.",
+            : "Answer only from these programs. Only one that is Scheduled and Unclaimed can still be claimed. If it's given to each household or family, there is one stub for all of them, and anyone in whoCanClaim can claim it once. Tell the user to bring the stub and a valid ID, and give the program's link. If hasMapAndDirections is true, the page it opens shows the venue on a map with a Directions button.",
       };
     },
   });

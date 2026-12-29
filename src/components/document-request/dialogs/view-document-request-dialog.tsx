@@ -361,7 +361,7 @@ export default function ViewDocumentRequestDialog({
 
             <DialogFooter>
               <Button asChild variant="outline">
-                <Link href={`/portal/profile/${request.requesterId}`} onClick={() => onOpenChange(false)}>
+                <Link href={`/portal/profile/${request.requesterId}`} target="_blank" rel="noopener">
                   <UserRound />
                   View Profile
                 </Link>

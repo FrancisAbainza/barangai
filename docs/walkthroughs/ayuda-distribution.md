@@ -11,7 +11,7 @@ The files:
 
 ## 1. The draft
 
-**New Program** opens `CreateAyudaProgramDialog` (`?dialog=create-ayuda-program`). `createAyudaProgram` saves a **Draft**, which residents can't see, and the browser goes to `/portal/ayuda-distribution/<id>`. The schedule can stay blank for now. **Given To** decides who shares a stub: each person, household or family. It can't change while anyone is listed, since the masterlist is grouped by it.
+**New Program** opens `CreateAyudaProgramDialog` (`?dialog=create-ayuda-program`). `createAyudaProgram` saves a **Draft**, which residents can't see, and the browser goes to `/portal/ayuda-distribution/<id>`. The schedule can stay blank for now. **Location** pins the venue on a map (`MapPicker`) and is always optional, since ayuda can be given house to house. **Given To** decides who shares a stub: each person, household or family. It can't change while anyone is listed, since the masterlist is grouped by it.
 
 ## 2. The masterlist
 
@@ -54,4 +54,6 @@ The beneficiary is notified, also when someone else claimed, so they can report 
 
 ## What residents see
 
-`getMyAyuda` calls `getAyudaOfUser`, which matches the resident's verified profile with the masterlists. It also looks in `members`, so a whole family sees its stub. It returns the stub, schedule, claim status and who in their household or family can claim, and nothing about how they were chosen or other beneficiaries. The assistant's `getMyAyuda` tool uses the same function.
+`getMyAyuda` calls `getAyudaOfUser`, which matches the resident's verified profile with the masterlists. It also looks in `members`, so a whole family sees its stub. It returns the stub, schedule, map location, claim status and who in their household or family can claim, and nothing about how they were chosen or other beneficiaries. The assistant's `getMyAyuda` tool uses the same function.
+
+If the program has a location, its details show it on a map with **Directions** (`MapView`), unless the program was cancelled.

@@ -65,6 +65,7 @@ const INSERT_CHUNK_SIZE = 1_000;
 const BENEFICIARIES_PAGE_SIZE = 50;
 const PREVIEW_LIMIT = 100;
 
+// The fields a program's audit log entries keep. The map location isn't compared.
 const PROGRAM_AUDIT_LABELS = {
   name: "Name",
   assistance: "Assistance",

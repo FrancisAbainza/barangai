@@ -5,6 +5,9 @@
 /* Sample code in the Claude Code skills would otherwise add unused classes. */
 @source not "../../.claude";
 
+/* The AI Assistant's replies. Without it, numbered lists show no numbers. */
+@source "../../node_modules/streamdown/dist/*.js";
+
 @custom-variant dark (&:is(.dark *):not(.light *));
 
 @theme inline {

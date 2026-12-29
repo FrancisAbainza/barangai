@@ -25,7 +25,7 @@ const FORM_ACTION_PATTERN =
 // About something already submitted, e.g. "reject the clearance request of Juan" or "i-cancel ang request ko",
 // or about writing the text first.
 const NOT_A_NEW_FORM_PATTERN =
-  /\b(?:status|DR-?\d+|CP-?\d+|CR-?\d+|CH-?\d+|cancel|i-?cancel|delete|i-?delete|burahin|remove|withdraw|bawiin|approve|i-?approve|aprubahan|reject|i-?reject|tanggihan|verify|i-?verify|dismiss|resolve|draft|beneficiar(?:y|ies)|masterlist|pending|ilan|how many)\b/i;
+  /\b(?:status|DR-?\d+|CP-?\d+|CR-?\d+|CH-?\d+|edit|i-?edit|baguhin|cancel|i-?cancel|delete|i-?delete|burahin|remove|withdraw|bawiin|approve|i-?approve|aprubahan|reject|i-?reject|tanggihan|verify|i-?verify|dismiss|resolve|draft|beneficiar(?:y|ies)|masterlist|pending|ilan|how many)\b/i;
 
 // When they want the assistant to do it, it may have to ask for a missing detail first.
 const DELEGATION_PATTERN = /\b(?:ikaw na|ikaw (?:ang|mag)|for me|para sa akin|mo (?:nga )?ako|you (?:do|submit|file) it)\b/i;

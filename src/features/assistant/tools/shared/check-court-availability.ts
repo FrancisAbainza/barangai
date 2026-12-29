@@ -2,8 +2,7 @@ import { tool } from "ai";
 import z from "zod";
 import { getTakenTimeRanges } from "@/actions/court-reservations";
 import { parseCourtEndTime } from "@/features/assistant/tools/shared/calculate-court-fee";
-import { getPortalDialogHref } from "@/features/assistant/portal-dialogs";
-import { markdownLink } from "@/features/assistant/tools/shared/links";
+import { filledFormLink, withoutFormHref } from "@/features/assistant/tools/shared/links";
 import {
   formatCourtTime,
   formatTimeRange,
@@ -13,6 +12,7 @@ import {
   COURT_OPEN_START,
   MINUTES_PER_DAY,
   isBeyondCourtReservationMaxDate,
+  FRIDAY_COURT_MESSAGE,
   isFridayCourtReservationDate,
   parseTimeInput,
   rangesOverlap,
@@ -34,7 +34,7 @@ function formatDate(value: string): string | null {
 function getReservationDateError(value: string, today: string): string | null {
   if (!formatDate(value)) return 'Not a valid date. Send dates as "YYYY-MM-DD".';
   if (value < today) return "This date has passed, so the court can't be reserved for it.";
-  if (isFridayCourtReservationDate(value)) return "Court reservations are not available on Fridays.";
+  if (isFridayCourtReservationDate(value)) return FRIDAY_COURT_MESSAGE;
   if (isBeyondCourtReservationMaxDate(value)) return "Reservations may only be made up to 3 months from today.";
   return null;
 }
@@ -74,7 +74,7 @@ export function buildCheckCourtAvailabilityTool(isAdmin: boolean) {
       (isAdmin
         ? "To reserve the court, use reserveCourt instead of this. "
         : "For a reservation, set wantsToReserve to true and send one date, startTime, and durationHours. ") +
-      "The reservation link is returned only if the date is today through 3 months ahead, not Friday, the start time is between 8:00 AM and 9:00 PM and not past today, the reservation ends by 10:00 PM, and the whole slot is available. " +
+      "The reservation link is returned only if the date is today through 3 months ahead, not Friday (Araw ng Kabataan, when the barangay lets the youth use the covered court freely, so give this reason when Fridays come up), the start time is between 8:00 AM and 9:00 PM and not past today, the reservation ends by 10:00 PM, and the whole slot is available. " +
       `The coming week is ${describeComingWeek(now.date)}. For "ngayon", "bukas" or a day of the week, use its date from this list.`,
     inputSchema: z.object({
       dates: z.array(z.string()).describe(`Up to ${MAX_DATES} dates to check, as "YYYY-MM-DD"; send one date when reserving.`),
@@ -179,7 +179,7 @@ export function buildCheckCourtAvailabilityTool(isAdmin: boolean) {
         return {
           hoursChecked: formatRange(hoursChecked),
           days,
-          link: markdownLink("Reserve the Court", getPortalDialogHref("court-reservation", prefill)),
+          ...filledFormLink("Reserve the Court", "court-reservation", prefill),
           instruction: "All reservation rules passed and the whole requested slot is available. Include this exact form link in your reply.",
         };
       }
@@ -202,5 +202,6 @@ export function buildCheckCourtAvailabilityTool(isAdmin: boolean) {
         instruction: instructions.filter(Boolean).join(" "),
       };
     },
+    toModelOutput: ({ output }) => withoutFormHref(output),
   });
 }

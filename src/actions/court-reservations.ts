@@ -14,6 +14,7 @@ import type { MediaItem } from "@/components/file-uploader";
 import {
   calculateCourtFee,
   canChangeStatus,
+  FRIDAY_COURT_MESSAGE,
   isFridayCourtReservationDate,
   isBeyondCourtReservationMaxDate,
   isPastCourtReservationStartTime,
@@ -126,7 +127,7 @@ function getReservationDetailsError(data: CreateCourtReservationInput): string |
     return "Invalid reservation date.";
   }
 
-  if (isFridayCourtReservationDate(data.date)) return "Court reservations are not available on Fridays.";
+  if (isFridayCourtReservationDate(data.date)) return FRIDAY_COURT_MESSAGE;
   if (isBeyondCourtReservationMaxDate(data.date)) return "Reservations may only be made up to 3 months from today.";
 
   if (

@@ -326,7 +326,7 @@ export default function ViewCourtReservationDialog({
 
             <DialogFooter>
               <Button asChild variant="outline">
-                <Link href={`/portal/profile/${reservation.requesterId}`} onClick={() => onOpenChange(false)}>
+                <Link href={`/portal/profile/${reservation.requesterId}`} target="_blank" rel="noopener">
                   <UserRound />
                   View Profile
                 </Link>

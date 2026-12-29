@@ -19,6 +19,7 @@ import {
   DEFAULT_COURT_DAY_RATE,
   DEFAULT_COURT_NIGHT_RATE,
   formatCourtTime,
+  FRIDAY_COURT_MESSAGE,
   formatFee,
   formatTimeRange,
   getCourtHourCharges,
@@ -181,6 +182,7 @@ export default function CourtReservationForm({
                 endMonth={maximumDate}
                 aria-invalid={fieldState.invalid}
               />
+              <FieldDescription>{FRIDAY_COURT_MESSAGE}</FieldDescription>
               <FieldError errors={[fieldState.error]} />
 
               {!date && <p className="text-xs text-muted-foreground">Pick a date to see the court&apos;s availability.</p>}

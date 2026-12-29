@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { BookOpenCheck, CalendarDays, HandHeart, MapPin, Ticket } from "lucide-react";
 import { getMyAyuda } from "@/actions/ayuda";
 import EmptyState from "@/components/empty-state";
+import MapView from "@/components/map-view";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -173,14 +174,21 @@ function MyAyudaDialog({ program, onClose }: { program: MyAyuda; onClose: () => 
           ))}
         </dl>
 
+        {program.programStatus !== "Cancelled" && program.location && (
+          <div className="space-y-2 text-sm">
+            <p className="text-muted-foreground">Location</p>
+            {program.location.address && <p className="font-medium">{program.location.address}</p>}
+            <MapView location={program.location} />
+          </div>
+        )}
+
         {isToClaim && (
           <div className="rounded-lg bg-muted/50 p-3 text-sm">
             <p className="font-medium">What to bring</p>
-            <p className="text-muted-foreground">
-              Your stub, or this stub number if you don&apos;t have a printed one, and a valid ID.
-              {groupNoun && ` Any ${groupNoun} member listed above can claim it, only once.`} Tell the Barangay
-              Hall before the deadline if you lost your stub or can&apos;t go.
-            </p>
+            <ul className="list-disc pl-5 text-muted-foreground">
+              <li>Your physical stub or digital stub (the stub number above)</li>
+              <li>A valid ID</li>
+            </ul>
           </div>
         )}
       </DialogContent>

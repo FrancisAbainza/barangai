@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, HandHeart, MapPin, Search } from "lucide-react";
 import { getAyudaPrograms } from "@/actions/ayuda";
+import CreateAyudaProgramDialog from "@/components/ayuda-distribution/dialogs/create-ayuda-program-dialog";
 import EmptyState from "@/components/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -34,6 +35,21 @@ export default function AdminAyudaDistribution() {
 
   return (
     <div className="space-y-4">
+      <div className="flex flex-col justify-between gap-4 rounded-xl bg-nameplate p-6 text-primary-foreground shadow-sm [--ring:white] sm:flex-row sm:items-center">
+        <div className="flex items-center gap-4">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-white/15">
+            <HandHeart aria-hidden className="size-6" />
+          </div>
+          <div>
+            <p className="font-semibold leading-tight">Planning an ayuda distribution?</p>
+            <p className="text-sm">
+              Create a program, then add its beneficiaries from the RBI.
+            </p>
+          </div>
+        </div>
+        <CreateAyudaProgramDialog />
+      </div>
+
       <div className="flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
           <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />

@@ -46,7 +46,8 @@ export const getHowToGuideTool = tool({
     "Get what to bring, the fee, how long it takes and the steps for a service done in person at the Barangay Hall, from the " +
     "How-To Guide. Use it for walk-in requirements and steps, and for services the portal has no form for, such as borrowing " +
     "equipment, a building permit clearance, a first-time jobseeker certificate, a dispute with a neighbor, or reporting " +
-    "abuse (VAWC). For requesting a document or filing a complaint through the portal, use getFormLink.",
+    "abuse (VAWC). For requesting a document or filing a complaint through the portal, use getFormLink. Never use it for how " +
+    "something is done in the portal, such as an admin's work, refunds or accounts.",
   inputSchema: z.object({ service: z.enum(TITLES) }),
   execute: async ({ service }) => {
     const { label, href } = PORTAL_NAVIGATION_TARGETS["how-to"];

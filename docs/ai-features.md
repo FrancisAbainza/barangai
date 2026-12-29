@@ -58,7 +58,7 @@ For each chat message, `getRelevantContext(messages, isAdmin)`:
 
 1. asks `gpt-6-luna` to rewrite the latest message and up to 4 before it as one short English question, since the manual is in English and follow-ups often don't say what they're about. If no question comes back, as for a greeting, the search is skipped. An admin's query gets "Admin: " in front so it matches the manual's admin sections.
 2. embeds that question
-3. ranks every chunk in Postgres by cosine similarity (`1 - cosineDistance(...)`) and keeps the top 8 above 0.2 (`KNOWLEDGE_BASE_TOP_K`), each labeled with its document's file name. Repeated passages are dropped, and the excerpts are cut off at 12,000 characters in all.
+3. ranks every chunk in Postgres by cosine similarity (`1 - cosineDistance(...)`) and keeps the top 8 above 0.2 (`KNOWLEDGE_BASE_TOP_K`), each labeled with its document's file name. The chunks right before and after the 4 best matches are added (`KNOWLEDGE_BASE_NEIGHBORS_OF`), since a section can be split between chunks. Repeated passages are dropped, and the excerpts are cut off at 20,000 characters in all.
 
 Relevant excerpts are added to the system prompt in a clearly marked reference block. Live barangay settings and officials are retrieved with database tools, and retrieved passages are treated as reference data rather than instructions.
 

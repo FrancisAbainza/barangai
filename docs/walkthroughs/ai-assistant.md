@@ -12,15 +12,15 @@ A resident opens the chat with the round button at the bottom right of every por
 
 ### In the browser
 
-**1.** [chat-panel.tsx:324](../../src/features/assistant/ui/chat-panel.tsx#L324)
+**1.** [chat-panel.tsx:356](../../src/features/assistant/ui/chat-panel.tsx#L356)
 
 ```tsx
 <PromptInput onSubmit={handleSubmit}>
 ```
 
-Pressing Enter or the send button submits the form. `PromptInput` reads the text box, calls `handleSubmit` with `{ text, files }` ([prompt-input.tsx:878](../../src/components/ai-elements/prompt-input.tsx#L878)) and clears the box. Tapping one of the example questions skips this and calls `sendMessage({ text })` directly ([chat-panel.tsx:244](../../src/features/assistant/ui/chat-panel.tsx#L244)).
+Pressing Enter or the send button submits the form. `PromptInput` reads the text box, calls `handleSubmit` with `{ text, files }` ([prompt-input.tsx:878](../../src/components/ai-elements/prompt-input.tsx#L878)) and clears the box. Tapping one of the example questions skips this and calls `sendMessage({ text })` directly ([chat-panel.tsx:274](../../src/features/assistant/ui/chat-panel.tsx#L274)).
 
-**2.** [chat-panel.tsx:236](../../src/features/assistant/ui/chat-panel.tsx#L236)
+**2.** [chat-panel.tsx:266](../../src/features/assistant/ui/chat-panel.tsx#L266)
 
 ```tsx
 if (!message.text.trim()) return;
@@ -28,7 +28,7 @@ if (!message.text.trim()) return;
 
 A blank message isn't sent.
 
-**3.** [chat-panel.tsx:237](../../src/features/assistant/ui/chat-panel.tsx#L237)
+**3.** [chat-panel.tsx:267](../../src/features/assistant/ui/chat-panel.tsx#L267)
 
 ```tsx
 sendMessage(message);
@@ -38,14 +38,14 @@ This is the widget's `handleSend` ([assistant-widget.tsx:151-154](../../src/feat
 
 `useChat` is called in `AiAssistantWidget`, above the `Dialog`, so the conversation survives closing the chat (the dialog unmounts its content). The widget is in the portal layout ([layout.tsx:41](../../src/app/portal/layout.tsx#L41)), so it also survives moving between portal pages. A refresh clears it.
 
-**4.** [chat-panel.tsx:232-233](../../src/features/assistant/ui/chat-panel.tsx#L232-L233)
+**4.** [chat-panel.tsx:262-263](../../src/features/assistant/ui/chat-panel.tsx#L262-L263)
 
 ```tsx
 const isTyping =
   (isResponding && lastPart?.type !== "text" && !isWaitingForUser) || isGettingLocation || isLoadingCard;
 ```
 
-The panel re-renders. `messages` is no longer empty, so the conversation replaces the welcome screen (line 242). `status` is `"submitted"`, so `isResponding` is true (line 216). The last message is the resident's, so `lastPart` is undefined (line 222). `isTyping` is true, and the three bouncing dots show (lines 313-317).
+The panel re-renders. `messages` is no longer empty, so the conversation replaces the welcome screen (line 272). `status` is `"submitted"`, so `isResponding` is true (line 246). The last message is the resident's, so `lastPart` is undefined (line 252). `isTyping` is true, and the three bouncing dots show (lines 345-349).
 
 ### On the server: getting ready
 
@@ -99,7 +99,7 @@ if (rejection) return createRejectionResponse(rejection);
 
 ### On the server: the knowledge base search
 
-**9.** [knowledge-base-search.ts:93-94](../../src/features/assistant/context/knowledge-base-search.ts#L93-L94)
+**9.** [knowledge-base-search.ts:134-135](../../src/features/assistant/context/knowledge-base-search.ts#L134-L135)
 
 ```ts
 const lastUserIndex = messages.findLastIndex((message) => message.role === "user");
@@ -108,7 +108,7 @@ if (lastUserIndex === -1 || !getMessageText(messages[lastUserIndex])) return nul
 
 Finds the resident's latest message. Without one, or with no text in it, there's nothing to search for.
 
-**10.** [knowledge-base-search.ts:96-98](../../src/features/assistant/context/knowledge-base-search.ts#L96-L98)
+**10.** [knowledge-base-search.ts:137-139](../../src/features/assistant/context/knowledge-base-search.ts#L137-L139)
 
 ```ts
 const conversation = messages
@@ -116,9 +116,9 @@ const conversation = messages
   .filter((message) => getMessageText(message));
 ```
 
-Takes the latest message and up to 4 before it (`SEARCH_QUERY_EARLIER_MESSAGES`, line 18), leaving out any without text. This is the first message, so it's only that one.
+Takes the latest message and up to 4 before it (`SEARCH_QUERY_EARLIER_MESSAGES`, line 19), leaving out any without text. This is the first message, so it's only that one.
 
-**11.** [knowledge-base-search.ts:103](../../src/features/assistant/context/knowledge-base-search.ts#L103)
+**11.** [knowledge-base-search.ts:144](../../src/features/assistant/context/knowledge-base-search.ts#L144)
 
 ```ts
 const query = await writeSearchQuery(conversation, isAdmin);
@@ -126,12 +126,12 @@ const query = await writeSearchQuery(conversation, isAdmin);
 
 Runs `writeSearchQuery`:
 
-- [knowledge-base-search.ts:29-31](../../src/features/assistant/context/knowledge-base-search.ts#L29-L31) turns the messages into a transcript: `User: Gusto kong mag-file ng complaint tungkol sa sirang streetlight.`
-- [knowledge-base-search.ts:33-46](../../src/features/assistant/context/knowledge-base-search.ts#L33-L46) asks `gpt-6-luna` to rewrite it as one short English question in the manual's terms (the rules are at lines 36-44). It returns something like "How does a resident file a complaint about a broken streetlight?"
+- [knowledge-base-search.ts:30-32](../../src/features/assistant/context/knowledge-base-search.ts#L30-L32) turns the messages into a transcript: `User: Gusto kong mag-file ng complaint tungkol sa sirang streetlight.`
+- [knowledge-base-search.ts:34-48](../../src/features/assistant/context/knowledge-base-search.ts#L34-L48) asks `gpt-6-luna` to rewrite it as one short English question in the manual's terms (the rules are at lines 37-46). It returns something like "How does a resident file a complaint about a broken streetlight?"
 
 The manual is in English, and Filipino or Taglish messages match it poorly as they are, as do follow-ups like "eh yung soft copy?" that don't say what they're about (see [Knowledge base search](../ai-assistant.md#knowledge-base-search)).
 
-**12.** [knowledge-base-search.ts:104-105](../../src/features/assistant/context/knowledge-base-search.ts#L104-L105)
+**12.** [knowledge-base-search.ts:145-146](../../src/features/assistant/context/knowledge-base-search.ts#L145-L146)
 
 ```ts
 if (!query) return null;
@@ -140,7 +140,7 @@ return searchKnowledgeBase(isAdmin ? `Admin: ${query}` : query);
 
 The model returns nothing when no document is needed, as for a greeting or a question a tool answers, and the search is skipped. Otherwise a resident's query is searched as is. An admin's gets "Admin: " in front, to match the manual's admin sections.
 
-**13.** [knowledge-base-search.ts:52-55](../../src/features/assistant/context/knowledge-base-search.ts#L52-L55)
+**13.** [knowledge-base-search.ts:54-57](../../src/features/assistant/context/knowledge-base-search.ts#L54-L57)
 
 ```ts
 const { embedding: queryEmbedding } = await embed({
@@ -151,14 +151,11 @@ const { embedding: queryEmbedding } = await embed({
 
 The search's second OpenAI call. `text-embedding-3-small` ([knowledge-base.ts:5](../../src/features/assistant/context/knowledge-base.ts#L5)) turns the query into a list of 1,536 numbers, an embedding. Every chunk of the uploaded PDFs was turned into one the same way when an admin uploaded it, and text with similar meaning gets similar numbers.
 
-**14.** [knowledge-base-search.ts:59-68](../../src/features/assistant/context/knowledge-base-search.ts#L59-L68)
+**14.** [knowledge-base-search.ts:71-78](../../src/features/assistant/context/knowledge-base-search.ts#L71-L78)
 
 ```ts
-const similarity = sql<number>`1 - (${cosineDistance(knowledgeBaseChunksTable.embedding, queryEmbedding)})`;
-
-// Every uploaded document's chunks are ranked together.
-const chunks = await db
-  .select({ content: knowledgeBaseChunksTable.content, fileName: knowledgeBaseDocumentsTable.fileName, similarity })
+const matches = await db
+  .select({ ...columns, similarity })
   .from(knowledgeBaseChunksTable)
   .innerJoin(knowledgeBaseDocumentsTable, eq(knowledgeBaseChunksTable.documentId, knowledgeBaseDocumentsTable.id))
   .where(gt(similarity, 0.2))
@@ -166,22 +163,24 @@ const chunks = await db
   .limit(KNOWLEDGE_BASE_TOP_K);
 ```
 
-pgvector ranks every chunk of every document by how close its embedding is to the query's, inside Postgres. The query returns the 8 closest (`KNOWLEDGE_BASE_TOP_K`, [knowledge-base.ts:13](../../src/features/assistant/context/knowledge-base.ts#L13)) with a similarity above 0.2.
+pgvector ranks every chunk of every document by how close its embedding is to the query's (`similarity`, line 61), inside Postgres. The query returns the 8 closest (`KNOWLEDGE_BASE_TOP_K`, [knowledge-base.ts:13](../../src/features/assistant/context/knowledge-base.ts#L13)) with a similarity above 0.2. No matches gives `null`.
 
-**15.** [knowledge-base-search.ts:82-89](../../src/features/assistant/context/knowledge-base-search.ts#L82-L89)
+Then [knowledge-base-search.ts:83-98](../../src/features/assistant/context/knowledge-base-search.ts#L83-L98) gets the chunks right before and after the 4 best matches (`KNOWLEDGE_BASE_NEIGHBORS_OF`). Chunks are cut by length, so a section's steps can be in the chunk next to the one that matched.
+
+**15.** [knowledge-base-search.ts:123-130](../../src/features/assistant/context/knowledge-base-search.ts#L123-L130)
 
 ```ts
-  const label = `[Excerpt ${excerpts.length + 1}, from "${chunk.fileName}"]\n`;
+  const label = `[Excerpt ${excerpts.length + 1}, from "${fileName}"]\n`;
   const remaining = MAX_KNOWLEDGE_BASE_CONTEXT_CHARS - totalChars - label.length;
   if (remaining <= 0) break;
-  const content = chunk.content.slice(0, remaining).trimEnd();
+  const content = passages.join("\n").slice(0, remaining).trimEnd();
   excerpts.push(`${label}${content}`);
   totalChars += label.length + content.length + 2;
 }
 return excerpts.length ? excerpts.join("\n\n") : null;
 ```
 
-No matches gives `null` (line 70). Otherwise the loop drops repeated passages (lines 78-80), labels each excerpt with its file name, and stops at 12,000 characters in all. The excerpts are joined into one string, which is `knowledgeBase` back in `streamAssistantReply`.
+The loop goes through the matches, best first. It joins the chunks next to each other in a document into one excerpt, drops repeated passages, labels each excerpt with its file name, and stops at 20,000 characters in all. The excerpts are joined into one string, which is `knowledgeBase` back in `streamAssistantReply`.
 
 ### On the server: the tools and the system prompt
 
@@ -230,7 +229,7 @@ const systemPrompt = [
 
 The instructions the model reads before the conversation. `buildSystemPrompt` ([prompts/index.ts:69-93](../../src/features/assistant/prompts/index.ts#L69-L93)) joins these sections, in this order:
 
-- `buildBasePrompt` ([base.ts:4-45](../../src/features/assistant/prompts/base.ts#L4-L45)): who the assistant is, what to turn down, which sources to trust, how to answer questions, how-to questions and "do it now" requests, and the rules for actions and links.
+- `buildBasePrompt` ([base.ts:4-65](../../src/features/assistant/prompts/base.ts#L4-L65)): who the assistant is, what to turn down, which sources to trust, how to answer questions, how-to questions and "do it now" requests, and the rules for actions and links.
 - `RESIDENT_PROMPT` ([roles.ts:1-11](../../src/features/assistant/prompts/roles.ts#L1-L11)): what it helps residents with. Admins get `ADMIN_PROMPT` and `ADMIN_SUBMISSION_PROMPT` instead.
 - `describeAdminRole` ([roles.ts:34-40](../../src/features/assistant/prompts/roles.ts#L34-L40)): "The user is signed in as a resident."
 - `describeCalendar` ([prompts/index.ts:45-54](../../src/features/assistant/prompts/index.ts#L45-L54)): the next two weeks' dates, for admins only.
@@ -311,17 +310,17 @@ Next, lines 109-115 check whether an action could do this form's work with these
 **25.** [get-form-link.ts:119](../../src/features/assistant/tools/shared/get-form-link.ts#L119)
 
 ```ts
-link: markdownLink(label, getPortalDialogHref(form, values)),
+...filledFormLink(label, form, values),
 ```
 
-`getPortalDialogHref` runs first:
+`filledFormLink` ([links.ts:14-16](../../src/features/assistant/tools/shared/links.ts#L14-L16)) makes two addresses with `getPortalDialogHref`: one without the details, for the model to copy, and `formHref` with them, for the chat. The model garbled the long encoded values when it had to copy them. For `formHref`:
 
 - [portal-dialogs.ts:242](../../src/features/assistant/portal-dialogs.ts#L242) `const { href } = PORTAL_NAVIGATION_TARGETS[PORTAL_DIALOG_TARGETS[id].page];` gives `/portal/complaint`, the page the form is on.
 - [portal-dialogs.ts:243](../../src/features/assistant/portal-dialogs.ts#L243) adds `dialog=report-complaint`.
 - [portal-dialogs.ts:244-246](../../src/features/assistant/portal-dialogs.ts#L244-L246) adds the values as JSON in `prefill`, since there are some.
 - [portal-dialogs.ts:247](../../src/features/assistant/portal-dialogs.ts#L247) returns `/portal/complaint?dialog=report-complaint&prefill=%7B%22subject%22%3A%22Sirang+streetlight%22%7D`.
 
-Then `markdownLink` ([links.ts:4-7](../../src/features/assistant/tools/shared/links.ts#L4-L7)) wraps it as `[File a Complaint](/portal/complaint?dialog=…)`, escaping any `[` or `]` in the label so it can't end the link early.
+Then `markdownLink` ([links.ts:7-10](../../src/features/assistant/tools/shared/links.ts#L7-L10)) wraps the one without details as `[File a Complaint](/portal/complaint?dialog=…)`, escaping any `[` or `]` in the label so it can't end the link early.
 
 **26.** [get-form-link.ts:120-125](../../src/features/assistant/tools/shared/get-form-link.ts#L120-L125)
 
@@ -333,12 +332,12 @@ instruction:
     : "Nothing will be filled in, so don't say it will be.") +
 ```
 
-The result is `{ link, instruction }`. Every lookup tool returns an `instruction` like this when the model needs one. The model reads it right before writing the reply, and follows it more closely than the tool's description.
+The result is `{ link, formHref, instruction }`, and `toModelOutput` leaves `formHref` out of what the model sees. Every lookup tool returns an `instruction` like this when the model needs one. The model reads it right before writing the reply, and follows it more closely than the tool's description.
 
 **27.** Meanwhile, in the browser, the stream has delivered the call and its result. The chat has an assistant message whose parts are a `step-start` and a `tool-getFormLink` part, with no text yet.
 
 - [assistant-widget.tsx:104-116](../../src/features/assistant/ui/assistant-widget.tsx#L104-L116) The widget's `onToolCall` runs for every tool call, and does nothing for any but `getUserLocation` and the actions.
-- [chat-panel.tsx:251-253](../../src/features/assistant/ui/chat-panel.tsx#L251-L253) `getVisibleParts` finds no text or card in the assistant message, so it isn't rendered.
+- [chat-panel.tsx:281-283](../../src/features/assistant/ui/chat-panel.tsx#L281-L283) `getVisibleParts` finds no text or card in the assistant message, so it isn't rendered.
 - `lastPart` is the tool part, not text, so the typing dots stay (step 4's line).
 
 ### On the server: step 2, the reply
@@ -348,14 +347,14 @@ The result is `{ link, instruction }`. Every lookup tool returns an `instruction
 ```md
 Sige! I-tap ang link sa ibaba para ma-file ang complaint mo. Naka-fill in na ang subject, kaya idagdag mo na lang ang detalye at ang lokasyon.
 
-[File a Complaint](/portal/complaint?dialog=report-complaint&prefill=%7B%22subject%22%3A%22Sirang+streetlight%22%7D)
+[File a Complaint](/portal/complaint?dialog=report-complaint)
 ```
 
 Each piece of text goes to the browser as it's written. This step has no tool call, so the run ends and the stream closes.
 
 ### Back in the browser
 
-**29.** [chat-panel.tsx:292-307](../../src/features/assistant/ui/chat-panel.tsx#L292-L307)
+**29.** [chat-panel.tsx:323-339](../../src/features/assistant/ui/chat-panel.tsx#L323-L339)
 
 ```tsx
 return (
@@ -364,14 +363,14 @@ return (
       <MessageResponse
         components={{
           a: ({ href, children }) => (
-            <AssistantLink href={href} onNavigate={onNavigate}>
+            <AssistantLink filledFormHrefs={filledFormHrefs} href={href} onNavigate={onNavigate}>
 ```
 
 Each piece of text adds to the message's text part and re-renders the panel. `getVisibleParts` (lines 61-63) now returns the text part, so it renders with `MessageResponse`, which formats the markdown with Streamdown. `MessageResponse` is memoized on its text ([message.tsx:326-340](../../src/components/ai-elements/message.tsx#L326-L340)), so earlier messages aren't formatted again on every piece.
 
-**30.** [chat-panel.tsx:232-233](../../src/features/assistant/ui/chat-panel.tsx#L232-L233) The last part is now text, so `isTyping` is false and the reply replaces the dots.
+**30.** [chat-panel.tsx:262-263](../../src/features/assistant/ui/chat-panel.tsx#L262-L263) The last part is now text, so `isTyping` is false and the reply replaces the dots.
 
-**31.** [chat-panel.tsx:87](../../src/features/assistant/ui/chat-panel.tsx#L87)
+**31.** [chat-panel.tsx:110](../../src/features/assistant/ui/chat-panel.tsx#L110)
 
 ```tsx
 return <span>{children}</span>;
@@ -381,23 +380,23 @@ Streamdown renders each markdown link with the `a` override, `AssistantLink`. Wh
 
 **32.** Once the link is complete, `AssistantLink` gets the real href:
 
-- [chat-panel.tsx:72-73](../../src/features/assistant/ui/chat-panel.tsx#L72-L73) parses it and keeps only the path and query. A website address the model put in front (`https://barangaymaduya.com/portal/…`) is dropped here.
-- [chat-panel.tsx:74](../../src/features/assistant/ui/chat-panel.tsx#L74) `isPortalHref(path)` ([portal-navigation.ts:147-151](../../src/features/assistant/portal-navigation.ts#L147-L151)) is true, since the path starts with `/portal/complaint?`. Any other link, such as a made-up page or an outside site, stays plain text (step 31).
-- [chat-panel.tsx:75](../../src/features/assistant/ui/chat-panel.tsx#L75) `isPage` is false, since the path has a query.
-- [chat-panel.tsx:76](../../src/features/assistant/ui/chat-panel.tsx#L76) It has `?dialog=`, so the icon is a pen. A link to a record gets an eye, and a link to a page gets an arrow after its label.
-- [chat-panel.tsx:77-85](../../src/features/assistant/ui/chat-panel.tsx#L77-L85) renders a `Button` with a `next/link` `Link` inside.
+- [chat-panel.tsx:95-96](../../src/features/assistant/ui/chat-panel.tsx#L95-L96) parses it and keeps only the path and query. A website address the model put in front (`https://barangaymaduya.com/portal/…`) is dropped here.
+- [chat-panel.tsx:97](../../src/features/assistant/ui/chat-panel.tsx#L97) `isPortalHref(path)` ([portal-navigation.ts:147-151](../../src/features/assistant/portal-navigation.ts#L147-L151)) is true, since the path starts with `/portal/complaint?`. Any other link, such as a made-up page or an outside site, stays plain text (step 31).
+- [chat-panel.tsx:98](../../src/features/assistant/ui/chat-panel.tsx#L98) `isPage` is false, since the path has a query.
+- [chat-panel.tsx:99](../../src/features/assistant/ui/chat-panel.tsx#L99) It has `?dialog=`, so the icon is a pen. A link to a record gets an eye, and a link to a page gets an arrow after its label.
+- [chat-panel.tsx:100-108](../../src/features/assistant/ui/chat-panel.tsx#L100-L108) renders a `Button` with a `next/link` `Link` inside.
 
 **33.** The stream has closed, so `status` becomes `"ready"`, and the stop button turns back into the send button.
 
 ### Tapping the link
 
-**34.** [chat-panel.tsx:79](../../src/features/assistant/ui/chat-panel.tsx#L79)
+**34.** [chat-panel.tsx:102](../../src/features/assistant/ui/chat-panel.tsx#L102)
 
 ```tsx
-<Link href={path} onClick={onNavigate}>
+<Link href={filledFormHrefs.get(url.searchParams.get(DIALOG_SEARCH_PARAM) ?? "") ?? path} onClick={onNavigate}>
 ```
 
-`onNavigate` is `() => setOpen(false)` ([assistant-widget.tsx:191](../../src/features/assistant/ui/assistant-widget.tsx#L191)), which closes the chat so the resident sees the page. `Link` then goes to `/portal/complaint?dialog=report-complaint&prefill=…` without reloading. The portal layout stays mounted, and with it the widget and the conversation.
+`filledFormHrefs` has the `formHref` of each form the tools linked in this conversation (`getFilledFormHrefs`), so the link opens the form with the details filled in. `onNavigate` is `() => setOpen(false)` ([assistant-widget.tsx:191](../../src/features/assistant/ui/assistant-widget.tsx#L191)), which closes the chat so the resident sees the page. `Link` then goes to `/portal/complaint?dialog=report-complaint&prefill=…` without reloading. The portal layout stays mounted, and with it the widget and the conversation.
 
 **35.** [resident-complaint.tsx:10](../../src/components/complaint/resident-complaint.tsx#L10)
 
@@ -526,7 +525,7 @@ Whichever comes first: the location, or a timeout after 30 seconds (`LOCATION_TI
 
 `onToolCall` doesn't wait for this (`.then`, not `await`). As the comment at line 103 says, the stream waits for `onToolCall` to finish, and `addToolOutput` (step 8) waits for the stream, so awaiting the location here would leave each waiting for the other.
 
-**6.** [chat-panel.tsx:223-233](../../src/features/assistant/ui/chat-panel.tsx#L223-L233)
+**6.** [chat-panel.tsx:253-263](../../src/features/assistant/ui/chat-panel.tsx#L253-L263)
 
 ```tsx
 const isGettingLocation =

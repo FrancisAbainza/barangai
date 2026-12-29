@@ -2,6 +2,7 @@ import z from "zod";
 import type { MediaItem } from "@/components/file-uploader";
 import {
   isPastCourtReservationStartTime,
+  FRIDAY_COURT_MESSAGE,
   isFridayCourtReservationDate,
   isBeyondCourtReservationMaxDate,
   COURT_CLOSE,
@@ -38,7 +39,7 @@ export function getCourtReservationFormSchema(isAdmin: boolean) {
     })
     .refine(
       ({ date }) => !isFridayCourtReservationDate(date),
-      { path: ["date"], message: "Court reservations are not available on Fridays." }
+      { path: ["date"], message: FRIDAY_COURT_MESSAGE }
     )
     .refine(
       ({ date }) => !isBeyondCourtReservationMaxDate(date),

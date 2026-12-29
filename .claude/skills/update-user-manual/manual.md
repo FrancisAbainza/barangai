@@ -1,4 +1,4 @@
-@version 1.21 · December 2026
+@version 1.25 · December 2026
 
 @part Introduction
 
@@ -346,7 +346,7 @@ Long lists in the portal, such as news posts, projects and submissions, load mor
 
 ## Maps and directions
 
-Several pages in the Barangay Maduya Portal have maps: the Map tab on the Complaint, Community Hub and Transparency pages, and the location maps inside a complaint's, business's or project's details.
+Several pages in the Barangay Maduya Portal have maps: the Map tab on the Complaint, Community Hub and Transparency pages, and the location maps inside a complaint's, business's, project's or ayuda program's details.
 
 - Click a pin to see a summary of that place. On the Complaint and Community Hub maps, the summary also has **View Details** for its full details.
 - **Directions** draws a driving route from your current location to that place. Your browser asks for permission to use your location, and the portal needs it to draw the route. The route card shows the distance and travel time, and has a button to refresh the route from where you are now and a button to clear it. If no road route can be found, the portal says "Unable to find a route to this location."
@@ -739,13 +739,13 @@ The Court Reservation page lets residents book the barangay court for sports act
 
 ## Checking court availability
 
-To check when the court is free, click **Reserve Court** and pick a **Date** in the form. You can pick any date from today through three months ahead, except Fridays. A timeline of the court's hours, 8:00 AM to 10:00 PM, appears below the date with booked times in red. Under it, the form lists the times "Already booked on this date", or says "No bookings yet on this date." For today's date, hours that have already passed are gray in the timeline. If you only wanted to check the court's availability, close the form. Nothing is reserved until you submit it.
+To check when the court is free, click **Reserve Court** and pick a **Date** in the form. You can pick any date from today through three months ahead, except Fridays, which are Araw ng Kabataan (see Court reservation rules below). A timeline of the court's hours, 8:00 AM to 10:00 PM, appears below the date with booked times in red. Under it, the form lists the times "Already booked on this date", or says "No bookings yet on this date." For today's date, hours that have already passed are gray in the timeline. If you only wanted to check the court's availability, close the form. Nothing is reserved until you submit it.
 
 **Pending** and **Approved** reservations both count as booked. A Pending reservation holds its time while the barangay reviews it, because the resident has already paid. If a reservation is rejected or deleted, its time becomes available again. You can also ask the AI Assistant, for example "Is the court free on Saturday evening?" or "Bakante ba ang court bukas?"
 
 ## Court reservation rules
 
-- **Date:** today through three months ahead, excluding Fridays. Dates before today can't be picked.
+- **Date:** today through three months ahead, excluding Fridays. Fridays are Araw ng Kabataan, when the barangay lets the youth use the covered court freely. Dates before today can't be picked.
 - **Start Time:** any time from 8:00 AM through 9:00 PM, for example 8:00 AM or 4:30 PM. For today's date, it must be later than the current time, or the form shows "Start time must be in the future."
 - **Duration:** whole hours only, at least 1 hour.
 - **End time:** the court is open from 8:00 AM to 10:00 PM, so a reservation must end by 10:00 PM. The Duration list only offers lengths that end by 10:00 PM.
@@ -820,6 +820,7 @@ Each ayuda program you're listed in is a card with the program's name, what you'
 - **Assistance:** what the stub is for, for example 5 kg of rice.
 - **Schedule** and **Venue:** the date, time and place of the distribution.
 - **Claim Deadline:** the last day to claim the ayuda if you miss the distribution.
+- **Location:** the venue on a map, with a **Directions** button that draws a route from where you are. It's shown only if the barangay pinned the venue, and not for a cancelled program. Ayuda given house to house may have no map.
 - **Who Can Claim:** the members of your household or family who can claim the ayuda, if it's given to the whole household or family.
 - **Claimed** and **Claimed By:** when the ayuda was claimed, and who claimed it if it was another member or a representative.
 - **Reason for Cancelling:** why the barangay cancelled the program, if it did.
@@ -1570,11 +1571,14 @@ Click **New Program** on the Ayuda Distribution page, fill in the form, and clic
 - **Description** (optional): beneficiaries can see it.
 - **Given To:** who gets one stub (see Choosing who an ayuda program is given to).
 - **Schedule:** **Distribution Date**, **Start Time**, **End Time** and **Venue**. The end time must be after the start time.
+- **Location** (optional): the venue on the map, so beneficiaries can get directions to it. Click the map to place the pin, drag the pin to adjust it, or click **Use Current Location**. To take the pin off, click **Remove Location**. Leave it blank if the ayuda is given house to house.
 - **Claim Deadline:** the last day to claim for those who miss the distribution. It can't be before the distribution date.
 
-The schedule, venue and deadline can be left blank in a draft, but they're needed before you publish. The message "Draft created. Add its beneficiaries next." confirms the draft, and its page opens.
+The schedule, venue and deadline can be left blank in a draft, but they're needed before you publish. The **Location** is never required. The message "Draft created. Add its beneficiaries next." confirms the draft, and its page opens.
 
-To change a Draft or Scheduled ayuda program, open the three-dots menu at the top of its page and choose **Edit program**. If you change the schedule, venue or deadline of a Scheduled program, beneficiaries who haven't claimed are notified.
+To change a Draft or Scheduled ayuda program, open the three-dots menu at the top of its page and choose **Edit program**. If you change the schedule, venue or deadline of a Scheduled program, beneficiaries who haven't claimed are notified. Changing only the pin in **Location** doesn't notify them.
+
+If an ayuda program has a location, its page has a **View Location** button that opens the map with **Directions**.
 
 ## Choosing who an ayuda program is given to
 
@@ -2074,7 +2078,7 @@ Do these on their own pages, since the assistant can't: deleting records, changi
 
 ## Example questions for admins
 
-Before your first message, the assistant shows "How can I help you today?" with a **Show example questions** button. The admins' examples are "Ano ang kailangan kong asikasuhin ngayon?", "Ipakita ang mga pending na document request.", "Ilang high-priority complaints ang open?", "Mag-draft ng announcement tungkol sa clean-up drive.", "Ilan na ang naka-claim ng ayuda?" and "Ilan ang senior citizens sa bawat purok?". Tap one to ask it, or type your own question.
+Before your first message, the assistant shows "How can I help you today?" with a **Show example questions** button. The admins' examples are "Ipakita ang mga pending na document request.", "Ilang high-priority complaints ang open?", "Ipakita ang mga pending na court reservation.", "Ilan na ang naka-claim ng ayuda?", "Ano ang kailangan kong asikasuhin ngayon?", "Mag-draft ng announcement tungkol sa clean-up drive." and "Ilan ang senior citizens sa bawat purok?". Tap one to ask it, or type your own question.
 
 ## Managing the knowledge base documents
 
@@ -2508,6 +2512,10 @@ You can delete a complaint only while it's **Pending** and no other residents fo
 
 Click Reserve Court on the Court Reservation page and pick the date in the form to see which times are booked, or ask the AI Assistant. You can check and reserve any date from today through three months ahead, except Fridays. Pending and Approved reservations both block a time.
 
+### Why can't I reserve the court on Fridays? (Bakit hindi pwedeng mag-reserve ng court tuwing Biyernes?)
+
+Friday is **Araw ng Kabataan**. The barangay lets the youth use the covered court freely every Friday, so it can't be reserved on that day. Choose another day for your court reservation.
+
 ### Why was part of my reservation charged the night rate?
 
 The day rate is for 8:00 AM to 6:00 PM, and the night rate is for 6:00 PM to 10:00 PM. Any hour that goes past 6:00 PM, even by one minute, is charged the night rate. For example, 5:30 to 6:30 PM is a night-rate hour.
@@ -2549,6 +2557,10 @@ You can't apply for ayuda in the portal. The barangay chooses beneficiaries from
 ### What is my ayuda stub number? (Ano ang stub number ko?)
 
 Open **Ayuda Distribution** in the sidebar and click the program. The stub number looks like AYD-3-12. If you don't have a printed stub, bring this number and a valid ID.
+
+### Where do I claim my ayuda? (Saan kukunin ang ayuda?)
+
+Open **Ayuda Distribution** in the sidebar and click the ayuda program to see its **Venue**. If the barangay pinned the venue on the map, click **Directions** below the map for a route from where you are. If there's no map, go by the venue shown, or ask the Barangay Hall.
 
 ### Can a family member claim my ayuda? (Pwede bang iba ang kumuha ng ayuda ko?)
 

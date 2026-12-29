@@ -1,10 +1,10 @@
 import { tool } from "ai";
 import z from "zod";
-import { getPortalDialogHref, PORTAL_DIALOG_TARGETS, type PortalDialogTargetId } from "@/features/assistant/portal-dialogs";
+import { PORTAL_DIALOG_TARGETS, type PortalDialogTargetId } from "@/features/assistant/portal-dialogs";
 import { PORTAL_ACTION_DEFINITIONS } from "@/features/assistant/portal-actions";
 import type { PortalActionName } from "@/features/assistant/portal-actions/catalog";
 import { FORM_ACTIONS } from "@/features/assistant/portal-actions/form-actions";
-import { markdownLink } from "@/features/assistant/tools/shared/links";
+import { filledFormLink, withoutFormHref } from "@/features/assistant/tools/shared/links";
 
 const FORM_IDS = Object.keys(PORTAL_DIALOG_TARGETS) as PortalDialogTargetId[];
 
@@ -109,14 +109,14 @@ export function buildGetFormLinkTool(role: keyof typeof ROLES) {
       const action = FORM_ACTIONS[form];
       if (action && (await canRun(action.name, { ...action.input, ...values }))) {
         return {
-          link: markdownLink(label, getPortalDialogHref(form, values)),
+          ...filledFormLink(label, form, values),
           instruction: `The user already gave everything ${action.name} needs. If they asked you to do it, call it now instead of giving this link. Give the link only if they asked how to do it, asked for the form, or have a file to attach.`,
         };
       }
 
       const filledIn = Object.entries(values).map(([field, value]) => `${field}: ${value}`);
       return {
-        link: markdownLink(label, getPortalDialogHref(form, values)),
+        ...filledFormLink(label, form, values),
         instruction:
           "Put this link in your reply exactly as it is. The form opens when the user taps it, so don't say you've opened it. " +
           (filledIn.length > 0
@@ -125,5 +125,6 @@ export function buildGetFormLinkTool(role: keyof typeof ROLES) {
           (action ? ` If their next message gives you the details instead, do it for them with ${action.name}, rather than this link again.` : ""),
       };
     },
+    toModelOutput: ({ output }) => withoutFormHref(output),
   });
 }

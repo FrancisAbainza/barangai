@@ -10,6 +10,14 @@ export const AYUDA_VERIFICATION_METHODS = ["Valid ID", "Known to barangay staff"
 const optionalDate = z.union([z.literal(""), z.iso.date("Pick a valid date")]);
 const optionalTime = z.union([z.literal(""), z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Pick a valid time")]);
 
+// Optional even when publishing, since ayuda can be given house to house.
+const optionalLocation = z
+  .object({
+    coordinates: z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }),
+    address: z.string(),
+  })
+  .nullable();
+
 // The schedule can be left blank while the program is a draft (see getScheduleError).
 export const ayudaProgramFormSchema = z
   .object({
@@ -21,6 +29,7 @@ export const ayudaProgramFormSchema = z
     startTime: optionalTime,
     endTime: optionalTime,
     venue: z.string().trim().max(255),
+    location: optionalLocation,
     claimDeadline: optionalDate,
   })
   .refine(({ startTime, endTime }) => !startTime || !endTime || endTime > startTime, {

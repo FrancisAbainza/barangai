@@ -62,13 +62,36 @@ function getVisibleParts(message: UIMessage) {
   return message.parts.filter((part) => (part.type === "text" ? part.text.trim() : getActionCall(part)));
 }
 
+// The forms the assistant's tools linked with details filled in, by dialog id, up to the message at
+// `index`. The model's own link leaves the details out (filledFormLink in ../tools/shared/links.ts).
+function getFilledFormHrefs(messages: UIMessage[], index: number) {
+  const hrefs = new Map<string, string>();
+  for (const part of messages.slice(0, index + 1).flatMap((message) => message.parts)) {
+    if (!isToolUIPart(part) || part.state !== "output-available") continue;
+    const formHref = (part.output as { formHref?: string } | undefined)?.formHref;
+    const dialog = formHref && new URL(formHref, "http://localhost").searchParams.get(DIALOG_SEARCH_PARAM);
+    if (dialog) hrefs.set(dialog, formHref);
+  }
+  return hrefs;
+}
+
 // The reply's links to portal pages (../tools/shared/links.ts) show as buttons: to a form, to
 // one record on a page (a submission, business, post or project), or to the page itself, whose icon
 // goes after its label ("Document Request →"). Clicking one closes the chat so the user sees the
 // page. The model sometimes puts a made-up website address in front ("https://barangaymaduya.com/portal/news"),
 // so that's dropped. Any other link, or one still streaming in, stays plain text: the assistant
 // only links to the portal, so anything else is made up.
-function AssistantLink({ href = "", children, onNavigate }: { href?: string; children?: ReactNode; onNavigate: () => void }) {
+function AssistantLink({
+  href = "",
+  children,
+  filledFormHrefs,
+  onNavigate,
+}: {
+  href?: string;
+  children?: ReactNode;
+  filledFormHrefs: Map<string, string>;
+  onNavigate: () => void;
+}) {
   const url = URL.canParse(href, "http://localhost") ? new URL(href, "http://localhost") : null;
   const path = url ? url.pathname + url.search : "";
   if (url && isPortalHref(path)) {
@@ -76,7 +99,7 @@ function AssistantLink({ href = "", children, onNavigate }: { href?: string; chi
     const Icon = url.searchParams.has(DIALOG_SEARCH_PARAM) ? SquarePenIcon : isPage ? ArrowRightIcon : EyeIcon;
     return (
       <Button asChild className="my-0.5 mr-1 max-w-full align-middle" size="sm">
-        <Link href={path} onClick={onNavigate}>
+        <Link href={filledFormHrefs.get(url.searchParams.get(DIALOG_SEARCH_PARAM) ?? "") ?? path} onClick={onNavigate}>
           {!isPage && <Icon />}
           <span className="truncate">{children}</span>
           {isPage && <Icon />}
@@ -87,26 +110,33 @@ function AssistantLink({ href = "", children, onNavigate }: { href?: string; chi
   return <span>{children}</span>;
 }
 
+// Streamdown's headings are sized for a full page, and its lists wrap under the number or bullet.
+const REPLY_CLASS_NAME =
+  "[&_:is(h1,h2,h3,h4,h5,h6)]:mt-4 [&_:is(h1,h2,h3,h4,h5,h6)]:mb-1 [&_:is(h1,h2,h3,h4,h5,h6)]:text-base " +
+  "[&_:is(ol,ul)]:list-outside [&_:is(ol,ul)]:pl-5";
+
 type SuggestedPrompt = { icon: LucideIcon; text: string };
 
 // Examples of what the user can ask, shown before the first message once they ask for them. Each
-// one is something the role's system prompt covers, from a plain question to opening a form.
+// one is something the role's system prompt covers, from a plain question to opening a form. The four
+// main services come first: document requests, complaints, court reservations and ayuda.
 const RESIDENT_SUGGESTED_PROMPTS: SuggestedPrompt[] = [
   { icon: FileTextIcon, text: "Paano mag-request ng barangay clearance?" },
   { icon: MessageSquareWarningIcon, text: "Gusto kong mag-file ng complaint tungkol sa sirang streetlight." },
-  { icon: ClipboardListIcon, text: "Ano na ang status ng mga document request ko?" },
-  { icon: HandHeartIcon, text: "Kasama ba ako sa ayuda?" },
-  { icon: SquarePenIcon, text: "Mag-request ng Certificate of Residency para sa akin." },
   { icon: SportShoeIcon, text: "Bakante ba ang court sa Sabado ng gabi?" },
+  { icon: HandHeartIcon, text: "Kasama ba ako sa ayuda?" },
+  { icon: ClipboardListIcon, text: "Ano na ang status ng mga document request ko?" },
+  { icon: SquarePenIcon, text: "Mag-request ng Certificate of Residency para sa akin." },
   { icon: StoreIcon, text: "Saan ang pinakamalapit na karinderya?" },
 ];
 
 const ADMIN_SUGGESTED_PROMPTS: SuggestedPrompt[] = [
-  { icon: ClipboardListIcon, text: "Ano ang kailangan kong asikasuhin ngayon?" },
   { icon: FileTextIcon, text: "Ipakita ang mga pending na document request." },
   { icon: MessageSquareWarningIcon, text: "Ilang high-priority complaints ang open?" },
-  { icon: MegaphoneIcon, text: "Mag-draft ng announcement tungkol sa clean-up drive." },
+  { icon: SportShoeIcon, text: "Ipakita ang mga pending na court reservation." },
   { icon: HandHeartIcon, text: "Ilan na ang naka-claim ng ayuda?" },
+  { icon: ClipboardListIcon, text: "Ano ang kailangan kong asikasuhin ngayon?" },
+  { icon: MegaphoneIcon, text: "Mag-draft ng announcement tungkol sa clean-up drive." },
   { icon: UsersIcon, text: "Ilan ang senior citizens sa bawat purok?" },
 ];
 
@@ -247,7 +277,7 @@ export function ChatPanel({
       ) : (
         <Conversation className="-mx-6 flex-1 px-6">
           <ConversationContent>
-            {messages.map((message) => {
+            {messages.map((message, messageIndex) => {
               const parts = getVisibleParts(message);
               // A reply that has only called tools so far has nothing to show. The typing indicator stands in for it.
               if (parts.length === 0) return null;
@@ -266,6 +296,7 @@ export function ChatPanel({
                 );
               }
 
+              const filledFormHrefs = getFilledFormHrefs(messages, messageIndex);
               return (
                 <Message from={message.role} key={message.id}>
                   {parts.map((part, index) => {
@@ -293,9 +324,10 @@ export function ChatPanel({
                       part.type === "text" && (
                         <MessageContent key={index}>
                           <MessageResponse
+                            className={REPLY_CLASS_NAME}
                             components={{
                               a: ({ href, children }) => (
-                                <AssistantLink href={href} onNavigate={onNavigate}>
+                                <AssistantLink filledFormHrefs={filledFormHrefs} href={href} onNavigate={onNavigate}>
                                   {children}
                                 </AssistantLink>
                               ),

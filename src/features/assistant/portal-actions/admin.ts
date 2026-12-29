@@ -333,6 +333,7 @@ const createAyudaProgram = defineAction({
       startTime: "",
       endTime: "",
       venue: "",
+      location: null,
       claimDeadline: "",
       ...input,
     });

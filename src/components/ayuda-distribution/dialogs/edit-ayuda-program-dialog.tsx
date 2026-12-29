@@ -40,6 +40,7 @@ export default function EditAyudaProgramDialog({ program, open, onOpenChange }: 
             startTime: program.startTime ?? "",
             endTime: program.endTime ?? "",
             venue: program.venue ?? "",
+            location: program.location,
             claimDeadline: program.claimDeadline ?? "",
           }}
           isGivenToLocked={program.listed + program.removed > 0}
