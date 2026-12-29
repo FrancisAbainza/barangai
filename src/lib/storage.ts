@@ -28,6 +28,7 @@ export const PRIVATE_UPLOAD_PREFIXES = [
   "community-hub/rejection-attachments",
   "knowledge-base",
   "rbi-registry",
+  "ayuda/authorizations",
 ] as const;
 
 export type UploadPrefix = (typeof PUBLIC_UPLOAD_PREFIXES)[number] | (typeof PRIVATE_UPLOAD_PREFIXES)[number];

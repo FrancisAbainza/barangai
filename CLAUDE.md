@@ -71,9 +71,13 @@ Residents pay the barangay's GCash number, from GCash or another e-wallet or ban
 
 The receipt's reference number is saved as `paymentReferenceNumber` (not the `DR-12` kind). `src/lib/payment-reference-check.ts` finds one already used for a document request or court reservation, except a rejected one, since those residents submit again with the same payment. Any other paid submission needs its table added there, its own partial unique index, and `useReceiptReading` in its form.
 
+### Ayuda distribution
+
+Admins build a program's masterlist from the RBI, publish it, and record who claimed (`src/actions/ayuda.ts`, with the matching rules in `src/lib/pages/ayuda.ts`). Residents don't apply, and no one outside the RBI can be added. A program is given to each person, household or family (`givenTo`), and `groupPeople` splits the RBI by its household or family number (a family number is unique in the barangay, and a family can span households): each row is one stub, listed under the head with the rest in `members`. That choice can't change until a draft's masterlist is cleared. Beneficiaries are copies of RBI records, since each upload replaces those, and have no `userId`: `getAyudaIdentityKey` (`src/lib/ayuda.ts`) finds their account by email and name. For the same reason, `deleteAllUserData` leaves masterlists alone. Stub numbers are never reused, and `releaseAyuda` checks everything in its `UPDATE` so a stub can't be claimed twice. The printouts are in `/ayuda-print`, outside the portal layout, whose fixed height would cut them off.
+
 ### File storage
 
-The browser uploads straight to R2 with presigned URLs from `/api/r2`, using the helpers in `src/lib/storage.ts`. Every upload location must be listed there in `PUBLIC_UPLOAD_PREFIXES` (anyone can view, only admins can upload) or `PRIVATE_UPLOAD_PREFIXES`, or the upload is rejected. Files are stored in JSON columns as `Omit<MediaItem, "file">[]`. Any signed-in user with the key can read a private file, except `rbi-registry/` (and its old name `rbim-registry/`), which is admin-only.
+The browser uploads straight to R2 with presigned URLs from `/api/r2`, using the helpers in `src/lib/storage.ts`. Every upload location must be listed there in `PUBLIC_UPLOAD_PREFIXES` (anyone can view, only admins can upload) or `PRIVATE_UPLOAD_PREFIXES`, or the upload is rejected. Files are stored in JSON columns as `Omit<MediaItem, "file">[]`. Any signed-in user with the key can read a private file, except those under `ADMIN_ONLY_PREFIXES` in the `/api/r2` route: `rbi-registry/` (and its old name `rbim-registry/`) and `ayuda/authorizations/`.
 
 ### Dialogs in the URL
 
@@ -88,7 +92,7 @@ The text model and its settings are in `src/lib/openai.ts`, which the assistant 
 ## Documentation
 
 - `README.md` covers setup of each external service. Its environment variable list omits `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `CRON_SECRET`.
-- `docs/walkthroughs/` traces the main flows (document requests, complaints, court reservations, businesses, push notifications, the assistant) in the order the code runs.
+- `docs/walkthroughs/` traces the main flows (document requests, complaints, court reservations, businesses, ayuda distribution, push notifications, the assistant) in the order the code runs.
 
 ## Skills
 

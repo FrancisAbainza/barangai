@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, FileText, MessageSquareWarning, SportShoe, Store } from "lucide-react";
+import { ChevronRight, FileText, HandHeart, MessageSquareWarning, SportShoe, Store } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { markNotificationRead } from "@/actions/notifications";
 import {
@@ -15,6 +15,7 @@ import { statusBadgeVariant as documentRequestBadgeVariant } from "@/lib/pages/d
 import { statusBadgeVariant as businessBadgeVariant } from "@/lib/pages/business";
 import { statusBadgeVariant as courtReservationBadgeVariant } from "@/lib/pages/court-reservations";
 import { statusBadgeVariant as complaintBadgeVariant } from "@/lib/pages/complaints";
+import { ayudaNotificationBadgeVariant } from "@/lib/pages/ayuda";
 import { cn } from "@/lib/utils";
 import type { Business, Complaint, CourtReservation, DocumentRequest, Notification } from "@/db/schema";
 
@@ -23,10 +24,11 @@ const TYPE_ICONS = {
   "community-hub": Store,
   "court-reservation": SportShoe,
   complaint: MessageSquareWarning,
+  ayuda: HandHeart,
 } as const satisfies Record<Notification["type"], unknown>;
 
 // `status` is stored as text, but it always holds a value of the matching domain's status enum,
-// or "Deleted".
+// or "Deleted". Ayuda notifications have a few of their own.
 function statusBadgeVariant({ type, status }: Notification) {
   if (status === DELETED_NOTIFICATION_STATUS) return "destructive";
   switch (type) {
@@ -38,6 +40,8 @@ function statusBadgeVariant({ type, status }: Notification) {
       return courtReservationBadgeVariant(status as CourtReservation["status"]);
     case "complaint":
       return complaintBadgeVariant(status as Complaint["status"]);
+    case "ayuda":
+      return ayudaNotificationBadgeVariant(status);
   }
 }
 

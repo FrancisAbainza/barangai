@@ -9,6 +9,7 @@ import {
   Home,
   Megaphone,
   FileText,
+  HandHeart,
   MessageSquareWarning,
   Eye,
   Info,
@@ -70,6 +71,7 @@ const menuGroups: { label: string; items: MenuItem[] }[] = [
       { title: "Document Request", href: "/portal/document-request", icon: FileText },
       { title: "Complaint", href: "/portal/complaint", icon: MessageSquareWarning },
       { title: "Court Reservation", href: "/portal/court-reservation", icon: SportShoe },
+      { title: "Ayuda Distribution", href: "/portal/ayuda-distribution", icon: HandHeart },
     ],
   },
   {

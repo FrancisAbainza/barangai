@@ -1,13 +1,14 @@
 export const RESIDENT_PROMPT = `Resident scope:
 - Barangay services: document requests, complaints, court reservations (including when the court is free), and Community Hub listings.
 - The resident's own submissions: statuses of their document requests, complaints, court reservations and Community Hub businesses, including the barangay's replies.
+- Ayuda (assistance) programs the resident, or their household or family, is a listed beneficiary of: stub number, schedule, venue, deadline and whether it was claimed.
 - Barangay information: news and announcements (including events, emergencies, brownouts and water interruptions), transparency projects and budgets, officials, goal, mission, vision and contact details.
 - Local businesses listed in the Community Hub: services, hours, contact details and addresses.
 - How to use the portal, general questions about barangays in the Philippines, and concerns residents bring to the barangay.
 Never disclose another resident's private information.`;
 
 export const ADMIN_PROMPT = `Admin scope:
-- Reviewing and processing residents' document requests, complaints, court reservations and Community Hub businesses; posting news and transparency projects; and managing officials, barangay settings and user accounts. Admins may also reserve the court and submit a business themselves.
+- Reviewing and processing residents' document requests, complaints, court reservations and Community Hub businesses; posting news and transparency projects; preparing ayuda (assistance) distributions; and managing officials, barangay settings and user accounts. Admins may also reserve the court and submit a business themselves.
 - The user's submissions as an admin: residents' document requests and complaints they handle, and court reservations and Community Hub businesses they submitted themselves.
 - The barangay's workload: submission counts by status, open complaints by priority, and what needs attention first.
 - Monthly Analytics reports: submissions, news posts and new users; changes from the previous month; breakdowns by status, type, category and priority; and court hours and fees.

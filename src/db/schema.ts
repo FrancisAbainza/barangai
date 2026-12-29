@@ -28,6 +28,13 @@ import { TRANSPARENCY_CATEGORIES } from "@/schemas/transparency-schema";
 import { BUSINESS_CATEGORIES, BUSINESS_STATUSES, type OperatingHours } from "@/schemas/business-schema";
 import { COURT_RESERVATION_STATUSES } from "@/schemas/court-reservation-schema";
 import {
+  AYUDA_BENEFICIARY_STATUSES,
+  AYUDA_PROGRAM_STATUSES,
+  AYUDA_RECIPIENTS,
+  AYUDA_VERIFICATION_METHODS,
+  type AyudaCriteria,
+} from "@/schemas/ayuda-schema";
+import {
   barangayAddress,
   barangayEmail,
   barangayGoal,
@@ -392,17 +399,121 @@ export const courtReservationsTable = pgTable(
 
 export type CourtReservation = typeof courtReservationsTable.$inferSelect;
 
+export const ayudaProgramStatusEnum = pgEnum("ayuda_program_status", AYUDA_PROGRAM_STATUSES);
+export const ayudaBeneficiaryStatusEnum = pgEnum("ayuda_beneficiary_status", AYUDA_BENEFICIARY_STATUSES);
+export const ayudaRecipientEnum = pgEnum("ayuda_recipient", AYUDA_RECIPIENTS);
+export const ayudaVerificationMethodEnum = pgEnum("ayuda_verification_method", AYUDA_VERIFICATION_METHODS);
+
+// One distribution of assistance (ayuda). The schedule can be blank only while it's a Draft.
+export const ayudaProgramsTable = pgTable("ayuda_programs", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  name: varchar({ length: 255 }).notNull(),
+  // What each stub is for, e.g. "5 kg of rice".
+  assistance: varchar({ length: 255 }).notNull(),
+  description: text().notNull().default(""),
+  // The filters last used to list people from the RBI.
+  criteria: json().$type<AyudaCriteria>(),
+  givenTo: ayudaRecipientEnum().notNull().default("Person"),
+  distributionDate: date(),
+  // 24-hour "HH:MM".
+  startTime: varchar({ length: 5 }),
+  endTime: varchar({ length: 5 }),
+  venue: varchar({ length: 255 }),
+  claimDeadline: date(),
+  status: ayudaProgramStatusEnum().notNull().default("Draft"),
+  cancellationReason: text(),
+  // The last stub number given out. Numbers are never used again, even after a stub is cancelled.
+  lastStubNumber: integer().notNull().default(0),
+  authorId: varchar({ length: 255 }).notNull(),
+  createdAt: timestamp().notNull().defaultNow(),
+  updatedAt: timestamp().notNull().defaultNow(),
+});
+
+export type AyudaProgram = typeof ayudaProgramsTable.$inferSelect;
+
+// Someone in the same household or family as the person listed.
+export type AyudaMember = {
+  name: string;
+  personKey: string;
+  firstName: string;
+  lastName: string;
+  dateOfBirth: string | null;
+  relationship: string | null;
+  mobileNumber: string | null;
+  email: string;
+};
+
+// A program's masterlist, with one row for each stub. For a household or family, the row is its head
+// and the rest are in `members`. The details are copied from the RBI when the person is listed, since
+// every RBI upload replaces its records, and this has to stay as it was for auditing. A resident's
+// account is found by email and name (see src/lib/ayuda.ts), so there's no userId here.
+export const ayudaBeneficiariesTable = pgTable(
+  "ayuda_beneficiaries",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    programId: integer()
+      .notNull()
+      .references(() => ayudaProgramsTable.id, { onDelete: "cascade" }),
+    // Keeps a person from being listed twice (see getPersonKey in src/lib/pages/ayuda.ts).
+    personKey: text().notNull(),
+    lastName: text().notNull(),
+    firstName: text().notNull(),
+    middleName: text(),
+    extensionName: text(),
+    dateOfBirth: date(),
+    address: text().notNull(),
+    purok: text(),
+    householdNumber: text(),
+    familyNumber: text(),
+    // Keeps a household or family from being listed twice (see getGroupKey). Null for a person, or
+    // without the numbers in the RBI.
+    groupKey: text(),
+    members: json().$type<AyudaMember[]>().notNull().default([]),
+    sectorCode: text(),
+    mobileNumber: text(),
+    email: text(),
+    status: ayudaBeneficiaryStatusEnum().notNull().default("Unclaimed"),
+    removalReason: text(),
+    // Null until the program is published, and while the person is removed.
+    stubNumber: integer(),
+    // Cancelled stubs: lost ones that were reissued, and those of removed people.
+    previousStubNumbers: json().$type<number[]>().notNull().default([]),
+    // The rest is only set while the status is "Claimed".
+    claimedAt: timestamp(),
+    releasedBy: varchar({ length: 255 }),
+    verificationMethod: ayudaVerificationMethodEnum(),
+    verificationNote: text(),
+    // Only set when a listed member claimed.
+    claimedByMember: varchar({ length: 255 }),
+    // Only set when someone outside the list claimed for the beneficiary.
+    representativeName: varchar({ length: 255 }),
+    representativeReason: text(),
+    approvedBy: varchar({ length: 255 }),
+    authorizationDocuments: json().$type<Omit<MediaItem, "file">[]>().notNull().default([]),
+    createdAt: timestamp().notNull().defaultNow(),
+    updatedAt: timestamp().notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("ayuda_beneficiaries_program_id_person_key_idx").on(table.programId, table.personKey),
+    uniqueIndex("ayuda_beneficiaries_program_id_group_key_idx").on(table.programId, table.groupKey),
+    uniqueIndex("ayuda_beneficiaries_program_id_stub_number_idx").on(table.programId, table.stubNumber),
+  ]
+);
+
+export type AyudaBeneficiary = typeof ayudaBeneficiariesTable.$inferSelect;
+
 export const notificationTypeEnum = pgEnum("notification_type", [
   "document-request",
   "community-hub",
   "court-reservation",
   "complaint",
+  "ayuda",
 ]);
 
 // Sent to a resident when an admin changes the status of one of their submissions or deletes
 // it (see notifyStatusChange and notifyDeletion in src/lib/notify.ts). `referenceId` is the id
 // of the row in the table matching `type`; it has no FK since it points at one of several
-// tables, and a deleted submission's notifications are kept. `message` and `status` are
+// tables, and a deleted submission's notifications are kept. For "ayuda" it's the program's id. `message` and `status` are
 // snapshots taken when the notification was sent (`status` is "Deleted" for a deletion).
 export const notificationsTable = pgTable(
   "notifications",

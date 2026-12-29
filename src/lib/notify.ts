@@ -2,7 +2,13 @@
 import { after } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db/config";
-import { notificationsTable, type Notification } from "@/db/schema";
+import {
+  notificationsTable,
+  residentProfilesTable,
+  type AyudaBeneficiary,
+  type Notification,
+} from "@/db/schema";
+import { getAyudaIdentityKey } from "@/lib/ayuda";
 import { getUserDisplayInfoMap } from "@/lib/clerk-users";
 import { DELETED_NOTIFICATION_STATUS, getNotificationHref } from "@/lib/pages/notifications";
 import { sendPushNotifications } from "@/lib/push";
@@ -35,6 +41,15 @@ async function notify(
       message: `A ${subject} you're following ${change}.`,
     })),
   ].filter((recipient) => recipient.userId !== actorId);
+
+  await sendToResidents(candidates, { type, referenceId, status });
+}
+
+// Saves the notifications of the candidates who aren't admins, and sends them to their phones.
+async function sendToResidents(
+  candidates: { userId: string; message: string }[],
+  { type, referenceId, status }: Pick<Notification, "type" | "referenceId" | "status">
+) {
   if (candidates.length === 0) return;
 
   const users = await getUserDisplayInfoMap(candidates.map((recipient) => recipient.userId));
@@ -80,4 +95,47 @@ export async function deleteNotificationsFor(type: Notification["type"], referen
         eq(notificationsTable.userId, userId)
       )
     );
+}
+
+// getUserDisplayInfoMap's limit.
+const AYUDA_NOTIFICATION_BATCH_SIZE = 100;
+
+// Notifies the beneficiaries of an ayuda program who have a verified account, each with their own
+// message. Everyone in a listed household or family is notified. Most of a masterlist may have none, and those are told outside the portal.
+export async function notifyAyudaBeneficiaries({
+  programId,
+  status,
+  beneficiaries,
+  getMessage,
+}: {
+  programId: number;
+  status: string;
+  beneficiaries: AyudaBeneficiary[];
+  getMessage: (beneficiary: AyudaBeneficiary) => string;
+}) {
+  const profiles = await db
+    .select({
+      userId: residentProfilesTable.userId,
+      email: residentProfilesTable.email,
+      firstName: residentProfilesTable.firstName,
+      lastName: residentProfilesTable.lastName,
+    })
+    .from(residentProfilesTable)
+    .where(eq(residentProfilesTable.status, "Verified"));
+  const userIds = new Map(profiles.map((profile) => [getAyudaIdentityKey(profile), profile.userId]));
+
+  const candidates = beneficiaries.flatMap((beneficiary) => {
+    const accounts = [beneficiary, ...beneficiary.members].flatMap(
+      (person) => (person.email && userIds.get(getAyudaIdentityKey(person))) || []
+    );
+    return [...new Set(accounts)].map((userId) => ({ userId, message: getMessage(beneficiary) }));
+  });
+
+  for (let i = 0; i < candidates.length; i += AYUDA_NOTIFICATION_BATCH_SIZE) {
+    await sendToResidents(candidates.slice(i, i + AYUDA_NOTIFICATION_BATCH_SIZE), {
+      type: "ayuda",
+      referenceId: programId,
+      status,
+    });
+  }
 }

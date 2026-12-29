@@ -7,6 +7,7 @@ export const NOTIFICATION_TYPE_CONFIG = {
   "community-hub": { label: "Community Hub", page: "community-hub" },
   "court-reservation": { label: "Court Reservation", page: "court-reservation" },
   complaint: { label: "Complaint", page: "complaint" },
+  ayuda: { label: "Ayuda Distribution", page: "ayuda-distribution" },
 } as const satisfies Record<Notification["type"], { label: string; page: PortalNavigationTargetId }>;
 
 export const NOTIFICATION_TYPES = Object.keys(NOTIFICATION_TYPE_CONFIG) as Notification["type"][];

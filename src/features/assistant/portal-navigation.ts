@@ -32,6 +32,16 @@ export const PORTAL_NAVIGATION_TARGETS = {
         "Review residents' court reservations, or reserve the court. Its filters can show only the ones the user is handling.",
     },
   },
+  "ayuda-distribution": {
+    label: "Ayuda Distribution",
+    href: "/portal/ayuda-distribution",
+    for: {
+      resident:
+        "See the ayuda (assistance) programs the user, or their household or family, is a listed beneficiary of, with their stub number, schedule, venue and claim deadline. Residents can't apply for ayuda here.",
+      admin:
+        "Create ayuda (assistance) programs, build each one's masterlist from the RBI, set its schedule, print its stubs and logbook, and record who claimed.",
+    },
+  },
   "community-hub": {
     label: "Community Hub",
     href: "/portal/community-hub",
@@ -88,7 +98,7 @@ export const PORTAL_NAVIGATION_TARGETS = {
     href: "/portal/notifications",
     for: {
       resident:
-        "View updates on the status of your document requests, community hub businesses, court reservations, and complaints, and turn on phone notifications for them.",
+        "View updates on the status of your document requests, community hub businesses, court reservations, complaints, and ayuda, and turn on phone notifications for them.",
     },
   },
   analytics: {

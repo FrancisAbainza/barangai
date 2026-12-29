@@ -7,6 +7,7 @@ export const AUDIT_ENTITY_LABELS = {
   complaint: "Complaint",
   "court-reservation": "Court Reservation",
   business: "Community Hub",
+  "ayuda-program": "Ayuda Distribution",
   news: "News & Announcements",
   "transparency-project": "Transparency",
   official: "Officials",
@@ -22,6 +23,8 @@ export const AUDIT_ACTION_LABELS = {
   "status-changed": "Status Changed",
   reordered: "Reordered",
   replaced: "Replaced",
+  released: "Released",
+  reissued: "Reissued",
   "role-changed": "Role Changed",
   banned: "Banned",
   unbanned: "Unbanned",
@@ -58,6 +61,8 @@ export function getAuditLogHref({ action, entityType, entityId }: Pick<AuditLog,
       return getSubmissionDialogHref("court-reservation", Number(entityId));
     case "business":
       return getSubmissionDialogHref("community-hub", Number(entityId));
+    case "ayuda-program":
+      return `/portal/ayuda-distribution/${entityId}`;
     case "news":
       return `/portal/news/${entityId}`;
     case "transparency-project":

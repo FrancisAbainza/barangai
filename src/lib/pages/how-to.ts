@@ -200,7 +200,8 @@ export const SOLO_PARENT_REQUIREMENTS: GuideRequirements[] = [
 export const AYUDA_STEPS: GuideStep[] = [
   {
     title: "Wait for the announcement",
-    detail: "The barangay tells beneficiaries the schedule and venue by text, social media or announcement.",
+    detail:
+      "The barangay tells beneficiaries the schedule and venue by text, social media or announcement. If you have a portal account, the Ayuda Distribution page also shows your stub number and schedule.",
   },
   { title: "Get your stub if one is given out", detail: "Keep it safe until the day of the distribution." },
   {
@@ -228,7 +229,7 @@ export const AYUDA_NOTES = [
   {
     title: "Lost your stub or missed the date?",
     detail:
-      "Tell the barangay before the announced deadline. Your stub can be reissued for a valid reason, such as illness. Unclaimed ayuda isn't given to someone else without proper documents and approval.",
+      "Tell the barangay before the announced deadline. Your stub can be reissued for a valid reason, such as illness. If the ayuda is for your household or family, any member on the list can claim it with a valid ID. It isn't given to anyone else without proper documents and approval.",
   },
 ];
 

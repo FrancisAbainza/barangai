@@ -163,6 +163,18 @@ export const PORTAL_DIALOG_TARGETS = {
       socialMediaLink: z.string(),
     }),
   },
+  "create-ayuda-program": {
+    label: "Create an Ayuda Program",
+    page: "ayuda-distribution",
+    description: "Start a draft ayuda (assistance) distribution program.",
+    audience: "admin",
+    prefill: z.object({
+      name: z.string(),
+      assistance: z.string().describe('what each beneficiary receives, e.g. "5 kg of rice"'),
+      description: z.string(),
+      venue: z.string(),
+    }),
+  },
   "create-news": {
     label: "Create a News Post",
     page: "news",

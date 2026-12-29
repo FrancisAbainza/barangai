@@ -2,11 +2,14 @@ import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
 import { NextResponse } from 'next/server'
 import { isAdminRole, isSuperAdminRole } from '@/lib/roles'
 
-const isProtectedRoute = createRouteMatcher(['/portal(.*)', '/verification(.*)'])
+const isProtectedRoute = createRouteMatcher(['/portal(.*)', '/verification(.*)', '/ayuda-print(.*)'])
 const isAdminRoute = createRouteMatcher([
   "/portal/analytics(.*)",
   "/portal/user-management(.*)",
   "/portal/barangay-settings(.*)",
+  // A program's masterlist. Residents see their own stubs on /portal/ayuda-distribution.
+  "/portal/ayuda-distribution/:id",
+  "/ayuda-print(.*)",
 ]);
 const isSuperAdminRoute = createRouteMatcher(["/portal/audit-logs(.*)"]);
 const isResidentOnlyRoute = createRouteMatcher(["/portal/notifications(.*)"]);
