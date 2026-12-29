@@ -28,13 +28,19 @@ export const operatingHoursSchema = z.object({
 export type OperatingHours = z.infer<typeof operatingHoursSchema>;
 
 export const businessFormSchema = z.object({
-  name: z.string().min(3, "Name must be at least 3 characters"),
+  name: z.string().min(3, "Name must be at least 3 characters").max(255, "Name must be 255 characters or less"),
   description: z.string().min(10, "Description must be at least 10 characters"),
   category: z.enum(BUSINESS_CATEGORIES),
   customCategory: z.string().trim().max(80, "Custom category must be 80 characters or less").optional(),
   // 10 to 12 digits, with an optional leading + for numbers like +639171234567.
   contactNumber: z.string().regex(/^\+?\d{10,12}$/, "Enter a valid contact number"),
-  socialMediaLink: z.string().url("Enter a valid URL").optional().or(z.literal("")),
+  socialMediaLink: z
+    .string()
+    .url("Enter a valid URL")
+    .max(255, "Link must be 255 characters or less")
+    // Shown as a link to other residents, so a "javascript:" one can't be allowed.
+    .refine((value) => /^https?:\/\//i.test(value), "Enter a link that starts with https://")
+    .optional().or(z.literal("")),
   operatingHours: operatingHoursSchema,
   photos: z.array(z.custom<MediaItem>()).max(10, "Only up to 10 photos are allowed").optional(),
   permit: z

@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { addNewsComment, deleteNewsComment, getNewsComments } from "@/actions/news";
 import type { NewsCommentWithAuthor, NewsWithAuthor } from "@/actions/news";
+import { COMMENT_MAX_LENGTH } from "@/lib/comments";
 import { isAdminRole } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 
@@ -34,6 +35,9 @@ function Avatar({ src, alt }: { src: string; alt: string }) {
     </div>
   );
 }
+
+// Phones and tablets can't hover, so they always show the buttons.
+const REVEAL_ON_HOVER = "pointer-fine:opacity-0 group-hover:opacity-100 focus-visible:opacity-100";
 
 function CommentItem({
   comment,
@@ -80,16 +84,17 @@ function CommentItem({
               onClick={() => onReply(comment)}
               className={cn(
                 "text-xs text-muted-foreground hover:text-foreground transition-opacity",
-                isReplying ? "opacity-100 text-foreground" : "opacity-0 group-hover:opacity-100"
+                isReplying ? "opacity-100 text-foreground" : REVEAL_ON_HOVER
               )}
             >
               Reply
             </button>
           )}
-          {isOwn && (
+          {/* Admins can remove other users' comments too. */}
+          {(isOwn || isAdmin) && (
             <button
               onClick={() => onDelete(comment.id)}
-              className="text-xs text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-destructive transition-opacity"
+              className={cn("text-xs text-muted-foreground hover:text-destructive transition-opacity", REVEAL_ON_HOVER)}
             >
               Delete
             </button>
@@ -266,6 +271,7 @@ export default function CommentsDialog({
                       autoFocus
                       value={replyContent}
                       onChange={(e) => setReplyContent(e.target.value)}
+                      maxLength={COMMENT_MAX_LENGTH}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" && !e.shiftKey) {
                           e.preventDefault();
@@ -301,6 +307,7 @@ export default function CommentsDialog({
             <Textarea
               value={content}
               onChange={(e) => setContent(e.target.value)}
+              maxLength={COMMENT_MAX_LENGTH}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();

@@ -27,6 +27,21 @@ export async function requireSuperAdmin() {
   return userId;
 }
 
+// For what a resident can do once their profile is Verified, such as commenting. It doesn't recheck the
+// RBI like requireSubmitter does.
+export async function requireVerified() {
+  const { userId, isAdmin } = await getAuthRole();
+  if (!userId) throw new Error("Unauthorized");
+  if (!isAdmin) {
+    const [profile] = await db
+      .select({ status: residentProfilesTable.status })
+      .from(residentProfilesTable)
+      .where(eq(residentProfilesTable.userId, userId));
+    if (profile?.status !== "Verified") throw new Error("Forbidden");
+  }
+  return { userId, isAdmin };
+}
+
 // For actions that submit a request. Residents need saved Resident Credentials, which the service
 // pages also require before showing their forms. Admins have none and are let through.
 export async function requireSubmitter() {

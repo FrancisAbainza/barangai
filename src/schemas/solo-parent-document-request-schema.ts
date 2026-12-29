@@ -17,7 +17,7 @@ export const SOLO_PARENT_DELIVERY_METHODS = [
 export const soloParentDocumentRequestFormSchema = z
   .object({
     purpose: z.enum(SOLO_PARENT_REQUEST_PURPOSES),
-    otherPurpose: z.string().optional(),
+    otherPurpose: z.string().max(255, "Purpose must be 255 characters or less").optional(),
     situationDescription: z
       .string()
       .trim()

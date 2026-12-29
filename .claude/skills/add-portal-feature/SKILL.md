@@ -27,7 +27,7 @@ Pick the sections that apply, copy their items into a task list, then finish wit
 
 - [ ] Start with `requireAdmin`, `requireSuperAdmin`, `requireSubmitter` or `getAuthRole`. The page's role check only hides the UI.
 - [ ] For a resident's own record, check that they own it and that its status still allows the change.
-- [ ] Validate the input on the server. The form's validation can be bypassed.
+- [ ] Validate the input on the server with the form's Zod schema. The form's validation can be bypassed.
 - [ ] Leave out fields the viewer shouldn't see, rather than hiding them in the component.
 - [ ] In the component, invalidate the domain's whole query prefix, e.g. `["complaints"]`.
 
@@ -48,7 +48,8 @@ Pick the sections that apply, copy their items into a task list, then finish wit
 
 - [ ] Add its location to `PUBLIC_UPLOAD_PREFIXES` or `PRIVATE_UPLOAD_PREFIXES` in `src/lib/storage.ts`. Anything personal is private.
 - [ ] Store it as a JSON column of `Omit<MediaItem, "file">[]`.
-- [ ] Remove the files when the record is edited or deleted, using `deleteRemovedFiles` or `deleteFile`.
+- [ ] Check new files in the action with `assertOwnUploads`, and if residents upload them, add the column to `RESIDENT_FILES` (both in `src/lib/submission-files.ts`).
+- [ ] Save or delete the record first, then remove its old files with `deleteRemovedFiles` or `deleteFile`.
 - [ ] Add the column to `deleteAllUserData` (see below).
 
 ## A table holding user data

@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { deleteFile } from "@/lib/storage";
+import { deleteRemovedFiles } from "@/lib/storage";
 import { deleteTransparencyProject } from "@/actions/transparency";
 import type { TransparencyProjectWithAuthor } from "@/actions/transparency";
 import type { MediaItem } from "../file-uploader";
@@ -32,19 +32,16 @@ export default function DeleteTransparencyProjectDialog({
 
   const { mutate: handleDelete, isPending } = useMutation({
     mutationFn: async () => {
-      const media = project.media as MediaItem[];
-      const attachments = project.attachments as MediaItem[];
-      const keys = [
-        ...media.map((m) => m.key),
-        ...attachments.map((a) => a.key),
-      ].filter(Boolean) as string[];
-
-      await Promise.all(keys.map((key) => deleteFile(key)));
       await deleteTransparencyProject(project.id);
+      return deleteRemovedFiles([
+        ...(project.media as MediaItem[]),
+        ...(project.attachments as MediaItem[]),
+      ], []);
     },
-    onSuccess: () => {
+    onSuccess: (cleanupFailed) => {
       queryClient.invalidateQueries({ queryKey: ["transparency-projects"] });
       toast.success("Project deleted successfully.");
+      if (cleanupFailed) toast.error("Some project files could not be deleted.");
       onOpenChange(false);
     },
     onError: () => {

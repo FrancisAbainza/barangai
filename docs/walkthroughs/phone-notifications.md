@@ -199,7 +199,7 @@ An admin changes complaint #12, "Clogged drainage", from In Progress to Resolved
 
 ### On the server, during the admin's request
 
-**1.** [complaints.ts:538](../../src/actions/complaints.ts#L538)
+**1.** [complaints.ts:567](../../src/actions/complaints.ts#L567)
 
 ```ts
 const handlerId = await requireAdmin();
@@ -207,7 +207,7 @@ const handlerId = await requireAdmin();
 
 Throws unless the caller is an admin, and returns the admin's id.
 
-**2.** [complaints.ts:540-541](../../src/actions/complaints.ts#L540-L541)
+**2.** [complaints.ts:569-570](../../src/actions/complaints.ts#L569-L570)
 
 ```ts
 const [existing] = await db.select().from(complaintsTable).where(eq(complaintsTable.id, id));
@@ -216,7 +216,7 @@ if (!existing) return { error: "This complaint was deleted, so its status can't 
 
 Loads complaint #12 as it is before the change, so the old status (In Progress) and the complainant are known.
 
-**3.** [complaints.ts:546-565](../../src/actions/complaints.ts#L546-L565)
+**3.** [complaints.ts:575-594](../../src/actions/complaints.ts#L575-L594)
 
 ```ts
 const [updated] = await db
@@ -233,7 +233,7 @@ if (!updated) return { error: CHANGED_WHILE_SAVING_ERROR };
 
 Saves the new status, Resolved.
 
-**4.** [complaints.ts:567-570](../../src/actions/complaints.ts#L567-L570)
+**4.** [complaints.ts:596-599](../../src/actions/complaints.ts#L596-L599)
 
 ```ts
 const followers = await db
@@ -244,7 +244,7 @@ const followers = await db
 
 Loads the residents following the complaint, who are notified too.
 
-**5.** [complaints.ts:572-581](../../src/actions/complaints.ts#L572-L581)
+**5.** [complaints.ts:601-610](../../src/actions/complaints.ts#L601-L610)
 
 ```ts
 await notifyStatusChange({
@@ -374,7 +374,7 @@ after(() =>
 
 `after` (from `next/server`, imported at [line 2](../../src/lib/notify.ts#L2)) only **schedules** the function inside it, to run once the response has been sent. Nothing is pushed yet, and the code moves straight on (see [Why `after()`](#why-after)).
 
-**18.** [notify.ts:68](../../src/lib/notify.ts#L68), then [notify.ts:46](../../src/lib/notify.ts#L46) and [notify.ts:79](../../src/lib/notify.ts#L79), then [complaints.ts:583-589](../../src/actions/complaints.ts#L583-L589)
+**18.** [notify.ts:68](../../src/lib/notify.ts#L68), then [notify.ts:46](../../src/lib/notify.ts#L46) and [notify.ts:79](../../src/lib/notify.ts#L79), then [complaints.ts:612-618](../../src/actions/complaints.ts#L612-L618)
 
 ```ts
 await logAudit({
@@ -386,7 +386,7 @@ await logAudit({
 
 `sendToResidents`, `notify` and `notifyStatusChange` end, and `setComplaintStatus` records the change in the audit log.
 
-**19.** [complaints.ts:590](../../src/actions/complaints.ts#L590)
+**19.** [complaints.ts:619](../../src/actions/complaints.ts#L619)
 
 The action ends. Next sends the response, and the admin sees the complaint as Resolved. No push has been sent yet.
 

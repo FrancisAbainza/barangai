@@ -5,8 +5,10 @@ import { PAID_CLEARANCE_PURPOSES } from "@/schemas/clearance-document-request-sc
 export const documentRequestSettingsFormSchema = z.object({
   gcashNumber: z
     .string()
-    .min(10, "Enter a valid GCash number")
-    .max(13, "Enter a valid GCash number"),
+    // Saved without spaces and dashes, e.g. "0917-123-4567".
+    .overwrite((value) => value.replace(/[\s-]/g, ""))
+    // 10 to 12 digits, with an optional leading + for numbers like +639171234567.
+    .regex(/^\+?\d{10,12}$/, "Enter a valid GCash number"),
   gcashAccountName: z.string().trim().min(1, "GCash account name is required").max(100, "GCash account name is too long"),
   clearancePurposeFees: z.record(
     z.enum(PAID_CLEARANCE_PURPOSES),
@@ -21,8 +23,8 @@ export const documentRequestSettingsFormSchema = z.object({
 export type DocumentRequestSettingsFormValues = z.infer<typeof documentRequestSettingsFormSchema>;
 
 export const courtFeesFormSchema = z.object({
-  courtDayRate: z.number({ error: "Enter a rate" }).nonnegative("Rate must be zero or greater"),
-  courtNightRate: z.number({ error: "Enter a rate" }).nonnegative("Rate must be zero or greater"),
+  courtDayRate: z.number({ error: "Enter a rate" }).int("Rate must be a whole number").nonnegative("Rate must be zero or greater"),
+  courtNightRate: z.number({ error: "Enter a rate" }).int("Rate must be a whole number").nonnegative("Rate must be zero or greater"),
 });
 
 export type CourtFeesFormValues = z.infer<typeof courtFeesFormSchema>;

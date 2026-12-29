@@ -202,7 +202,7 @@ function toDeletable({ kind, record }: Submission): DeletableSubmission {
           { label: "Name", value: record.name },
           { label: "Status", value: record.status },
         ],
-        files: [...record.photos, ...record.permit, ...record.rejectionAttachments],
+        files: [...record.photos, ...record.permit],
         remove: () => deleteBusiness(record.id),
       };
   }

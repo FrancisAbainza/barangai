@@ -25,10 +25,18 @@ import {
 } from "@/lib/review-queue";
 import { getBarangaySettings } from "@/actions/settings";
 import type { MediaItem } from "@/components/file-uploader";
+import type z from "zod";
+import { assertOwnUploads } from "@/lib/submission-files";
+import { additionalTransactionsDocumentRequestFormSchema } from "@/schemas/additional-transactions-document-request-schema";
 import {
-  isBusinessClearancePurpose,
-  isPaidClearancePurpose,
+  clearanceDocumentRequestFormSchema,
+  normalizeClearanceRequestValues,
 } from "@/schemas/clearance-document-request-schema";
+import { indigencyDocumentRequestFormSchema } from "@/schemas/indigency-document-request-schema";
+import { medicalAssistanceDocumentRequestFormSchema } from "@/schemas/medical-assistance-document-request-schema";
+import { noObjectionDocumentRequestFormSchema } from "@/schemas/no-objection-document-request-schema";
+import { residencyDocumentRequestFormSchema } from "@/schemas/residency-document-request-schema";
+import { soloParentDocumentRequestFormSchema } from "@/schemas/solo-parent-document-request-schema";
 import { SOFT_COPY_REQUIRED_ERROR } from "@/schemas/document-request-pickup-schema";
 
 export type CreateDocumentRequestInput = {
@@ -43,55 +51,58 @@ export type CreateDocumentRequestInput = {
   receiveVia: string;
 };
 
-function validateDocumentRequestAttachments(
-  data: Pick<
-    CreateDocumentRequestInput,
-    | "documentType"
-    | "purpose"
-    | "eligibleForFreeCertification"
-    | "proofOfEligibility"
-    | "supportingDocuments"
-  >
-) {
-  if (
-    data.eligibleForFreeCertification &&
-    (
-      (data.documentType !== "Barangay Clearance" &&
-        data.documentType !== "Additional Transactions") ||
-      !data.proofOfEligibility?.length
-    )
-  ) {
-    throw new Error("Free certification eligibility requires proof of eligibility.");
-  }
-  if (
-    data.documentType === "Barangay Clearance" &&
-    data.eligibleForFreeCertification &&
-    !isPaidClearancePurpose(data.purpose)
-  ) {
-    throw new Error("Free certification eligibility is only available for paid clearance purposes.");
-  }
-  if (
-    data.documentType === "Barangay Clearance" &&
-    isBusinessClearancePurpose(data.purpose) &&
-    (data.supportingDocuments?.length ?? 0) < 1
-  ) {
-    throw new Error("Business clearance requires a lease contract and DTI or SEC registration.");
-  }
-  if (
-    data.documentType === "Medical / Lab Assistance" &&
-    (data.supportingDocuments?.length ?? 0) < 1
-  ) {
-    throw new Error("Medical / Lab Assistance requires a Barangay Clearance and Certificate of Indigency.");
-  }
+const FORM_SCHEMAS = {
+  "Barangay Clearance": clearanceDocumentRequestFormSchema.transform(normalizeClearanceRequestValues),
+  "Additional Transactions": additionalTransactionsDocumentRequestFormSchema,
+  "Certificate of Residency": residencyDocumentRequestFormSchema,
+  "Certificate of No Objection": noObjectionDocumentRequestFormSchema,
+  "Certificate of Indigency": indigencyDocumentRequestFormSchema,
+  "Solo Parent Certification": soloParentDocumentRequestFormSchema,
+  "Medical / Lab Assistance": medicalAssistanceDocumentRequestFormSchema,
+} satisfies Record<DocumentRequest["documentType"], z.ZodType>;
+
+// Checks a request against its form's schema, since the action can be called without the form. Fields
+// that the document type doesn't have are dropped.
+function parseDocumentRequest(
+  documentType: DocumentRequest["documentType"],
+  data: UpdateDocumentRequestInput,
+  userId: string,
+  saved?: Pick<DocumentRequest, "paymentReceipt" | "supportingDocuments" | "proofOfEligibility">
+): { error: string } | { values: UpdateDocumentRequestInput } {
+  const result = FORM_SCHEMAS[documentType].safeParse(data);
+  if (!result.success) return { error: `${result.error.issues[0].message}.` };
+
+  const values: UpdateDocumentRequestInput = result.data;
+  assertOwnUploads(values.paymentReceipt ?? [], "document-requests/payment-receipts", userId, saved?.paymentReceipt);
+  assertOwnUploads(
+    values.supportingDocuments ?? [],
+    "document-requests/supporting-documents",
+    userId,
+    saved?.supportingDocuments
+  );
+  assertOwnUploads(
+    values.proofOfEligibility ?? [],
+    "document-requests/eligibility-proofs",
+    userId,
+    saved?.proofOfEligibility
+  );
+  return { values };
 }
 
 async function checkPayment(
   data: UpdateDocumentRequestInput,
-  current?: Pick<DocumentRequest, "id" | "purpose" | "paymentReceipt">
+  current?: Pick<DocumentRequest, "id" | "purpose" | "paymentReceipt" | "eligibleForFreeCertification">
 ): Promise<PaymentCheckResult> {
   const receipt = data.paymentReceipt?.[0];
   // An edit that keeps the purpose and receipt keeps the payment as it is, even if the fee changed since.
-  if (current && data.purpose === current.purpose && receipt?.key === current.paymentReceipt[0]?.key) return {};
+  if (
+    current &&
+    data.purpose === current.purpose &&
+    !!data.eligibleForFreeCertification === current.eligibleForFreeCertification &&
+    receipt?.key === current.paymentReceipt[0]?.key
+  ) {
+    return {};
+  }
 
   const { clearancePurposeFees, additionalTransactionsPurposeFees, gcashNumber, gcashAccountName } =
     await getBarangaySettings();
@@ -106,9 +117,11 @@ async function checkPayment(
 }
 
 // A message the user should read is returned as `{ error }` instead of thrown (see createCourtReservation).
-export async function createDocumentRequest(data: CreateDocumentRequestInput) {
+export async function createDocumentRequest({ documentType, ...input }: CreateDocumentRequestInput) {
   const { userId } = await requireSubmitter();
-  validateDocumentRequestAttachments(data);
+  const parsed = parseDocumentRequest(documentType, input, userId);
+  if ("error" in parsed) return { error: parsed.error };
+  const data = parsed.values;
 
   const payment = await checkPayment(data);
   if ("error" in payment) return { error: payment.error };
@@ -116,7 +129,7 @@ export async function createDocumentRequest(data: CreateDocumentRequestInput) {
   const [created] = await db
     .insert(documentRequestsTable)
     .values({
-      documentType: data.documentType,
+      documentType,
       requesterId: userId,
       purpose: data.purpose,
       otherPurpose: data.otherPurpose,
@@ -136,7 +149,7 @@ export async function createDocumentRequest(data: CreateDocumentRequestInput) {
 
 export type UpdateDocumentRequestInput = Omit<CreateDocumentRequestInput, "documentType">;
 
-export async function updateDocumentRequest(id: number, data: UpdateDocumentRequestInput) {
+export async function updateDocumentRequest(id: number, input: UpdateDocumentRequestInput) {
   const { userId } = await requireSubmitter();
   const [request] = await db
     .select({
@@ -144,6 +157,9 @@ export async function updateDocumentRequest(id: number, data: UpdateDocumentRequ
       documentType: documentRequestsTable.documentType,
       purpose: documentRequestsTable.purpose,
       paymentReceipt: documentRequestsTable.paymentReceipt,
+      supportingDocuments: documentRequestsTable.supportingDocuments,
+      proofOfEligibility: documentRequestsTable.proofOfEligibility,
+      eligibleForFreeCertification: documentRequestsTable.eligibleForFreeCertification,
     })
     .from(documentRequestsTable)
     .where(
@@ -156,7 +172,9 @@ export async function updateDocumentRequest(id: number, data: UpdateDocumentRequ
 
   if (!request) return { error: "This request can no longer be edited." };
 
-  validateDocumentRequestAttachments({ ...data, documentType: request.documentType });
+  const parsed = parseDocumentRequest(request.documentType, input, userId, request);
+  if ("error" in parsed) return { error: parsed.error };
+  const data = parsed.values;
 
   const payment = await checkPayment(data, request);
   if ("error" in payment) return { error: payment.error };
@@ -460,8 +478,8 @@ export async function setDocumentRequestStatus(
   if (
     status === "Ready for Pickup" &&
     existing.receiveVia === ONLINE_SOFT_COPY_DELIVERY_METHOD &&
-    details &&
-    !details.attachments?.length
+    (details || existing.status !== "Claimed") &&
+    !details?.attachments?.length
   ) {
     return { error: SOFT_COPY_REQUIRED_ERROR };
   }

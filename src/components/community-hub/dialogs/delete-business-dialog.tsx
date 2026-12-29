@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { deleteFile } from "@/lib/storage";
+import { deleteRemovedFiles } from "@/lib/storage";
 import { deleteBusiness } from "@/actions/business";
 import type { Business } from "@/db/schema";
 import type { MediaItem } from "@/components/file-uploader";
@@ -28,19 +28,16 @@ export default function DeleteBusinessDialog({ business, open, onOpenChange }: D
 
   const { mutate: handleDelete, isPending } = useMutation({
     mutationFn: async () => {
-      const files = [
+      await deleteBusiness(business.id);
+      return deleteRemovedFiles([
         ...(business.photos as MediaItem[]),
         ...(business.permit as MediaItem[]),
-        ...(business.rejectionAttachments as MediaItem[]),
-      ];
-      const keys = files.map((item) => item.key).filter(Boolean) as string[];
-
-      await Promise.all(keys.map((key) => deleteFile(key)));
-      await deleteBusiness(business.id);
+      ], []);
     },
-    onSuccess: () => {
+    onSuccess: (cleanupFailed) => {
       queryClient.invalidateQueries({ queryKey: ["businesses"] });
       toast.success("Business deleted successfully.");
+      if (cleanupFailed) toast.error("Some business files could not be deleted.");
       onOpenChange(false);
     },
     onError: () => {

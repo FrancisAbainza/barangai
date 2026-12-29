@@ -25,6 +25,7 @@ import {
   verifyResidentIdentityAgainstRBI,
   type ResidentIdentityCheckResult,
 } from "@/lib/rbi-identity";
+import { assertOwnUploads } from "@/lib/submission-files";
 import { checkValidIdPhoto, type ValidIdRejection } from "@/lib/valid-id-check";
 
 type SaveResidentProfileInput = Omit<ResidentProfileFormValues, "validIdFront" | "validIdBack"> & {
@@ -87,6 +88,13 @@ export async function saveResidentProfile(data: SaveResidentProfileInput) {
   if (!userId) throw new Error("Unauthorized");
 
   const validatedData = residentProfileFormSchema.parse(data);
+  const [saved] = await db
+    .select({ validIdFront: residentProfilesTable.validIdFront, validIdBack: residentProfilesTable.validIdBack })
+    .from(residentProfilesTable)
+    .where(eq(residentProfilesTable.userId, userId));
+  assertOwnUploads(validatedData.validIdFront, "profile/valid-id", userId, saved?.validIdFront);
+  assertOwnUploads(validatedData.validIdBack ?? [], "profile/valid-id", userId, saved?.validIdBack);
+
   const email = await getPrimaryEmail(userId);
   const verification = await verifyResidentIdentityAgainstRBI({
     email,
@@ -141,10 +149,14 @@ export async function updateResidentId(
       firstName: residentProfilesTable.firstName,
       lastName: residentProfilesTable.lastName,
       dateOfBirth: residentProfilesTable.dateOfBirth,
+      validIdFront: residentProfilesTable.validIdFront,
+      validIdBack: residentProfilesTable.validIdBack,
     })
     .from(residentProfilesTable)
     .where(eq(residentProfilesTable.userId, targetUserId));
   if (!profile) throw new Error("Resident profile not found");
+  assertOwnUploads(validatedData.validIdFront, "profile/valid-id", targetUserId, profile.validIdFront);
+  assertOwnUploads(validatedData.validIdBack ?? [], "profile/valid-id", targetUserId, profile.validIdBack);
 
   const idCheck = await checkValidIdPhoto({
     photo: validatedData.validIdFront[0],

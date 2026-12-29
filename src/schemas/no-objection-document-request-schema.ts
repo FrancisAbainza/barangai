@@ -18,7 +18,7 @@ export const NO_OBJECTION_DELIVERY_METHODS = [
 export const noObjectionDocumentRequestFormSchema = z
   .object({
     purpose: z.enum(NO_OBJECTION_REQUEST_PURPOSES),
-    otherPurpose: z.string().optional(),
+    otherPurpose: z.string().max(255, "Purpose must be 255 characters or less").optional(),
     supportingDocuments: z.array(z.custom<MediaItem>()).max(5, "Only up to 5 files are allowed"),
     receiveVia: z.enum(NO_OBJECTION_DELIVERY_METHODS),
   })

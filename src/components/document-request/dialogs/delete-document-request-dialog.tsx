@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { deleteFile } from "@/lib/storage";
+import { deleteRemovedFiles } from "@/lib/storage";
 import { deleteDocumentRequest } from "@/actions/document-requests";
 import type { DocumentRequest } from "@/db/schema";
 import type { MediaItem } from "@/components/file-uploader";
@@ -32,21 +32,19 @@ export default function DeleteDocumentRequestDialog({
 
   const { mutate: handleDelete, isPending } = useMutation({
     mutationFn: async () => {
-      const attachments = [
+      await deleteDocumentRequest(request.id);
+      return deleteRemovedFiles([
         ...(request.paymentReceipt as MediaItem[]),
         ...(request.supportingDocuments as MediaItem[]),
         ...(request.proofOfEligibility as MediaItem[]),
         ...(request.pickupAttachments as MediaItem[]),
         ...(request.rejectionAttachments as MediaItem[]),
-      ];
-      const keys = attachments.map((item) => item.key).filter(Boolean) as string[];
-
-      await deleteDocumentRequest(request.id);
-      await Promise.all(keys.map((key) => deleteFile(key)));
+      ], []);
     },
-    onSuccess: () => {
+    onSuccess: (cleanupFailed) => {
       queryClient.invalidateQueries({ queryKey: ["document-requests"] });
       toast.success("Request deleted successfully.");
+      if (cleanupFailed) toast.error("Some request files could not be deleted.");
       onOpenChange(false);
     },
     onError: () => {
@@ -62,6 +60,8 @@ export default function DeleteDocumentRequestDialog({
           <AlertDialogDescription>
             This will permanently delete this {request.documentType} request and all its files.
             This action cannot be undone.
+            {request.paymentReceipt.length > 0 &&
+              " It was already paid, and deleting it also deletes the receipt and doesn't refund the payment."}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

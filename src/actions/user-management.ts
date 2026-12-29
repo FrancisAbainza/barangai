@@ -377,6 +377,10 @@ function extractR2Keys(groups: MediaGroup[]): string[] {
 export async function deleteAllUserData(userId: string) {
   await requireSuperAdmin();
 
+  const client = await clerkClient();
+  const { totalCount } = await client.users.getUserList({ userId: [userId], limit: 1 });
+  if (totalCount > 0) throw new Error("Delete the user's account first.");
+
   // Read before its snapshot row is deleted below, for the audit log.
   const [snapshot] = await db
     .select({ fullName: userSnapshotsTable.fullName, email: userSnapshotsTable.email })

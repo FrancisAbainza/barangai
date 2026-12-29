@@ -17,7 +17,7 @@ export const MEDICAL_ASSISTANCE_DELIVERY_METHODS = [
 export const medicalAssistanceDocumentRequestFormSchema = z
   .object({
     purpose: z.enum(MEDICAL_ASSISTANCE_REQUEST_PURPOSES),
-    otherPurpose: z.string().optional(),
+    otherPurpose: z.string().max(255, "Purpose must be 255 characters or less").optional(),
     situationDescription: z
       .string()
       .trim()

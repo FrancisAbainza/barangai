@@ -1,8 +1,7 @@
 "use server";
 
-import { auth } from "@clerk/nextjs/server";
 import { and, asc, count, desc, eq, gte, ilike, inArray, isNull, like, lte, ne, or, sql, type SQL } from "drizzle-orm";
-import { getAuthRole, requireAdmin } from "@/lib/auth";
+import { getAuthRole, requireAdmin, requireSubmitter } from "@/lib/auth";
 import { notifyDeletion, notifyStatusChange } from "@/lib/notify";
 import { getUserDisplayInfo, getUserDisplayInfoMap } from "@/lib/clerk-users";
 import { getAuditChanges, logAudit } from "@/lib/audit";
@@ -15,7 +14,8 @@ import {
 } from "@/lib/review-queue";
 import { db } from "@/db/config";
 import { businessesTable, type Business } from "@/db/schema";
-import type { BusinessFormValues } from "@/schemas/business-schema";
+import { assertOwnUploads, deleteStoredFiles } from "@/lib/submission-files";
+import { businessFormSchema, type BusinessFormValues } from "@/schemas/business-schema";
 import type { MediaItem } from "@/components/file-uploader";
 
 type CreateBusinessInput = Omit<BusinessFormValues, "photos" | "permit"> & {
@@ -23,9 +23,11 @@ type CreateBusinessInput = Omit<BusinessFormValues, "photos" | "permit"> & {
   permit: Omit<MediaItem, "file">[];
 };
 
-export async function createBusiness(data: CreateBusinessInput) {
-  const { userId, isAdmin } = await getAuthRole();
-  if (!userId) throw new Error("Unauthorized");
+export async function createBusiness(input: CreateBusinessInput) {
+  const { userId, isAdmin } = await requireSubmitter();
+  const { photos = [], permit, ...data } = businessFormSchema.parse(input);
+  assertOwnUploads(photos, "community-hub/photos", userId);
+  assertOwnUploads(permit, "community-hub/permits", userId);
 
   await db.insert(businessesTable).values({
     name: data.name,
@@ -35,8 +37,8 @@ export async function createBusiness(data: CreateBusinessInput) {
     contactNumber: data.contactNumber,
     socialMediaLink: data.socialMediaLink || null,
     operatingHours: data.operatingHours,
-    photos: data.photos,
-    permit: data.permit,
+    photos,
+    permit,
     location: data.location || null,
     ownerId: userId,
     ...(isAdmin ? { status: "Verified" as const, handlerId: userId } : {}),
@@ -96,6 +98,19 @@ async function fetchBusinessesPage(
       };
     }),
     nextOffset: businesses.length < BUSINESSES_PAGE_SIZE ? null : offset + businesses.length,
+  };
+}
+
+// Residents see each other's verified businesses, but not what only the owner and the barangay need.
+function hideOwnerDetails(business: BusinessWithOwner): BusinessWithOwner {
+  return {
+    ...business,
+    ownerEmail: "",
+    permit: [],
+    handlerId: null,
+    handlerName: null,
+    rejectionReason: null,
+    rejectionAttachments: [],
   };
 }
 
@@ -208,7 +223,9 @@ export async function getVerifiedBusinessById(id: number): Promise<BusinessWithO
   if (!isAdmin) conditions.push(or(eq(businessesTable.ownerId, userId), eq(businessesTable.status, "Verified"))!);
 
   const { items } = await fetchBusinessesPage(conditions, 0);
-  return items[0] ?? null;
+  const business = items[0];
+  if (!business) return null;
+  return isAdmin || business.ownerId === userId ? business : hideOwnerDetails(business);
 }
 
 export async function getVerifiedBusinesses({
@@ -222,7 +239,7 @@ export async function getVerifiedBusinesses({
   category?: Business["category"] | "all";
   ownedByMe?: boolean;
 } = {}): Promise<BusinessesPage> {
-  const { userId } = await auth();
+  const { userId, isAdmin } = await getAuthRole();
   if (!userId) throw new Error("Unauthorized");
 
   // Residents can see their own businesses in any status (the card badges unverified ones),
@@ -239,7 +256,12 @@ export async function getVerifiedBusinesses({
     conditions.push(ilike(businessesTable.name, `%${trimmedSearch}%`));
   }
 
-  return fetchBusinessesPage(conditions, offset, desc, isOwn);
+  const page = await fetchBusinessesPage(conditions, offset, desc, isOwn);
+  if (isAdmin) return page;
+  return {
+    ...page,
+    items: page.items.map((business) => (business.ownerId === userId ? business : hideOwnerDetails(business))),
+  };
 }
 
 // Backs the admin page's banner and stat cards. An admin's queue has every Pending business, and
@@ -347,8 +369,12 @@ async function requireBusinessOwnerOrAdmin(id: number) {
   return { business, userId, isAdmin };
 }
 
-export async function updateBusiness(id: number, data: CreateBusinessInput) {
-  const { business, isAdmin } = await requireBusinessOwnerOrAdmin(id);
+export async function updateBusiness(id: number, input: CreateBusinessInput) {
+  await requireSubmitter();
+  const { business, userId, isAdmin } = await requireBusinessOwnerOrAdmin(id);
+  const { photos = [], permit, ...data } = businessFormSchema.parse(input);
+  assertOwnUploads(photos, "community-hub/photos", userId, business.photos);
+  assertOwnUploads(permit, "community-hub/permits", userId, business.permit);
 
   await db
     .update(businessesTable)
@@ -360,8 +386,8 @@ export async function updateBusiness(id: number, data: CreateBusinessInput) {
       contactNumber: data.contactNumber,
       socialMediaLink: data.socialMediaLink || null,
       operatingHours: data.operatingHours,
-      photos: data.photos,
-      permit: data.permit,
+      photos,
+      permit,
       location: data.location || null,
       // A resident's edit is a resubmission: it goes back to Pending for review, and its submission
       // date becomes now so it's listed first in the admin's newest-first list.
@@ -377,6 +403,9 @@ export async function updateBusiness(id: number, data: CreateBusinessInput) {
       updatedAt: new Date(),
     })
     .where(eq(businessesTable.id, id));
+
+  // The barangay's files, which the owner can't delete from the browser.
+  if (!isAdmin) await deleteStoredFiles(business.rejectionAttachments);
 
   if (isAdmin) {
     await logAudit({
@@ -400,6 +429,8 @@ export async function deleteBusiness(id: number) {
   const { business, userId, isAdmin } = await requireBusinessOwnerOrAdmin(id);
 
   await db.delete(businessesTable).where(eq(businessesTable.id, id));
+  // The barangay's files, which the owner can't delete from the browser.
+  await deleteStoredFiles(business.rejectionAttachments);
   await notifyDeletion({
     userId: business.ownerId,
     actorId: userId,

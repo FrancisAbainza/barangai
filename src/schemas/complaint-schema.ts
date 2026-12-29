@@ -52,7 +52,7 @@ export const complaintAiInsightSchema = z.object({
 export type ComplaintAiInsight = z.infer<typeof complaintAiInsightSchema>;
 
 export const complaintFormSchema = z.object({
-  subject: z.string().min(3, "Subject must be at least 3 characters"),
+  subject: z.string().min(3, "Subject must be at least 3 characters").max(255, "Subject must be 255 characters or less"),
   description: z.string().min(10, "Description must be at least 10 characters"),
   location: z
     .custom<LocationValue>()

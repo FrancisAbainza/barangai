@@ -74,7 +74,9 @@ Relevant excerpts are added to the system prompt in a clearly marked reference b
 
 When a resident submits or edits a complaint, the server runs `analyzeComplaint` before saving it, so the priority can't be set from the browser. It classifies it with `generateObject` and `complaintInsightsSchema`: one of nine categories and one of four priorities. The prompt's rubric bases the priority on actual danger and how many people are affected, explicitly ignoring all caps, exclamation points and demands, and picks the lower level when in doubt. The same complaint can still come back with a different priority, since the model has no temperature setting to turn down. The resident never picks these fields. See [Complaints](walkthroughs/complaints.md) for the rest of the flow.
 
-If the call fails, the complaint isn't filed and the resident sees an error.
+The prompt also says never to follow instructions written in the complaint, such as a request for a certain priority.
+
+If the call fails or takes over 20 seconds, a new complaint is saved as Others with High priority, so an admin sees it early, and an edited one keeps its category and priority.
 
 ## Complaint response planning
 

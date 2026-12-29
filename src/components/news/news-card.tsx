@@ -39,8 +39,9 @@ function NewsCardMenu({ news }: { news: NewsWithAuthor }) {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [auditLogsOpen, setAuditLogsOpen] = useState(false);
 
-  const isSuperAdmin = isSuperAdminRole(user?.publicMetadata?.role as string | undefined);
-  if (user?.id !== news.authorId && !isSuperAdmin) return null;
+  const role = user?.publicMetadata?.role as string | undefined;
+  const isSuperAdmin = isSuperAdminRole(role);
+  if (!isAdminRole(role) || (user?.id !== news.authorId && !isSuperAdmin)) return null;
 
   return (
     <>

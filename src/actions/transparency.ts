@@ -2,7 +2,8 @@
 
 import { auth } from "@clerk/nextjs/server";
 import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
-import { getAuthRole, requireAdmin } from "@/lib/auth";
+import { getAuthRole, requireAdmin, requireVerified } from "@/lib/auth";
+import { COMMENT_MAX_LENGTH } from "@/lib/comments";
 import { getAuditChanges, logAudit } from "@/lib/audit";
 import { getUserDisplayInfo, getUserDisplayInfoMap } from "@/lib/clerk-users";
 import { db } from "@/db/config";
@@ -76,8 +77,10 @@ export async function createTransparencyProject(data: CreateTransparencyProjectI
 }
 
 export async function updateTransparencyProject(id: number, data: CreateTransparencyProjectInput) {
-  const { userId, isSuperAdmin } = await getAuthRole();
+  const { userId, isAdmin, isSuperAdmin } = await getAuthRole();
   if (!userId) throw new Error("Unauthorized");
+  // An author who is no longer an admin can't change their old posts.
+  if (!isAdmin) throw new Error("Forbidden");
 
   const [existing] = await db
     .select()
@@ -110,8 +113,10 @@ export async function updateTransparencyProject(id: number, data: CreateTranspar
 }
 
 export async function deleteTransparencyProject(id: number) {
-  const { userId, isSuperAdmin } = await getAuthRole();
+  const { userId, isAdmin, isSuperAdmin } = await getAuthRole();
   if (!userId) throw new Error("Unauthorized");
+  // An author who is no longer an admin can't change their old posts.
+  if (!isAdmin) throw new Error("Forbidden");
 
   const [existing] = await db
     .select()
@@ -294,8 +299,7 @@ export async function getTransparencyProjectById(id: number): Promise<Transparen
 }
 
 export async function setTransparencyProjectReaction(projectId: number, type: "like" | "dislike") {
-  const { userId } = await auth();
-  if (!userId) throw new Error("Unauthorized");
+  const { userId } = await requireVerified();
 
   const [existing] = await db
     .select()
@@ -352,11 +356,11 @@ export async function addTransparencyProjectComment(
   content: string,
   parentId?: number
 ) {
-  const { userId } = await auth();
-  if (!userId) throw new Error("Unauthorized");
+  const { userId } = await requireVerified();
 
   const trimmed = content.trim();
   if (!trimmed) throw new Error("Comment cannot be empty");
+  if (trimmed.length > COMMENT_MAX_LENGTH) throw new Error("Comment is too long");
 
   if (parentId !== undefined) {
     const [parent] = await db
@@ -373,15 +377,25 @@ export async function addTransparencyProjectComment(
 }
 
 export async function deleteTransparencyProjectComment(id: number) {
-  const { userId } = await auth();
+  const { userId, isAdmin } = await getAuthRole();
   if (!userId) throw new Error("Unauthorized");
 
-  const [existing] = await db
-    .select()
-    .from(transparencyProjectCommentsTable)
-    .where(eq(transparencyProjectCommentsTable.id, id));
+  const [existing] = await db.select().from(transparencyProjectCommentsTable).where(eq(transparencyProjectCommentsTable.id, id));
   if (!existing) throw new Error("Comment not found");
-  if (existing.userId !== userId) throw new Error("Forbidden");
+  if (existing.userId !== userId && !isAdmin) throw new Error("Forbidden");
 
   await db.delete(transparencyProjectCommentsTable).where(eq(transparencyProjectCommentsTable.id, id));
+  if (existing.userId === userId) return;
+
+  const [[project], author] = await Promise.all([
+    db.select({ title: transparencyProjectsTable.title }).from(transparencyProjectsTable).where(eq(transparencyProjectsTable.id, existing.projectId)),
+    getUserDisplayInfo(existing.userId),
+  ]);
+  await logAudit({
+    action: "deleted",
+    entityType: "transparency-project",
+    entityId: existing.projectId,
+    summary: `Deleted ${author.fullName}'s comment on project "${project?.title}"`,
+    changes: [{ label: "Comment", from: existing.content, to: null }],
+  });
 }

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import type { OfficialFormValues } from "@/schemas/about-us-schema";
 import type { MediaItem } from "@/components/file-uploader";
-import { uploadFile, deleteFile } from "@/lib/storage";
+import { uploadFile, deleteRemovedFiles } from "@/lib/storage";
 import { updateOfficial } from "@/actions/officials";
 import type { Official } from "@/db/schema";
 import OfficialForm from "@/components/barangay-settings/forms/official-form";
@@ -27,13 +27,8 @@ export default function EditOfficialDialog({ official }: { official: Official })
         })
       );
 
-      const originalKey = (official.photo as MediaItem[])[0]?.key;
-      const finalKey = uploadedPhoto[0]?.key;
-      if (originalKey && originalKey !== finalKey) {
-        await deleteFile(originalKey);
-      }
-
       await updateOfficial(official.id, { ...data, photo: uploadedPhoto });
+      await deleteRemovedFiles(official.photo as MediaItem[], uploadedPhoto);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["officials", official.section] });

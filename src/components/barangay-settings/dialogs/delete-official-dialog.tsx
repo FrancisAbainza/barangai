@@ -17,7 +17,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import type { MediaItem } from "@/components/file-uploader";
-import { deleteFile } from "@/lib/storage";
+import { deleteRemovedFiles } from "@/lib/storage";
 import { deleteOfficial } from "@/actions/officials";
 import type { Official } from "@/db/schema";
 
@@ -27,9 +27,8 @@ export default function DeleteOfficialDialog({ official }: { official: Official 
 
   const { mutate: handleDelete, isPending } = useMutation({
     mutationFn: async () => {
-      const key = (official.photo as MediaItem[])[0]?.key;
-      if (key) await deleteFile(key);
       await deleteOfficial(official.id);
+      await deleteRemovedFiles(official.photo as MediaItem[], []);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["officials", official.section] });

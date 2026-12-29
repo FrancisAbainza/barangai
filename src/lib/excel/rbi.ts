@@ -38,6 +38,10 @@ const RBI_EXCEL_COLUMNS: Record<keyof NewRBIRecord, string> = {
   dateAccomplished: "date_accomplished",
 };
 
+// Residents are matched to their record with these, so replacing the registry without them would make
+// everyone Unverified.
+const REQUIRED_HEADERS = [RBI_EXCEL_COLUMNS.firstName, RBI_EXCEL_COLUMNS.lastName, RBI_EXCEL_COLUMNS.email];
+
 const DATE_HEADERS = [RBI_EXCEL_COLUMNS.dateOfBirth, RBI_EXCEL_COLUMNS.dateAccomplished];
 
 function normalizeHeader(header: string): string {
@@ -87,5 +91,13 @@ function formatRbiRow(row: ExcelRow): NewRBIRecord {
 export async function parseRbiWorkbook(data: ArrayBuffer | Uint8Array): Promise<NewRBIRecord[]> {
   const rows = await extractRows(data, { sheetName: "Sheet1", headerRow: 1 });
   if (rows.length === 0) throw new Error("No RBI records were found in the spreadsheet.");
+
+  // Every row has all the headers, even for its empty cells.
+  const headers = new Set(Object.keys(rows[0]).map(normalizeHeader));
+  const missingHeaders = REQUIRED_HEADERS.filter((header) => !headers.has(normalizeHeader(header)));
+  if (missingHeaders.length > 0) {
+    throw new Error(`The spreadsheet is missing these columns: ${missingHeaders.join(", ")}.`);
+  }
+
   return rows.map(formatRbiRow);
 }

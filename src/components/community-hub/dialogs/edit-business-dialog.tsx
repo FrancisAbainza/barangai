@@ -57,9 +57,6 @@ export default function EditBusinessDialog({ business, open, onOpenChange }: Edi
       const cleanupResults = await Promise.all([
         deleteRemovedFiles(business.photos as MediaItem[], uploadedPhotos),
         deleteRemovedFiles(business.permit as MediaItem[], uploadedPermit),
-        !isAdmin && business.status === "Rejected"
-          ? deleteRemovedFiles(business.rejectionAttachments as MediaItem[], [])
-          : Promise.resolve(false),
       ]);
       return cleanupResults.some(Boolean);
     },

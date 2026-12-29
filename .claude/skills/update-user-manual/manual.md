@@ -1,4 +1,4 @@
-@version 1.20 · December 2026
+@version 1.21 · December 2026
 
 @part Introduction
 
@@ -217,7 +217,7 @@ A promoted account doesn't use the resident document request forms, complaint fi
 
 Admins can replace the complete RBI registry in Barangay Settings. An upload replaces all existing RBI records, doesn't add to them, and stores the uploaded workbook as the current registry. The portal then rechecks existing resident profiles. It doesn't recheck admin accounts or deleted profiles.
 
-For each resident profile, the portal compares the profile's primary email and resident name against the new RBI. The profile stays Verified only when exactly one RBI record matches. It becomes Unverified if no record matches the primary email, if the first or last name no longer matches, or if more than one record matches.
+For each resident profile, the portal compares the profile's primary email and resident name against the new RBI. The profile stays Verified when an RBI record matches. It becomes Unverified if no record matches the primary email, or if the first or last name no longer matches.
 
 An Unverified resident is taken to **Verify your resident identity** the next time they enter the portal. If they already have the portal open, this happens as soon as they open another of its pages, and they can't send new submissions. To get access again, check your primary account email, enter your first and last name again, submit your valid ID again, and contact the barangay if the RBI data is wrong. A profile that still matches is refreshed from the RBI, and its uploaded valid ID photos are kept.
 
@@ -428,8 +428,8 @@ Saving a new ID doesn't change your name or any other detail from the RBI. Those
 
 When an admin uploads a new RBI in Barangay Settings, it replaces the previous registry. The portal then rechecks every existing resident profile against the new records:
 
-- **One matching RBI record:** your profile is refreshed from that record and stays Verified. Your uploaded ID photos are kept.
-- **No match, a name or email mismatch, or more than one matching record:** your profile becomes Unverified, and you can't send new submissions. The next time you enter the portal, or open another of its pages if it's already open, you're sent back to the **Verify your resident identity** page, and you must resolve the mismatch before you can use the portal again.
+- **A matching RBI record:** your profile is refreshed from that record and stays Verified. Your uploaded ID photos are kept.
+- **No match, or a name or email mismatch:** your profile becomes Unverified, and you can't send new submissions. The next time you enter the portal, or open another of its pages if it's already open, you're sent back to the **Verify your resident identity** page, and you must resolve the mismatch before you can use the portal again.
 
 Your profile is also rechecked when you change your primary email in **Manage account**, so it can become Unverified if the new email isn't in the RBI.
 
@@ -487,7 +487,7 @@ Every document request form has a **Receive Document Via** field with two choice
 - **Pickup at Barangay Hall:** you collect the printed document at the Barangay Hall. You don't choose a date or time when you submit the request. When the document is ready, its status becomes Ready for Pickup and you get a notification. You can then claim it at the Barangay Hall. After you claim it, the barangay marks it Claimed.
 - **Online Soft Copy:** you receive a digital copy in the portal, so you don't need to go to the Barangay Hall. When the document is ready, the barangay sets the request to Ready for Pickup and attaches the soft copy. Open the request's Submission Info to view and download it. Opening the Submission Info of a ready Online Soft Copy marks the request as Claimed automatically, with the date and time you opened it.
 
-A Pickup at Barangay Hall request that stays Ready for Pickup for seven days is marked **Expired** automatically, so collect your document within that time. This applies only to pickup requests, not to Online Soft Copy requests or other document request statuses. The portal doesn't send a notification when a request expires, so check its status in My Requests. If your request has expired, contact the barangay.
+A Pickup at Barangay Hall request that stays Ready for Pickup for seven days is marked **Expired** automatically, so collect your document within that time. This applies only to pickup requests, not to Online Soft Copy requests or other document request statuses. You get a notification when your request expires. If your request has expired, contact the barangay.
 
 ## Barangay Clearance request
 
@@ -611,7 +611,7 @@ A document request in the Barangay Maduya Portal has one of six statuses:
 - **Rejected:** the barangay couldn't approve the request. Submission Info shows the reason in a Rejected box, any attachments, and "Rejected by" with the admin's name.
 - **Expired:** a Pickup at Barangay Hall request that stayed Ready for Pickup for seven days. The portal marks it Expired automatically. Submission Info still shows the barangay's pickup message, in a box titled "Expired - Pickup Details", and "Prepared by" with the admin's name.
 
-You get a notification in the portal each time the barangay changes your document request's status. You don't get one when a request becomes Expired, because the portal does that automatically.
+You get a notification in the portal each time your document request's status changes, including when it becomes Expired.
 
 ## Viewing a document request
 
@@ -666,7 +666,7 @@ When you file a complaint, the Barangay Maduya Portal's artificial intelligence 
 - **Category:** Noise, Sanitation, Public Safety, Traffic, Infrastructure, Water/Electricity, Domestic, Environment or Others.
 - **Priority:** Low, Medium, High or Urgent, based on how urgently barangay officials should respond.
 
-You don't choose the category or priority yourself, and barangay admins can't change them either. If you edit a complaint while it's still Pending, the portal reads it again, so its category and priority may change. Barangay admins review complaints by priority, Urgent first. Complaints with the same priority are reviewed in the order they were filed.
+You don't choose the category or priority yourself, and barangay admins can't change them either. If you edit a complaint while it's still Pending, the portal reads it again, so its category and priority may change. If the automatic reading is unavailable, your complaint is still submitted, with the category Others and High priority, and an edited complaint keeps the category and priority it had. Barangay admins review complaints by priority, Urgent first. Complaints with the same priority are reviewed in the order they were filed.
 
 ## How complaint priority is decided
 
@@ -800,7 +800,7 @@ You can't use the GCash receipt of an Expired or Refunded court reservation for 
 
 Click a reservation's row to open its **Submission Info**, which has its **Reservation Info** (Reference No., Status, Date, Time, Purpose, Total Amount, GCash Payment, Payment Reference Number, Submission Date and any rejection reason or refund) and **Requester Info** (a summary of the requester's Resident Credentials).
 
-You can edit your own court reservation while it's **Pending**: open its actions menu, choose **Edit reservation**, change the details, and click **Save Changes**. The message "Reservation updated successfully." confirms it. Once a reservation is Approved, Rejected, Expired or Refunded, it can't be edited. You can delete a court reservation only while it's **Pending**: open its actions menu, choose **Delete** **reservation**, and confirm. Editing and deleting are separate actions, so you don't need to delete a Pending reservation just to change it. If a reservation was rejected, make a new reservation. You can use the same GCash receipt again if there was nothing wrong with it.
+You can edit your own court reservation while it's **Pending**: open its actions menu, choose **Edit reservation**, change the details, and click **Save Changes**. If you keep the same start time and duration, the amount stays the same even if the court rates changed. The message "Reservation updated successfully." confirms it. Once a reservation is Approved, Rejected, Expired or Refunded, it can't be edited. You can delete a court reservation only while it's **Pending**: open its actions menu, choose **Delete** **reservation**, and confirm. Editing and deleting are separate actions, so you don't need to delete a Pending reservation just to change it. If a reservation was rejected, make a new reservation. You can use the same GCash receipt again if there was nothing wrong with it.
 
 # Ayuda Distribution
 
@@ -967,8 +967,8 @@ Long posts have a **See more** control: click it to show the full text, and **Se
 ## Reacting to and commenting on news posts
 
 - **Like** and **Dislike:** signed-in users can react to a post. Click the same button again to remove your reaction, or click the other button to switch. The numbers of likes, dislikes and comments are shown on the post.
-- **Comment:** opens the post's Comments window. Write a comment and send it. To reply, click **Reply** under a comment. Replies are grouped under the original comment, one level deep.
-- **Deleting a comment:** you can delete your own comments. Deleting a comment also deletes the replies under it. No one can delete another user's comment.
+- **Comment:** opens the post's Comments window. Write a comment of up to 1,000 characters and send it. To reply, click **Reply** under a comment. Replies are grouped under the original comment, one level deep.
+- **Deleting a comment:** you can delete your own comments. Deleting a comment also deletes the replies under it. Admins can also delete other users' comments, for example a rude or offensive one.
 - **Signed-out visitors** can read comments but must click **Sign In** to comment. Like and Dislike work only when you're signed in.
 - **On a phone**, the Like, Dislike, Comment and Share buttons show only their icons.
 
@@ -996,7 +996,7 @@ The budget shown is the project's budget as posted by the barangay, not necessar
 
 ## Reacting, commenting and sharing on projects
 
-Transparency projects have the same **Like**, **Dislike**, **Comment** and **Share** buttons as news posts. Signed-in users can react and comment, reply to comments one level deep, and delete their own comments. Share opens a Facebook share window with a link to the project's public page.
+Transparency projects have the same **Like**, **Dislike**, **Comment** and **Share** buttons as news posts. Signed-in users can react and comment, reply to comments one level deep, and delete their own comments. Admins can also delete other users' comments on a project. Share opens a Facebook share window with a link to the project's public page.
 
 # Notifications
 
@@ -1069,7 +1069,7 @@ If several people use the portal on the same phone, the phone gets the alerts of
 
 ## When you don't get a notification
 
-You don't get a notification when you submit, edit or delete something yourself, when a status is set to the same status it already had, when an Online Soft Copy is marked Claimed because you opened it, or when a pickup request becomes Expired after seven days (a court reservation that becomes Expired does send one). These don't send phone notifications either. When you stop following a complaint with **Remove from My Complaints**, that complaint's notifications are removed too. The portal doesn't send notifications by email or text message. To get alerts outside the portal, turn on phone notifications.
+You don't get a notification when you submit, edit or delete something yourself, when a status is set to the same status it already had, or when an Online Soft Copy is marked Claimed because you opened it. These don't send phone notifications either. When you stop following a complaint with **Remove from My Complaints**, that complaint's notifications are removed too. The portal doesn't send notifications by email or text message. To get alerts outside the portal, turn on phone notifications.
 
 # How-To Guide (Walk-in Services)
 
@@ -1447,7 +1447,7 @@ To process a resident's document request, open its Submission Info and choose **
 
 Setting a Claimed request back to Ready for Pickup keeps its existing pickup message and attachments, without opening the Pickup Details window again.
 
-A **Pickup at Barangay Hall** request that stays Ready for Pickup for seven days is marked **Expired** automatically. This applies only to pickup requests. The resident isn't notified, and it isn't recorded in the Audit Logs. If the resident still needs the document, use **Set status** in the actions menu to set the request to Ready for Pickup again: the **Pickup Details** window opens for a new message, which replaces the old message and attachments.
+A **Pickup at Barangay Hall** request that stays Ready for Pickup for seven days is marked **Expired** automatically. This applies only to pickup requests. The resident is notified, but it isn't recorded in the Audit Logs. If the resident still needs the document, use **Set status** in the actions menu to set the request to Ready for Pickup again: the **Pickup Details** window opens for a new message, which replaces the old message and attachments.
 
 # Managing Complaints
 
@@ -1856,7 +1856,7 @@ Every save that changes a setting is recorded in the Audit Logs, with each chang
 
 ## Document Pricing
 
-- **GCash Number:** 10 to 13 characters, for example 0917-123-4567. It's shown to residents on the Barangay Clearance and Additional Transactions request forms and the court reservation form. Receipts for payments sent to a different number are refused, so update it as soon as the barangay's GCash number changes.
+- **GCash Number:** 10 to 12 digits, for example 09171234567 or +639171234567. It's shown to residents on the Barangay Clearance and Additional Transactions request forms and the court reservation form. Receipts for payments sent to a different number are refused, so update it as soon as the barangay's GCash number changes.
 - **GCash Account Name:** the full name registered on that GCash account, up to 100 characters. It's shown to residents beside the number. GCash hides part of the name on its receipts, and the portal compares the visible letters with this name, so write it exactly as it's registered in GCash.
 - **Clearance fees:** one fee for each paid Barangay Clearance purpose: Clearance for Local Employment, Bank / Loan Requirements, Business Clearance - Small Business, Business Clearance - Medium Business and Business Clearance - Large Business. The free purposes (Scholarship, Financial Support, Hospital Support and PAO) are always free.
 - **Additional Transactions fees:** one fee for each purpose, Tel Net Tower and Fiber Optic Cable.
@@ -1865,8 +1865,8 @@ Click **Save Document Pricing**. New fees apply to the request forms immediately
 
 ## Court Reservation Fees
 
-- **Day Rate (8:00 AM - 6:00 PM):** charged per hour. Only hours that end by 6:00 PM use this rate.
-- **Night Rate (6:00 PM - 10:00 PM):** charged per hour, including any hour that goes past 6:00 PM by at least 1 minute.
+- **Day Rate (8:00 AM - 6:00 PM):** charged per hour, in whole pesos. Only hours that end by 6:00 PM use this rate.
+- **Night Rate (6:00 PM - 10:00 PM):** charged per hour, in whole pesos, including any hour that goes past 6:00 PM by at least 1 minute.
 
 Click **Save Court Fees**. New rates apply to new reservations; existing reservations keep the total calculated when they were made. A rate field can be cleared while you edit it, but an empty field isn't a valid rate: the form shows "Enter a rate" until you type an amount.
 
@@ -1911,7 +1911,7 @@ The portal also uses the RBI to verify users during registration: it checks whet
 
 Uploading a new RBI is necessary when there are updates to the barangay's resident records. Before uploading, make sure the Excel file contains the latest resident information and is in the supported .xls or .xlsx format, up to 15 MB.
 
-The workbook must contain a worksheet named **Sheet1**, and the header row must be row 1. The sheet uses these column headers:
+The workbook must contain a worksheet named **Sheet1**, and the header row must be row 1. A workbook without the last_name, first_name or email column is refused, and the current RBI stays as it is. The sheet uses these column headers:
 
 - **Location and household:** region, province, household_number, city_municipality, barangay, family_number
 - **Personal information:** philsys_number, resident_type, last_name, first_name, middle_name, extension_name, email, mobile_number, relationship_to_household_head, citizenship
@@ -1922,14 +1922,14 @@ The workbook must contain a worksheet named **Sheet1**, and the header row must 
 
 These columns follow the RBI form (Revised Form B, Individual Record of Barangay Inhabitants). The date_of_birth and date_accomplished columns must contain valid dates or be blank. In sector_code and memberships, separate several answers with commas, for example "Solo Parent, 4Ps". Ayuda programs use household_number and family_number to tell who shares a stub, so give each family in the barangay its own family number. Format philsys_number and mobile_number as text in Excel, so that Excel doesn't drop the leading zero or change the last digits.
 
-Uploading replaces every current RBI record. When an RBI is uploaded, a profile stays Verified only if exactly one RBI record matches it. A profile that matches more than one RBI record becomes Unverified.
+Uploading replaces every current RBI record. When an RBI is uploaded, a profile stays Verified if an RBI record matches its email and name. If the same person is listed twice, the first record is used.
 
 > IMPORTANT: Uploading a new RBI replaces the previous resident records and workbook; it doesn't add to them. Any resident profile that can't be matched against the new registry may lose its Verified status, so upload the complete, current registry, not only new or changed records.
 
 **What happens to existing resident profiles.** After the upload, the portal rechecks them against the new records:
 
-- **One matching RBI record:** the resident's profile is refreshed from that record and stays Verified. Their uploaded ID photos are kept.
-- **No match, a name or email mismatch, or more than one matching record:** the profile becomes Unverified. The resident can't send new submissions, is sent back to the **Verify your resident identity** page the next time they enter the portal or open another of its pages, and must resolve the mismatch before they can use the portal again. To see who is affected, open **User Management** and filter by **Unverified**.
+- **A matching RBI record:** the resident's profile is refreshed from that record and stays Verified. Their uploaded ID photos are kept.
+- **No match, or a name or email mismatch:** the profile becomes Unverified. The resident can't send new submissions, is sent back to the **Verify your resident identity** page the next time they enter the portal or open another of its pages, and must resolve the mismatch before they can use the portal again. To see who is affected, open **User Management** and filter by **Unverified**.
 - **Deleted profiles** are skipped.
 - **Admin accounts** aren't part of this recheck.
 
@@ -1966,8 +1966,8 @@ Each entry has a **Category**, what the change was about, and an **Action**, wha
 | Court Reservation | Status changes, and deletions by admins |
 | Community Hub | Status changes, admins' edits to their own businesses, and deletions by admins |
 | Ayuda Distribution | Creating, editing, publishing, completing and cancelling ayuda programs, deleting drafts, changes to a masterlist, releases and undone releases, reissued stubs, and reminders |
-| News & Announcements | Posting, editing and deleting news posts |
-| Transparency | Posting, editing and deleting transparency projects |
+| News & Announcements | Posting, editing and deleting news posts, and deleting other users' comments on them |
+| Transparency | Posting, editing and deleting transparency projects, and deleting other users' comments on them |
 | Officials | Adding, editing, removing and reordering Barangay and SK officials |
 | Barangay Settings | Saved changes to fees, court rates, the GCash number and account name, the goal, mission and vision, and contact information, and uploading or replacing the RBI registry |
 | AI Knowledge Base | Adding and removing knowledge base documents. Older entries, from when each upload replaced the previous document, have the action Replaced |
@@ -2352,7 +2352,7 @@ Open **Manage account** if only your primary email is wrong. For an incorrect na
 
 ### Why was I asked to verify again after I was already verified?
 
-The portal rechecks your resident profile when an admin uploads a new RBI, and when your account's primary email changes. After an RBI upload, a profile that has exactly one matching record stays Verified. A profile with no match, a name or email mismatch, or more than one matching record becomes Unverified, and the resident is sent back to verification the next time they enter the portal or open another of its pages. Resolve the mismatch to get access again, or contact the barangay if the RBI is wrong.
+The portal rechecks your resident profile when an admin uploads a new RBI, and when your account's primary email changes. After an RBI upload, a profile that has a matching record stays Verified. A profile with no match, or a name or email mismatch, becomes Unverified, and the resident is sent back to verification the next time they enter the portal or open another of its pages. Resolve the mismatch to get access again, or contact the barangay if the RBI is wrong.
 
 ### Why don't I see the document request forms or the File a Complaint button?
 
@@ -2592,7 +2592,7 @@ No. Anyone can read news posts and comments, but you must sign in to comment, re
 
 ### Can I delete my comment?
 
-Yes, you can delete your own comments. Deleting a comment also deletes its replies. You can't delete other users' comments.
+Yes, you can delete your own comments. Deleting a comment also deletes its replies. You can't delete other users' comments, but barangay admins can remove one that's rude or offensive.
 
 ### Will I get notifications by email or text?
 

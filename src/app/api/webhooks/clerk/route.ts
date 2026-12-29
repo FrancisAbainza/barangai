@@ -1,7 +1,7 @@
 import { verifyWebhook } from "@clerk/nextjs/webhooks";
 import type { UserJSON } from "@clerk/backend";
 import type { NextRequest } from "next/server";
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { db } from "@/db/config";
 import {
   pushSubscriptionsTable,
@@ -55,14 +55,22 @@ export async function POST(req: NextRequest) {
         ne(residentProfilesTable.status, "Deleted"),
       );
 
-      await db
-        .update(residentProfilesTable)
-        .set({
-          ...(matchingRecord ?? {}),
-          status: matchingRecord ? "Verified" : "Unverified",
-          updatedAt: new Date(),
-        })
-        .where(profileCondition);
+      // Relatives can share an email, so a new name that matches someone with another birthdate needs a
+      // new ID check. It's compared in the updates because saveResidentProfile, which also changes the
+      // Clerk name, can save the profile while this runs.
+      const isSamePerson = matchingRecord
+        ? sql`${residentProfilesTable.dateOfBirth} is not distinct from ${matchingRecord.dateOfBirth}::date`
+        : sql`false`;
+      await db.batch([
+        db
+          .update(residentProfilesTable)
+          .set({ status: "Unverified", updatedAt: new Date() })
+          .where(and(profileCondition, sql`not (${isSamePerson})`)),
+        db
+          .update(residentProfilesTable)
+          .set({ ...matchingRecord, status: "Verified", updatedAt: new Date() })
+          .where(and(profileCondition, isSamePerson)),
+      ]);
     }
   }
 

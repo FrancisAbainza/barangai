@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { deleteFile } from "@/lib/storage";
+import { deleteRemovedFiles } from "@/lib/storage";
 import { deleteComplaint } from "@/actions/complaints";
 import type { Complaint } from "@/db/schema";
 import type { MediaItem } from "@/components/file-uploader";
@@ -32,19 +32,17 @@ export default function DeleteComplaintDialog({
 
   const { mutate: handleDelete, isPending } = useMutation({
     mutationFn: async () => {
-      const attachments = [
+      await deleteComplaint(complaint.id);
+      return deleteRemovedFiles([
         ...(complaint.evidence as MediaItem[]),
         ...(complaint.resolutionAttachments as MediaItem[]),
         ...(complaint.dismissalAttachments as MediaItem[]),
-      ];
-      const keys = attachments.map((item) => item.key).filter(Boolean) as string[];
-
-      await deleteComplaint(complaint.id);
-      await Promise.all(keys.map((key) => deleteFile(key)));
+      ], []);
     },
-    onSuccess: () => {
+    onSuccess: (cleanupFailed) => {
       queryClient.invalidateQueries({ queryKey: ["complaints"] });
       toast.success("Complaint deleted successfully.");
+      if (cleanupFailed) toast.error("Some complaint files could not be deleted.");
       onOpenChange(false);
     },
     onError: () => {

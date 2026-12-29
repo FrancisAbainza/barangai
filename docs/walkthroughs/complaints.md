@@ -86,7 +86,7 @@ Asks the server for complaints already filed nearby. If that fails, it counts as
 
 ### On the server: complaints nearby
 
-**8.** [complaints.ts:317-328](../../src/actions/complaints.ts#L317-L328)
+**8.** [complaints.ts:347-358](../../src/actions/complaints.ts#L347-L358)
 
 ```ts
 const candidates = await db
@@ -95,9 +95,9 @@ const candidates = await db
   .where(and(...matchableBy(userId), notInArray(complaintsTable.id, followedComplaintIds(userId))));
 ```
 
-Loads the complaints this resident could be shown. `matchableBy` ([line 291](../../src/actions/complaints.ts#L291)) keeps the ones that are Pending or In Progress, filed by someone else, and not about Noise, Domestic or Others (the comment above it says why). Complaints they already follow are left out. The complainant isn't selected, so it can't reach the browser.
+Loads the complaints this resident could be shown. `matchableBy` ([line 322](../../src/actions/complaints.ts#L322)) keeps the ones that are Pending or In Progress, filed by someone else, and not about Noise, Domestic or Others (the comment above it says why). Complaints they already follow are left out. The complainant isn't selected, so it can't reach the browser.
 
-**9.** [complaints.ts:330-338](../../src/actions/complaints.ts#L330-L338)
+**9.** [complaints.ts:360-368](../../src/actions/complaints.ts#L360-L368)
 
 ```ts
 return candidates
@@ -145,21 +145,22 @@ Uploads the photo under `complaints/evidence` (how `uploadFile` works is in [Doc
 
 ### On the server: the AI's category and priority
 
-**12.** [complaints.ts:33-36](../../src/actions/complaints.ts#L33-L36)
+**12.** [complaints.ts:43-47](../../src/actions/complaints.ts#L43-L47)
 
 ```ts
-const { object } = await generateObject({
+const result = await generateObject({
   model: textModel,
   schema: complaintInsightsSchema,
+  abortSignal: AbortSignal.timeout(TRIAGE_TIMEOUT_MS),
   providerOptions: { openai: textModelOptions },
   prompt: `You are triaging a resident complaint submitted to a Philippine barangay (village) administrative office. …
 ```
 
-`createComplaint` first runs `requireSubmitter`, which stops a signed-out caller, or a resident whose name and email no longer match the RBI ([auth.ts:32-60](../../src/lib/auth.ts#L32-L60)). Then it calls `analyzeComplaint`, which sends the subject and description to `gpt-6-luna` ([openai.ts:5](../../src/lib/openai.ts#L5)). `generateObject` makes the reply fit `complaintInsightsSchema` ([complaint-schema.ts:21-24](../../src/schemas/complaint-schema.ts#L21-L24)): one of the categories and one of Low, Medium, High or Urgent. The rubric in the prompt bases the priority on what happened, not on how upset the resident sounds. For a clogged drain it returns something like `{ category: "Sanitation", priority: "Medium" }`. If the AI call fails, nothing is saved (see step 14).
+`createComplaint` first runs `requireSubmitter`, which stops a signed-out caller, or a resident whose name and email no longer match the RBI ([auth.ts:47-75](../../src/lib/auth.ts#L47-L75)). It checks the details again with the form's schema, and that the evidence is the resident's own upload. Then it calls `analyzeComplaint`, which sends the subject and description to `gpt-6-luna` ([openai.ts:5](../../src/lib/openai.ts#L5)). `generateObject` makes the reply fit `complaintInsightsSchema` ([complaint-schema.ts:21-24](../../src/schemas/complaint-schema.ts#L21-L24)): one of the categories and one of Low, Medium, High or Urgent. The rubric in the prompt bases the priority on what happened, not on how upset the resident sounds. For a clogged drain it returns something like `{ category: "Sanitation", priority: "Medium" }`. If the AI can't be reached within 20 seconds, `analyzeComplaint` returns null and the complaint is saved as Others with High priority (`UNTRIAGED_INSIGHTS`), so an outage doesn't stop anyone from filing and an admin sees it early.
 
-The priority decides a complaint's place in the admins' review queue (step 22), so it's worked out here instead of being accepted from the browser. An edit runs the same check again.
+The priority decides a complaint's place in the admins' review queue (step 22), so it's worked out here instead of being accepted from the browser. An edit runs the same check again, and keeps the current category and priority if the AI can't be reached. If the new category is one that `matchableBy` leaves out, such as Domestic, the complaint's followers are removed, since it may now be about a specific person.
 
-**13.** [complaints.ts:102-109](../../src/actions/complaints.ts#L102-L109)
+**13.** [complaints.ts:118-125](../../src/actions/complaints.ts#L118-L125)
 
 ```ts
 await db.insert(complaintsTable).values({
@@ -225,7 +226,7 @@ The resident taps **This is the same issue**, which calls `followComplaint` (lin
 
 ### On the server
 
-**18.** [complaints.ts:347-351](../../src/actions/complaints.ts#L347-L351)
+**18.** [complaints.ts:376-380](../../src/actions/complaints.ts#L376-L380)
 
 ```ts
 const [complaint] = await db
@@ -237,7 +238,7 @@ if (!complaint) throw new Error("This complaint can no longer be followed.");
 
 Checks again that the complaint is one this resident may follow (step 8's rules), since the id came from the browser and the complaint may have been resolved in the meantime.
 
-**19.** [complaints.ts:353](../../src/actions/complaints.ts#L353)
+**19.** [complaints.ts:382](../../src/actions/complaints.ts#L382)
 
 ```ts
 await db.insert(complaintFollowersTable).values({ complaintId: id, userId }).onConflictDoNothing();
@@ -261,10 +262,10 @@ The dialog closes. The second resident's own report was never created, and their
 
 **21.** **My Complaints** fetches again, through `getMyComplaints`:
 
-- [complaints.ts:254](../../src/actions/complaints.ts#L254) `return fetchComplaintsPage([filedOrFollowedBy(userId)], offset, MY_COMPLAINTS_PAGE_SIZE, desc, userId);`
-- [complaints.ts:244-246](../../src/actions/complaints.ts#L244-L246) `filedOrFollowedBy` matches the complaints they filed and the ones in `complaint_followers` for them, so the first resident's complaint is included.
-- [complaints.ts:184](../../src/actions/complaints.ts#L184) `isFollowed` is true for a complaint someone else filed.
-- [complaints.ts:209-219](../../src/actions/complaints.ts#L209-L219) For those, the complainant's id, name and email and the AI response plan are blanked on the server, and `isFollowing` is set, so the browser never receives them.
+- [complaints.ts:285](../../src/actions/complaints.ts#L285) `return fetchComplaintsPage([filedOrFollowedBy(userId)], offset, MY_COMPLAINTS_PAGE_SIZE, desc, userId);`
+- [complaints.ts:275-277](../../src/actions/complaints.ts#L275-L277) `filedOrFollowedBy` matches the complaints they filed and the ones in `complaint_followers` for them, so the first resident's complaint is included.
+- [complaints.ts:215](../../src/actions/complaints.ts#L215) `isFollowed` is true for a complaint someone else filed.
+- [complaints.ts:240-250](../../src/actions/complaints.ts#L240-L250) For those, the complainant's id, name and email and the AI response plan are blanked on the server, and `isFollowing` is set, so the browser never receives them.
 
 The complaint shows in their list read-only. Its actions menu offers **Remove from My Complaints** ([complaint-actions-menu.tsx:128-133](../../src/components/complaint/complaint-actions-menu.tsx#L128-L133)) instead of **Delete complaint**, which calls `unfollowComplaint` and deletes their notifications about it.
 
@@ -290,7 +291,7 @@ const { queue, bannerProps, dialogProps } = useReviewQueue({
 });
 ```
 
-Runs the banner, the dialog it opens and the prompt for the next complaint. All four admin pages share this hook, and [Document requests](document-requests.md#marking-it-processing), steps 13-14, follows it line by line. Only the order differs: `getComplaintQueue` ([complaints.ts:500-522](../../src/actions/complaints.ts#L500-L522)) gets every Pending complaint and the In Progress ones that this admin is handling, the most urgent first, then the oldest. In Progress ones without a handler are in it too: `releaseSubmissions` ([release-submissions.ts:9](../../src/lib/release-submissions.ts#L9)) clears the handler when an admin is demoted, banned or deleted, so theirs go to every admin. Sorting by `priority` works because the enum lists Low to Urgent in that order.
+Runs the banner, the dialog it opens and the prompt for the next complaint. All four admin pages share this hook, and [Document requests](document-requests.md#marking-it-processing), steps 13-14, follows it line by line. Only the order differs: `getComplaintQueue` ([complaints.ts:529-551](../../src/actions/complaints.ts#L529-L551)) gets every Pending complaint and the In Progress ones that this admin is handling, the most urgent first, then the oldest. In Progress ones without a handler are in it too: `releaseSubmissions` ([release-submissions.ts:9](../../src/lib/release-submissions.ts#L9)) clears the handler when an admin is demoted, banned or deleted, so theirs go to every admin. Sorting by `priority` works because the enum lists Low to Urgent in that order.
 
 **23.** [view-complaint-dialog.tsx:463-476](../../src/components/complaint/dialogs/view-complaint-dialog.tsx#L463-L476) and [set-complaint-status.tsx:33-38](../../src/components/complaint/set-complaint-status.tsx#L33-L38)
 
@@ -323,7 +324,7 @@ if (result?.error) {
 
 ### On the server
 
-**25.** [complaints.ts:538-544](../../src/actions/complaints.ts#L538-L544)
+**25.** [complaints.ts:567-573](../../src/actions/complaints.ts#L567-L573)
 
 ```ts
 const handlerId = await requireAdmin();
@@ -337,7 +338,7 @@ if (existing.status === status) return;
 
 Throws unless the caller is an admin, and loads the complaint as it is before the change. If another admin changed its status while the dialog was open, `updatedAt` is different, so nothing is saved and the admin is told why ([review-queue.ts:44-53](../../src/lib/review-queue.ts#L44-L53)).
 
-**26.** [complaints.ts:546-565](../../src/actions/complaints.ts#L546-L565)
+**26.** [complaints.ts:575-594](../../src/actions/complaints.ts#L575-L594)
 
 ```ts
 const [updated] = await db
@@ -362,7 +363,7 @@ if (!updated) return { error: CHANGED_WHILE_SAVING_ERROR };
 
 Saves Resolved with the admin as its handler, and the message and photo as the resolution. The dismissal fields are cleared. If another admin changed the status since step 25, it matches no row, so nothing is saved.
 
-**27.** [complaints.ts:567-581](../../src/actions/complaints.ts#L567-L581)
+**27.** [complaints.ts:596-610](../../src/actions/complaints.ts#L596-L610)
 
 ```ts
 const followers = await db
@@ -378,7 +379,7 @@ await notifyStatusChange({
 
 Loads the followers, the second resident among them, and notifies everyone. The complainant gets `Your complaint "Clogged drainage" is now Resolved.` and the follower gets `A complaint "Clogged drainage" you're following is now Resolved.` Each links to `/portal/complaint?view=<id>`. [Phone notifications](phone-notifications.md#sending-a-status-change) traces this line by line, from this call (its step 5) to the push reaching their phones.
 
-**28.** [complaints.ts:583-589](../../src/actions/complaints.ts#L583-L589)
+**28.** [complaints.ts:612-618](../../src/actions/complaints.ts#L612-L618)
 
 ```ts
 await logAudit({
@@ -434,7 +435,7 @@ mutationFn: (id: number) =>
 
 Sends the complaint's details to the server action.
 
-**31.** [complaints.ts:69-86](../../src/actions/complaints.ts#L69-L86)
+**31.** [complaints.ts:83-100](../../src/actions/complaints.ts#L83-L100)
 
 ```ts
 await requireAdmin();

@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { deleteFile } from "@/lib/storage";
+import { deleteRemovedFiles } from "@/lib/storage";
 import { deleteNews } from "@/actions/news";
 import type { NewsWithAuthor } from "@/actions/news";
 import type { MediaItem } from "../file-uploader";
@@ -28,19 +28,16 @@ export default function DeleteNewsDialog({ news, open, onOpenChange }: DeleteNew
 
   const { mutate: handleDelete, isPending } = useMutation({
     mutationFn: async () => {
-      const media = news.media as MediaItem[];
-      const attachments = news.attachments as MediaItem[];
-      const keys = [
-        ...media.map((m) => m.key),
-        ...attachments.map((a) => a.key),
-      ].filter(Boolean) as string[];
-
-      await Promise.all(keys.map((key) => deleteFile(key)));
       await deleteNews(news.id);
+      return deleteRemovedFiles([
+        ...(news.media as MediaItem[]),
+        ...(news.attachments as MediaItem[]),
+      ], []);
     },
-    onSuccess: () => {
+    onSuccess: (cleanupFailed) => {
       queryClient.invalidateQueries({ queryKey: ["news"] });
       toast.success("News post deleted successfully.");
+      if (cleanupFailed) toast.error("Some news files could not be deleted.");
       onOpenChange(false);
     },
     onError: () => {

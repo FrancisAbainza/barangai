@@ -33,7 +33,7 @@ Next.js 16 App Router app for a Philippine barangay: a public site plus a `/port
 - `src/proxy.ts` is the Clerk middleware (Next 16's name for middleware). It holds the matchers for protected, admin-only, super-admin-only and resident-only routes, and redirects signed-in users from public pages to their `/portal` counterparts. A new restricted page needs an entry there.
 - Public pages are in the `src/app/(public)` route group, whose layout has the public header. Don't put anything that depends on being signed in in the root layout: it isn't rendered again on client-side navigation, so it would stay on screen after signing in or out.
 - The role is in Clerk `publicMetadata.role`, exposed to the server as `sessionClaims.metadata.role`. Only `admin` and `superadmin` are stored; no role means resident. Use the helpers in `src/lib/roles.ts` (client-safe), since `isAdminRole` includes super admins.
-- Server actions enforce authorization themselves with `src/lib/auth.ts`: `getAuthRole`, `requireAdmin`, `requireSuperAdmin`, and `requireSubmitter` for submitting requests.
+- Server actions enforce authorization themselves with `src/lib/auth.ts`: `getAuthRole`, `requireAdmin`, `requireSuperAdmin`, `requireSubmitter` for submitting requests, and `requireVerified` for commenting and reacting. They also check submissions with the form's Zod schema, since an action can be called without the form.
 - Most feature pages pick `admin-<domain>.tsx` or `resident-<domain>.tsx` by role. That only decides the UI, so actions must also withhold data the viewer shouldn't see (e.g. `fetchComplaintsPage` blanks the complainant on followed complaints).
 
 ### Resident verification (RBI)
@@ -49,7 +49,7 @@ Client components call server actions in `src/actions/<domain>.ts` through React
 - **Query keys** start with the domain (`["complaints", "admin", "queue"]`), and mutations invalidate the whole prefix (`["complaints"]`). `revalidatePath` is used only for server-rendered settings.
 - **Per domain:** `src/components/<domain>/` (`dialogs/`, `forms/`, tables), a Zod schema in `src/schemas/`, and labels, badge variants and reference numbers in `src/lib/pages/<domain>.ts`. Enum values live in the schema files and feed the `pgEnum`s in `src/db/schema.ts`.
 - **User names and emails** live in Clerk, not in the tables. Actions join them in memory with `getUserDisplayInfoMap` (`src/lib/clerk-users.ts`), which falls back to `user_snapshots` for deleted users. It fetches at most 100 users per call.
-- **No interactive transactions:** the database client is `neon-http`. Use `db.batch` for writes that must succeed together.
+- **No interactive transactions:** the database client is `neon-http`. Use `db.batch` for writes that must succeed together, with `requireInBatch` (`src/lib/batch-guard.ts`) to undo it all if a condition is false, as in `writeIfTimeIsFree` for court reservations.
 - **`"use server"` files:** don't re-export types with `export type { X }`; it causes a runtime ReferenceError. Declaring types there is fine.
 - **Dates:** filters and calendar days are Philippine time, so build boundaries with an explicit `+08:00` offset rather than relying on the server's time zone.
 - `barangay_settings` and `rbi_registry` are singleton rows with `id = 1`.
@@ -78,6 +78,8 @@ Admins build a program's masterlist from the RBI, publish it, and record who cla
 ### File storage
 
 The browser uploads straight to R2 with presigned URLs from `/api/r2`, using the helpers in `src/lib/storage.ts`. Every upload location must be listed there in `PUBLIC_UPLOAD_PREFIXES` (anyone can view, only admins can upload) or `PRIVATE_UPLOAD_PREFIXES`, or the upload is rejected. Files are stored in JSON columns as `Omit<MediaItem, "file">[]`. Any signed-in user with the key can read a private file, except those under `ADMIN_ONLY_PREFIXES` in the `/api/r2` route: `rbi-registry/` (and its old name `rbim-registry/`) and `ayuda/authorizations/`.
+
+An action that saves files from the browser has to check them with `assertOwnUploads` (`src/lib/submission-files.ts`), or a submission could point to someone else's file and have it deleted. Residents can't delete a file that a record still uses, so save or delete the record first, then its files. A new upload field for residents needs its column in `RESIDENT_FILES` there.
 
 ### Dialogs in the URL
 

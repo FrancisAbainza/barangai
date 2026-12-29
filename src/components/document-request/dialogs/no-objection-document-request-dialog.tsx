@@ -31,15 +31,20 @@ export default function NoObjectionDocumentRequestDialog({
         })
       );
 
-      await createDocumentRequest({
+      const result = await createDocumentRequest({
         documentType: "Certificate of No Objection",
         purpose: data.purpose,
         otherPurpose: data.otherPurpose,
         supportingDocuments,
         receiveVia: data.receiveVia,
       });
+      return result?.error;
     },
-    onSuccess: () => {
+    onSuccess: (error) => {
+      if (error) {
+        toast.error(error);
+        return;
+      }
       queryClient.invalidateQueries({ queryKey: ["document-requests"] });
       toast.success("Request submitted successfully.");
       onOpenChange(false);
@@ -58,7 +63,10 @@ export default function NoObjectionDocumentRequestDialog({
 
         <NoObjectionDocumentRequestForm
           defaultValues={prefill as Partial<NoObjectionDocumentRequestFormValues>}
-          onSubmit={submitRequest}
+          onSubmit={async (data) => {
+            // onError already shows it, and an uncaught error opens Next.js's error screen in development.
+            await submitRequest(data).catch(() => {});
+          }}
           onCancel={() => onOpenChange(false)}
         />
       </DialogContent>

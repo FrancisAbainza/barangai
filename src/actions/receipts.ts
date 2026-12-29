@@ -1,6 +1,6 @@
 "use server";
 
-import { auth } from "@clerk/nextjs/server";
+import { requireSubmitter } from "@/lib/auth";
 import type { PaidSubmission, ReceiptDetails } from "@/lib/payment-receipt";
 import { findPaymentReferenceUse } from "@/lib/payment-reference-check";
 import { readReceiptImage } from "@/lib/receipt-check";
@@ -9,8 +9,7 @@ import { readReceiptImage } from "@/lib/receipt-check";
 // again when they submit (see checkReceipt), since what the browser sends can't be trusted.
 // `current` is the submission being edited, whose own receipt can be added again.
 export async function readReceipt(image: Blob, current?: PaidSubmission): Promise<ReceiptDetails> {
-  const { userId } = await auth();
-  if (!userId) throw new Error("Unauthorized");
+  await requireSubmitter();
 
   const reading = await readReceiptImage(new Uint8Array(await image.arrayBuffer()));
   const { referenceNumber } = reading;

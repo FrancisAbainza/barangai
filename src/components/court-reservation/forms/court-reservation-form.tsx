@@ -56,6 +56,8 @@ import { parseDateValue } from "@/lib/utils";
 interface CourtReservationFormProps {
   // The reservation being edited, so its own time doesn't count as taken.
   reservationId?: number;
+  // What the reservation being edited already costs. The same hours keep it, even if the rates changed.
+  savedAmount?: number;
   defaultValues?: Partial<CourtReservationFormValues>;
   onSubmit: (data: CourtReservationFormValues) => Promise<void>;
   onCancel?: () => void;
@@ -72,6 +74,7 @@ const baseDefaults: CourtReservationFormValues = {
 
 export default function CourtReservationForm({
   reservationId,
+  savedAmount,
   defaultValues,
   onSubmit,
   onCancel,
@@ -130,7 +133,12 @@ export default function CourtReservationForm({
   const charges = selectedRange
     ? getCourtHourCharges(selectedRange.start, durationHours, dayRate, nightRate)
     : [];
-  const totalAmount = charges.reduce((sum, charge) => sum + charge.rate, 0);
+  const currentAmount = charges.reduce((sum, charge) => sum + charge.rate, 0);
+  const keepsSavedAmount =
+    savedAmount !== undefined &&
+    startTimeInput === defaultValues?.startTime &&
+    durationHours === defaultValues?.durationHours;
+  const totalAmount = keepsSavedAmount ? savedAmount : currentAmount;
   const receipt = useReceiptReading(
     { amountDue: totalAmount, gcashNumber, gcashAccountName },
     reservationId ? { type: "court-reservation", id: reservationId } : undefined
@@ -285,7 +293,8 @@ export default function CourtReservationForm({
         {/* Admins reserve the court for free, so they see no charges or payment upload. */}
         {!isAdmin && (
           <>
-            {charges.length > 0 && (
+            {/* At other rates than the saved amount's, the hourly charges wouldn't add up to it. */}
+            {charges.length > 0 && totalAmount === currentAmount && (
               <ul className="space-y-1 rounded-lg border p-3 text-xs">
                 {charges.map((charge) => (
                   <li key={charge.start} className="flex items-center justify-between gap-2">

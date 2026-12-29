@@ -1,7 +1,8 @@
 "use server";
 
 import { auth } from "@clerk/nextjs/server";
-import { getAuthRole, requireAdmin } from "@/lib/auth";
+import { getAuthRole, requireAdmin, requireVerified } from "@/lib/auth";
+import { COMMENT_MAX_LENGTH } from "@/lib/comments";
 import { getAuditChanges, logAudit } from "@/lib/audit";
 import { getUserDisplayInfo, getUserDisplayInfoMap } from "@/lib/clerk-users";
 import { db } from "@/db/config";
@@ -64,8 +65,10 @@ export async function createNews(data: CreateNewsInput) {
 }
 
 export async function updateNews(id: number, data: CreateNewsInput) {
-  const { userId, isSuperAdmin } = await getAuthRole();
+  const { userId, isAdmin, isSuperAdmin } = await getAuthRole();
   if (!userId) throw new Error("Unauthorized");
+  // An author who is no longer an admin can't change their old posts.
+  if (!isAdmin) throw new Error("Forbidden");
 
   const [existing] = await db.select().from(newsTable).where(eq(newsTable.id, id));
   if (!existing) throw new Error("News post not found");
@@ -253,8 +256,7 @@ export async function getNewsById(id: number): Promise<NewsWithAuthor | null> {
 }
 
 export async function setNewsReaction(newsId: number, type: "like" | "dislike") {
-  const { userId } = await auth();
-  if (!userId) throw new Error("Unauthorized");
+  const { userId } = await requireVerified();
 
   const [existing] = await db
     .select()
@@ -275,8 +277,10 @@ export async function setNewsReaction(newsId: number, type: "like" | "dislike") 
 }
 
 export async function deleteNews(id: number) {
-  const { userId, isSuperAdmin } = await getAuthRole();
+  const { userId, isAdmin, isSuperAdmin } = await getAuthRole();
   if (!userId) throw new Error("Unauthorized");
+  // An author who is no longer an admin can't change their old posts.
+  if (!isAdmin) throw new Error("Forbidden");
 
   const [existing] = await db.select().from(newsTable).where(eq(newsTable.id, id));
   if (!existing) throw new Error("News post not found");
@@ -316,11 +320,11 @@ export async function getNewsComments(newsId: number): Promise<NewsCommentWithAu
 }
 
 export async function addNewsComment(newsId: number, content: string, parentId?: number) {
-  const { userId } = await auth();
-  if (!userId) throw new Error("Unauthorized");
+  const { userId } = await requireVerified();
 
   const trimmed = content.trim();
   if (!trimmed) throw new Error("Comment cannot be empty");
+  if (trimmed.length > COMMENT_MAX_LENGTH) throw new Error("Comment is too long");
 
   if (parentId !== undefined) {
     const [parent] = await db.select().from(newsCommentsTable).where(eq(newsCommentsTable.id, parentId));
@@ -332,12 +336,25 @@ export async function addNewsComment(newsId: number, content: string, parentId?:
 }
 
 export async function deleteNewsComment(id: number) {
-  const { userId } = await auth();
+  const { userId, isAdmin } = await getAuthRole();
   if (!userId) throw new Error("Unauthorized");
 
   const [existing] = await db.select().from(newsCommentsTable).where(eq(newsCommentsTable.id, id));
   if (!existing) throw new Error("Comment not found");
-  if (existing.userId !== userId) throw new Error("Forbidden");
+  if (existing.userId !== userId && !isAdmin) throw new Error("Forbidden");
 
   await db.delete(newsCommentsTable).where(eq(newsCommentsTable.id, id));
+  if (existing.userId === userId) return;
+
+  const [[post], author] = await Promise.all([
+    db.select({ title: newsTable.title }).from(newsTable).where(eq(newsTable.id, existing.newsId)),
+    getUserDisplayInfo(existing.userId),
+  ]);
+  await logAudit({
+    action: "deleted",
+    entityType: "news",
+    entityId: existing.newsId,
+    summary: `Deleted ${author.fullName}'s comment on post "${post?.title}"`,
+    changes: [{ label: "Comment", from: existing.content, to: null }],
+  });
 }

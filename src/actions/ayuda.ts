@@ -13,6 +13,7 @@ import {
 } from "@/db/schema";
 import { getAuditChanges, logAudit } from "@/lib/audit";
 import { requireAdmin, getAuthRole } from "@/lib/auth";
+import { isGuardError, requireInBatch } from "@/lib/batch-guard";
 import { getAyudaOfUser, type MyAyuda } from "@/lib/ayuda";
 import { getUserDisplayInfoMap } from "@/lib/clerk-users";
 import { normalizeEmail, normalizeName } from "@/lib/normalization";
@@ -56,6 +57,7 @@ export type AyudaBeneficiaryRow = AyudaBeneficiary & { releasedByName: string | 
 
 const PROGRAM_NOT_FOUND = "This program no longer exists.";
 const PROGRAM_CLOSED = "This program is closed, so its masterlist can't change.";
+const PROGRAM_CHANGED = "This program was changed by someone else. Refresh the page and try again.";
 const BENEFICIARY_CHANGED = "This beneficiary was changed by someone else. Check the updated list and try again.";
 
 // Postgres allows 65,535 parameters per query, and each beneficiary uses about 20.
@@ -109,6 +111,17 @@ function programHasStatus(programId: number, status: AyudaProgram["status"]) {
       .from(ayudaProgramsTable)
       .where(and(eq(ayudaProgramsTable.id, programId), eq(ayudaProgramsTable.status, status)))
   );
+}
+
+// Locks the program for the rest of a batch, and undoes the batch if it no longer has `status`. Without
+// it, people added while another admin publishes would end up with no stub number.
+function requireProgramStatus(programId: number, status: AyudaProgram["status"]) {
+  const program = db
+    .select({ id: ayudaProgramsTable.id })
+    .from(ayudaProgramsTable)
+    .where(and(eq(ayudaProgramsTable.id, programId), eq(ayudaProgramsTable.status, status)))
+    .for("update");
+  return requireInBatch(sql`(select count(*) from ${program} locked) = 1`);
 }
 
 function capitalize(text: string) {
@@ -231,6 +244,10 @@ export async function updateAyudaProgram(id: number, values: AyudaProgramFormVal
   if (existing.status === "Scheduled") {
     const scheduleError = getScheduleError(data);
     if (scheduleError) return { error: scheduleError };
+    // A deadline that already passed can stay, so the rest of the program can still be edited.
+    if (data.claimDeadline !== existing.claimDeadline && data.claimDeadline! < getPhilippineTime().date) {
+      return { error: "The claim deadline can't be in the past." };
+    }
   }
   if (existing.givenTo !== data.givenTo) {
     // The entries were grouped by it. Removed ones count too, since they can be put back.
@@ -247,7 +264,7 @@ export async function updateAyudaProgram(id: number, values: AyudaProgramFormVal
     .set({ ...data, updatedAt: new Date() })
     .where(and(eq(ayudaProgramsTable.id, id), eq(ayudaProgramsTable.status, existing.status)))
     .returning();
-  if (!program) return { error: "This program was changed by someone else. Refresh the page and try again." };
+  if (!program) return { error: PROGRAM_CHANGED };
 
   await logAudit({
     action: "updated",
@@ -318,8 +335,10 @@ export async function publishAyudaProgram(id: number): Promise<ActionResult> {
   const [listed] = await getActiveBeneficiaries(id).limit(1);
   if (!listed) return { error: "Add at least one beneficiary first." };
 
-  // One transaction. If two admins publish at once, the second finds no draft and changes nothing.
-  const [, [program]] = await db.batch([
+  // One transaction. If two admins publish at once, the second waits, then finds no draft and changes
+  // nothing. The lock is for insertBeneficiaries.
+  const [, , [program]] = await db.batch([
+    db.select({ id: ayudaProgramsTable.id }).from(ayudaProgramsTable).where(eq(ayudaProgramsTable.id, id)).for("update"),
     db
       .update(ayudaBeneficiariesTable)
       .set({
@@ -571,7 +590,8 @@ function toBeneficiary({ key, listed: person, members }: RbiGroup): NewBeneficia
   };
 }
 
-// Skips anyone (or any household or family) another admin just added. Once the program is published, new people also get stubs
+// Returns null if the program was published or closed since `program` was read. Skips anyone (or any
+// household or family) another admin just added. Once the program is published, new people also get stubs
 // and are told.
 async function insertBeneficiaries(program: AyudaProgram, people: NewBeneficiary[]) {
   const isPublished = program.status === "Scheduled";
@@ -582,15 +602,24 @@ async function insertBeneficiaries(program: AyudaProgram, people: NewBeneficiary
     stubNumber: firstStubNumber === null ? null : firstStubNumber + index,
   }));
 
-  const inserted: AyudaBeneficiary[] = [];
+  const inserts = [];
   for (let i = 0; i < rows.length; i += INSERT_CHUNK_SIZE) {
-    inserted.push(
-      ...(await db
+    inserts.push(
+      db
         .insert(ayudaBeneficiariesTable)
         .values(rows.slice(i, i + INSERT_CHUNK_SIZE))
         .onConflictDoNothing()
-        .returning())
+        .returning()
     );
+  }
+
+  let inserted: AyudaBeneficiary[];
+  try {
+    const [, ...results] = await db.batch([requireProgramStatus(program.id, program.status), ...inserts]);
+    inserted = results.flat();
+  } catch (error) {
+    if (isGuardError(error)) return null;
+    throw error;
   }
 
   if (isPublished) {
@@ -636,6 +665,7 @@ export async function addAyudaFromRbi(
   }
 
   const inserted = await insertBeneficiaries(program, toAdd.map(toBeneficiary));
+  if (!inserted) return { error: PROGRAM_CHANGED };
   await db.update(ayudaProgramsTable).set({ criteria: parsed.data }).where(eq(ayudaProgramsTable.id, programId));
   await logAudit({
     action: "updated",
@@ -726,7 +756,13 @@ export async function restoreAyudaBeneficiary(id: number): Promise<ActionResult>
   const [restored] = await db
     .update(ayudaBeneficiariesTable)
     .set({ status: "Unclaimed", removalReason: null, stubNumber, updatedAt: new Date() })
-    .where(and(eq(ayudaBeneficiariesTable.id, id), eq(ayudaBeneficiariesTable.status, "Removed")))
+    .where(
+      and(
+        eq(ayudaBeneficiariesTable.id, id),
+        eq(ayudaBeneficiariesTable.status, "Removed"),
+        programHasStatus(program.id, program.status)
+      )
+    )
     .returning();
   if (!restored) return { error: BENEFICIARY_CHANGED };
 

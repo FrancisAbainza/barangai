@@ -5,9 +5,11 @@ import { getAuthRole, requireAdmin, requireSubmitter } from "@/lib/auth";
 import { notifyDeletion, notifyStatusChange } from "@/lib/notify";
 import { getUserDisplayInfo, getUserDisplayInfoMap } from "@/lib/clerk-users";
 import { logAudit } from "@/lib/audit";
+import { isGuardError, requireInBatch } from "@/lib/batch-guard";
 import { db } from "@/db/config";
 import { courtReservationsTable, type CourtReservation } from "@/db/schema";
-import { and, asc, count, desc, eq, inArray, like, ne, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, like, lt, ne, notExists, or, sql } from "drizzle-orm";
+import type { BatchItem } from "drizzle-orm/batch";
 import type { MediaItem } from "@/components/file-uploader";
 import {
   calculateCourtFee,
@@ -23,7 +25,6 @@ import {
   COURT_OPEN_START,
   COURT_PURPOSE_MAX_LENGTH,
   isReservationOver,
-  rangesOverlap,
   referenceNumberSearchPattern,
   type CourtTimeRange,
 } from "@/lib/pages/court-reservations";
@@ -31,6 +32,7 @@ import { PAYMENT_REFERENCE_NUMBER_USED_ERROR } from "@/lib/payment-receipt";
 import { awaitingRefundCondition } from "@/lib/awaiting-refund";
 import { findPaymentReferenceUse } from "@/lib/payment-reference-check";
 import { checkReceipt, type PaymentCheckResult } from "@/lib/receipt-check";
+import { assertOwnUploads } from "@/lib/submission-files";
 import {
   buildReviewQueue,
   CHANGED_WHILE_SAVING_ERROR,
@@ -66,6 +68,43 @@ export async function getTakenTimeRanges(
 
   return reservations.map(getReservationRange);
 }
+
+// Runs `write` only if no other reservation has the time, and returns "taken" if one does. Two people can
+// reserve the same time at once, so the check and the write share a transaction, and the lock makes
+// reservations for the same date wait for each other.
+async function writeIfTimeIsFree<Write extends BatchItem<"pg">>(
+  write: Write,
+  reservation: { date: string; startTime: number; durationHours: number },
+  { excludeId, approvedOnly = false }: { excludeId?: number; approvedOnly?: boolean } = {}
+): Promise<Write["_"]["result"] | "taken"> {
+  const { start, end } = getReservationRange(reservation);
+  const overlapping = db
+    .select({ id: courtReservationsTable.id })
+    .from(courtReservationsTable)
+    .where(
+      and(
+        eq(courtReservationsTable.date, reservation.date),
+        inArray(courtReservationsTable.status, approvedOnly ? ["Approved"] : ["Pending", "Approved"]),
+        excludeId === undefined ? undefined : ne(courtReservationsTable.id, excludeId),
+        lt(courtReservationsTable.startTime, end),
+        sql`${courtReservationsTable.startTime} + ${courtReservationsTable.durationHours} * 60 > ${start}`
+      )
+    );
+
+  try {
+    const results = await db.batch([
+      db.execute(sql`select pg_advisory_xact_lock(hashtext(${`court-reservations:${reservation.date}`}))`),
+      requireInBatch(notExists(overlapping)),
+      write,
+    ]);
+    return results[2];
+  } catch (error) {
+    if (isGuardError(error)) return "taken";
+    throw error;
+  }
+}
+
+const TIME_TAKEN_ERROR = "The selected time overlaps an existing reservation.";
 
 export type CreateCourtReservationInput = {
   date: string;
@@ -120,6 +159,7 @@ export async function createCourtReservation(data: CreateCourtReservationInput) 
   if (detailsError) return { error: detailsError };
 
   if (!isAdmin && data.gcashPayment.length === 0) return { error: "Upload your GCash payment screenshot." };
+  assertOwnUploads(data.gcashPayment, "court-reservations/gcash-payments", userId);
 
   const settings = await getBarangaySettings();
   const totalAmount = calculateCourtFee(
@@ -137,14 +177,7 @@ export async function createCourtReservation(data: CreateCourtReservationInput) 
   });
   if ("error" in payment) return { error: payment.error };
 
-  // Checked last, because someone else can take the time while the receipt is being read.
-  const range = getReservationRange(data);
-  const takenRanges = await getTakenTimeRanges(data.date);
-  if (takenRanges.some((taken) => rangesOverlap(range, taken))) {
-    return { error: "The selected time overlaps an existing reservation." };
-  }
-
-  const [created] = await db
+  const insertReservation = db
     .insert(courtReservationsTable)
     .values({
       requesterId: userId,
@@ -161,7 +194,9 @@ export async function createCourtReservation(data: CreateCourtReservationInput) 
     // Another reservation used the same receipt after the check above.
     .onConflictDoNothing()
     .returning({ id: courtReservationsTable.id });
-  if (!created) return { error: PAYMENT_REFERENCE_NUMBER_USED_ERROR };
+  const created = await writeIfTimeIsFree(insertReservation, data);
+  if (created === "taken") return { error: TIME_TAKEN_ERROR };
+  if (created.length === 0) return { error: PAYMENT_REFERENCE_NUMBER_USED_ERROR };
 }
 
 export type UpdateCourtReservationInput = CreateCourtReservationInput;
@@ -170,7 +205,12 @@ export async function updateCourtReservation(id: number, data: UpdateCourtReserv
   const { userId, isAdmin } = await requireSubmitter();
 
   const [reservation] = await db
-    .select({ gcashPayment: courtReservationsTable.gcashPayment, totalAmount: courtReservationsTable.totalAmount })
+    .select({
+      gcashPayment: courtReservationsTable.gcashPayment,
+      totalAmount: courtReservationsTable.totalAmount,
+      startTime: courtReservationsTable.startTime,
+      durationHours: courtReservationsTable.durationHours,
+    })
     .from(courtReservationsTable)
     .where(
       and(
@@ -186,13 +226,15 @@ export async function updateCourtReservation(id: number, data: UpdateCourtReserv
 
   if (!isAdmin && data.gcashPayment.length === 0) return { error: "Upload your GCash payment screenshot." };
 
+  assertOwnUploads(data.gcashPayment, "court-reservations/gcash-payments", userId, reservation.gcashPayment);
+
   const settings = await getBarangaySettings();
-  const totalAmount = calculateCourtFee(
-    data.startTime,
-    data.durationHours,
-    settings.courtDayRate,
-    settings.courtNightRate
-  );
+  // The same hours keep their amount, even if the rates changed since.
+  const areHoursUnchanged =
+    data.startTime === reservation.startTime && data.durationHours === reservation.durationHours;
+  const totalAmount = areHoursUnchanged
+    ? Number(reservation.totalAmount)
+    : calculateCourtFee(data.startTime, data.durationHours, settings.courtDayRate, settings.courtNightRate);
 
   // An edit that keeps the receipt and the amount due keeps the payment as it is.
   const [receipt] = data.gcashPayment;
@@ -209,14 +251,7 @@ export async function updateCourtReservation(id: number, data: UpdateCourtReserv
       });
   if ("error" in payment) return { error: payment.error };
 
-  // Checked last, as in createCourtReservation.
-  const range = getReservationRange(data);
-  const takenRanges = await getTakenTimeRanges(data.date, id);
-  if (takenRanges.some((taken) => rangesOverlap(range, taken))) {
-    return { error: "The selected time overlaps an existing reservation." };
-  }
-
-  const [updatedReservation] = await db
+  const updateReservation = db
     .update(courtReservationsTable)
     .set({
       date: data.date,
@@ -237,7 +272,9 @@ export async function updateCourtReservation(id: number, data: UpdateCourtReserv
     )
     .returning({ id: courtReservationsTable.id });
 
-  if (!updatedReservation) {
+  const updated = await writeIfTimeIsFree(updateReservation, data, { excludeId: id });
+  if (updated === "taken") return { error: TIME_TAKEN_ERROR };
+  if (updated.length === 0) {
     return { error: "This reservation can no longer be edited." };
   }
 }
@@ -470,21 +507,6 @@ export async function setCourtReservationStatus(
   const isTakingTimeBack =
     (status === "Pending" || status === "Approved") &&
     (reservation.status === "Rejected" || reservation.status === "Refunded");
-  if (status === "Approved" || isTakingTimeBack) {
-    const range = getReservationRange(reservation);
-    // Rejecting or refunding gave up the time, so it can't be taken back from a Pending one. A
-    // Pending one is compared only with approved ones, so that two that already overlap don't block
-    // each other.
-    const takenRanges = await getTakenTimeRanges(reservation.date, id, !isTakingTimeBack);
-    if (takenRanges.some((taken) => rangesOverlap(range, taken))) {
-      // Returned, not thrown, so the message survives production builds (see createCourtReservation).
-      return {
-        error: isTakingTimeBack
-          ? `This reservation's time was already taken by another reservation, so it has to stay ${reservation.status.toLowerCase()}.`
-          : "This reservation's time overlaps another approved reservation.",
-      };
-    }
-  }
 
   // A rejected reservation's payment can be used again, so it can't come back once it was.
   if (reservation.status === "Rejected" && reservation.paymentReferenceNumber) {
@@ -494,7 +516,7 @@ export async function setCourtReservationStatus(
     }
   }
 
-  const [updated] = await db
+  const updateStatus = db
     .update(courtReservationsTable)
     .set({
       status,
@@ -510,7 +532,20 @@ export async function setCourtReservationStatus(
     })
     .where(and(eq(courtReservationsTable.id, id), eq(courtReservationsTable.status, reservation.status)))
     .returning({ id: courtReservationsTable.id });
-  if (!updated) return { error: CHANGED_WHILE_SAVING_ERROR };
+  // Rejecting or refunding gave up the time, so it can't be taken back from a Pending one. A Pending one
+  // is compared only with approved ones, so that two that already overlap don't block each other.
+  const updated =
+    status === "Approved" || isTakingTimeBack
+      ? await writeIfTimeIsFree(updateStatus, reservation, { excludeId: id, approvedOnly: !isTakingTimeBack })
+      : await updateStatus;
+  if (updated === "taken") {
+    return {
+      error: isTakingTimeBack
+        ? `This reservation's time was already taken by another reservation, so it has to stay ${reservation.status.toLowerCase()}.`
+        : "This reservation's time overlaps another approved reservation.",
+    };
+  }
+  if (updated.length === 0) return { error: CHANGED_WHILE_SAVING_ERROR };
 
   const reservationDate = new Date(`${reservation.date}T00:00:00`).toLocaleDateString("en-US", {
     month: "short",

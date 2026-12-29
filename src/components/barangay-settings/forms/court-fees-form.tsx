@@ -40,7 +40,7 @@ export default function CourtFeesForm({
                 id="courtDayRate"
                 type="number"
                 min="0"
-                step="0.01"
+                step="1"
                 value={field.value ?? ""}
                 onChange={(e) => {
                   const value = e.target.value;
@@ -68,7 +68,7 @@ export default function CourtFeesForm({
                 id="courtNightRate"
                 type="number"
                 min="0"
-                step="0.01"
+                step="1"
                 value={field.value ?? ""}
                 onChange={(e) => {
                   const value = e.target.value;

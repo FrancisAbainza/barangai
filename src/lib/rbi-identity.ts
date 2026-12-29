@@ -12,9 +12,18 @@ export type ResidentIdentityResult =
   | {
       status: "verified";
       record: typeof rbiRecordsTable.$inferSelect;
-      matchingRecordCount: number;
     }
   | Exclude<ResidentIdentityCheckResult, { status: "verified" }>;
+
+// The same for a resident's profile and their RBI record, or null if either can't be matched.
+export function getResidentIdentityKey(person: {
+  email: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+}): string | null {
+  const parts = [normalizeEmail(person.email), normalizeName(person.firstName), normalizeName(person.lastName)];
+  return parts.every(Boolean) ? JSON.stringify(parts) : null;
+}
 
 export async function verifyResidentIdentityAgainstRBI({
   email,
@@ -40,14 +49,11 @@ export async function verifyResidentIdentityAgainstRBI({
 
   if (records.length === 0) return { status: "email_not_found" };
 
-  const matchingRecords = records.filter(
+  const record = records.find(
     (record) =>
       normalizeName(record.firstName) === normalizedFirstName &&
       normalizeName(record.lastName) === normalizedLastName,
   );
 
-  const record = matchingRecords[0];
-  return record
-    ? { status: "verified", record, matchingRecordCount: matchingRecords.length }
-    : { status: "name_mismatch" };
+  return record ? { status: "verified", record } : { status: "name_mismatch" };
 }

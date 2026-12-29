@@ -8,6 +8,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { getAuthRole } from "@/lib/auth";
 import { bucket, r2 } from "@/lib/r2";
 import { PRIVATE_UPLOAD_PREFIXES, PUBLIC_UPLOAD_PREFIXES } from "@/lib/storage";
+import { isResidentFileInUse } from "@/lib/submission-files";
 
 const UPLOAD_PREFIXES: readonly string[] = [...PUBLIC_UPLOAD_PREFIXES, ...PRIVATE_UPLOAD_PREFIXES];
 
@@ -96,6 +97,7 @@ export async function DELETE(req: Request) {
   // uploader can only be deleted by admins.
   const isOwnUpload = UPLOAD_PREFIXES.some((prefix) => key.startsWith(`${prefix}/${userId}/`));
   if (!isAdmin && !isOwnUpload) return new Response("Forbidden", { status: 403 });
+  if (!isAdmin && (await isResidentFileInUse(key))) return new Response("File in use", { status: 409 });
 
   await r2.send(
     new DeleteObjectCommand({

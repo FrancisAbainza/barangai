@@ -100,8 +100,9 @@ function TransparencyProjectCardMenu({ project }: { project: TransparencyProject
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [auditLogsOpen, setAuditLogsOpen] = useState(false);
 
-  const isSuperAdmin = isSuperAdminRole(user?.publicMetadata?.role as string | undefined);
-  if (user?.id !== project.authorId && !isSuperAdmin) return null;
+  const role = user?.publicMetadata?.role as string | undefined;
+  const isSuperAdmin = isSuperAdminRole(role);
+  if (!isAdminRole(role) || (user?.id !== project.authorId && !isSuperAdmin)) return null;
 
   return (
     <>

@@ -11,12 +11,13 @@ import {
 import { requireAdmin } from "@/lib/auth";
 import { getUserDisplayInfo } from "@/lib/clerk-users";
 import { logAudit } from "@/lib/audit";
-import { verifyResidentIdentityAgainstRBI } from "@/lib/rbi-identity";
+import { getResidentIdentityKey } from "@/lib/rbi-identity";
 import { bucket, r2 } from "@/lib/r2";
 import { parseRbiWorkbook } from "@/lib/excel/rbi";
 
 // Postgres allows 65,535 parameters per query, and each record uses one per column.
 const RBI_INSERT_CHUNK_SIZE = 1_000;
+const PROFILE_UPDATE_CHUNK_SIZE = 100;
 
 export type RBIDocumentInfo = {
   fileKey: string;
@@ -54,27 +55,26 @@ export async function saveRBIRecords(key: string) {
     .select()
     .from(residentProfilesTable)
     .where(ne(residentProfilesTable.status, "Deleted"));
-  for (const profile of residentProfiles) {
-    const verification = await verifyResidentIdentityAgainstRBI({
-      email: profile.email,
-      firstName: profile.firstName ?? "",
-      lastName: profile.lastName ?? "",
-    });
 
-    if (verification.status === "verified" && verification.matchingRecordCount === 1) {
-      await db
-        .update(residentProfilesTable)
-        .set({ ...verification.record, status: "Verified", updatedAt: new Date() })
-        .where(eq(residentProfilesTable.userId, profile.userId));
-      continue;
-    }
+  // The first of any duplicate rows, as in verifyResidentIdentityAgainstRBI.
+  const recordsByIdentity = new Map<string, (typeof records)[number]>();
+  for (const record of records) {
+    const key = getResidentIdentityKey(record);
+    if (key && !recordsByIdentity.has(key)) recordsByIdentity.set(key, record);
+  }
 
-    if (profile.status !== "Unverified") {
-      await db
-        .update(residentProfilesTable)
-        .set({ status: "Unverified", updatedAt: new Date() })
-        .where(eq(residentProfilesTable.userId, profile.userId));
-    }
+  const profileUpdates = residentProfiles.flatMap((profile) => {
+    const key = getResidentIdentityKey(profile);
+    const record = key ? recordsByIdentity.get(key) : undefined;
+    if (!record && profile.status === "Unverified") return [];
+    return db
+      .update(residentProfilesTable)
+      .set({ ...record, status: record ? "Verified" : "Unverified", updatedAt: new Date() })
+      .where(eq(residentProfilesTable.userId, profile.userId));
+  });
+  for (let i = 0; i < profileUpdates.length; i += PROFILE_UPDATE_CHUNK_SIZE) {
+    const [first, ...rest] = profileUpdates.slice(i, i + PROFILE_UPDATE_CHUNK_SIZE);
+    await db.batch([first, ...rest]);
   }
 
   return { inserted: records.length };

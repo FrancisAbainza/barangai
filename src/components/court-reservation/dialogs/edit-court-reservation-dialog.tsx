@@ -63,6 +63,7 @@ export default function EditCourtReservationDialog({
         </DialogHeader>
         <CourtReservationForm
           reservationId={reservation.id}
+          savedAmount={Number(reservation.totalAmount)}
           defaultValues={{
             date: reservation.date,
             purpose: reservation.purpose,
