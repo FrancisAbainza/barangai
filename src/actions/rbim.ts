@@ -4,59 +4,59 @@ import { DeleteObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
 import { eq, ne } from "drizzle-orm";
 import { db } from "@/db/config";
 import {
-  rbiRecordsTable,
-  rbiRegistryTable,
+  rbimRecordsTable,
+  rbimRegistryTable,
   residentProfilesTable,
 } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
 import { getUserDisplayInfo } from "@/lib/clerk-users";
 import { logAudit } from "@/lib/audit";
-import { getResidentIdentityKey } from "@/lib/rbi-identity";
+import { getResidentIdentityKey } from "@/lib/rbim-identity";
 import { bucket, r2 } from "@/lib/r2";
-import { parseRbiWorkbook } from "@/lib/excel/rbi";
+import { parseRbimWorkbook } from "@/lib/excel/rbim";
 
 // Postgres allows 65,535 parameters per query, and each record uses one per column.
-const RBI_INSERT_CHUNK_SIZE = 1_000;
+const RBIM_INSERT_CHUNK_SIZE = 500;
 const PROFILE_UPDATE_CHUNK_SIZE = 100;
 
-export type RBIDocumentInfo = {
+export type RBIMDocumentInfo = {
   fileKey: string;
   fileName: string;
   uploadedByName: string;
   uploadedAt: Date;
 };
 
-function assertRBIKey(key: string) {
-  if (!key.startsWith("rbi-registry/") || key.split("/").includes("..")) {
-    throw new Error("Invalid RBI file.");
+function assertRBIMKey(key: string) {
+  if (!key.startsWith("rbim-registry/") || key.split("/").includes("..")) {
+    throw new Error("Invalid RBIM file.");
   }
 }
 
 // Reads the uploaded workbook from R2 instead of taking its records from the browser, since a whole
 // barangay's records are too large for a server action's request.
-export async function saveRBIRecords(key: string) {
+export async function saveRBIMRecords(key: string) {
   await requireAdmin();
-  assertRBIKey(key);
+  assertRBIMKey(key);
 
   const file = await r2.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
-  if (!file.Body) throw new Error("The RBI file is empty.");
-  const records = await parseRbiWorkbook(await file.Body.transformToByteArray());
+  if (!file.Body) throw new Error("The RBIM file is empty.");
+  const records = await parseRbimWorkbook(await file.Body.transformToByteArray());
 
   const insertStatements = [];
-  for (let i = 0; i < records.length; i += RBI_INSERT_CHUNK_SIZE) {
+  for (let i = 0; i < records.length; i += RBIM_INSERT_CHUNK_SIZE) {
     insertStatements.push(
-      db.insert(rbiRecordsTable).values(records.slice(i, i + RBI_INSERT_CHUNK_SIZE)),
+      db.insert(rbimRecordsTable).values(records.slice(i, i + RBIM_INSERT_CHUNK_SIZE)),
     );
   }
 
-  await db.batch([db.delete(rbiRecordsTable), ...insertStatements]);
+  await db.batch([db.delete(rbimRecordsTable), ...insertStatements]);
 
   const residentProfiles = await db
     .select()
     .from(residentProfilesTable)
     .where(ne(residentProfilesTable.status, "Deleted"));
 
-  // The first of any duplicate rows, as in verifyResidentIdentityAgainstRBI.
+  // The first of any duplicate rows, as in verifyResidentIdentityAgainstRBIM.
   const recordsByIdentity = new Map<string, (typeof records)[number]>();
   for (const record of records) {
     const key = getResidentIdentityKey(record);
@@ -80,18 +80,18 @@ export async function saveRBIRecords(key: string) {
   return { inserted: records.length };
 }
 
-export async function getRBIDocument(): Promise<RBIDocumentInfo | null> {
+export async function getRBIMDocument(): Promise<RBIMDocumentInfo | null> {
   await requireAdmin();
 
   const [document] = await db
     .select({
-      fileKey: rbiRegistryTable.fileKey,
-      fileName: rbiRegistryTable.fileName,
-      uploadedBy: rbiRegistryTable.uploadedBy,
-      uploadedAt: rbiRegistryTable.uploadedAt,
+      fileKey: rbimRegistryTable.fileKey,
+      fileName: rbimRegistryTable.fileName,
+      uploadedBy: rbimRegistryTable.uploadedBy,
+      uploadedAt: rbimRegistryTable.uploadedAt,
     })
-    .from(rbiRegistryTable)
-    .where(eq(rbiRegistryTable.id, 1));
+    .from(rbimRegistryTable)
+    .where(eq(rbimRegistryTable.id, 1));
 
   if (!document) return null;
 
@@ -104,19 +104,19 @@ export async function getRBIDocument(): Promise<RBIDocumentInfo | null> {
   };
 }
 
-export async function replaceRBIDocument({ key, fileName }: { key: string; fileName: string }) {
+export async function replaceRBIMDocument({ key, fileName }: { key: string; fileName: string }) {
   const userId = await requireAdmin();
 
-  assertRBIKey(key);
+  assertRBIMKey(key);
 
   const [current] = await db
-    .select({ fileKey: rbiRegistryTable.fileKey, fileName: rbiRegistryTable.fileName })
-    .from(rbiRegistryTable)
-    .where(eq(rbiRegistryTable.id, 1));
+    .select({ fileKey: rbimRegistryTable.fileKey, fileName: rbimRegistryTable.fileName })
+    .from(rbimRegistryTable)
+    .where(eq(rbimRegistryTable.id, 1));
   const uploadedAt = new Date();
 
   await db
-    .insert(rbiRegistryTable)
+    .insert(rbimRegistryTable)
     .values({
       id: 1,
       fileKey: key,
@@ -125,7 +125,7 @@ export async function replaceRBIDocument({ key, fileName }: { key: string; fileN
       uploadedAt,
     })
     .onConflictDoUpdate({
-      target: rbiRegistryTable.id,
+      target: rbimRegistryTable.id,
       set: {
         fileKey: key,
         fileName,
@@ -138,7 +138,7 @@ export async function replaceRBIDocument({ key, fileName }: { key: string; fileN
     try {
       await r2.send(new DeleteObjectCommand({ Bucket: bucket, Key: current.fileKey }));
     } catch (error) {
-      console.error("Failed to delete replaced RBI file:", error);
+      console.error("Failed to delete replaced RBIM file:", error);
     }
   }
 
@@ -146,7 +146,7 @@ export async function replaceRBIDocument({ key, fileName }: { key: string; fileN
     action: current?.fileKey ? "updated" : "created",
     entityType: "barangay-settings",
     entityId: 1,
-    summary: `${current?.fileKey ? "Replaced" : "Uploaded"} the RBI registry`,
-    changes: [{ label: "RBI Registry", from: current?.fileName ?? null, to: fileName }],
+    summary: `${current?.fileKey ? "Replaced" : "Uploaded"} the RBIM registry`,
+    changes: [{ label: "RBIM Registry", from: current?.fileName ?? null, to: fileName }],
   });
 }

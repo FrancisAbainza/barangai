@@ -5,7 +5,7 @@ import { PORTAL_NAVIGATION_TARGETS } from "@/features/assistant/portal-navigatio
 import type { AssistantToolContext } from "@/features/assistant/tools";
 import { markdownLink } from "@/features/assistant/tools/shared/links";
 
-// Only what residents ask about. The rest, such as their PhilSys number and birth date, isn't sent
+// Only what residents ask about. The rest, such as their birth date, income and health, isn't sent
 // to OpenAI: they can see it on My Profile.
 export function buildGetMyProfileTool({ userId }: AssistantToolContext) {
   return tool({
@@ -28,7 +28,7 @@ export function buildGetMyProfileTool({ userId }: AssistantToolContext) {
         sector: profile.sectorCode,
         link,
         instruction:
-          "Answer only what they asked. These details come from the barangay's resident registry (RBI), so if one is wrong or missing, " +
+          "Answer only what they asked. These details come from the barangay's resident registry (RBIM), so if one is wrong or missing, " +
           "tell them to ask at the Barangay Hall to have it corrected. Give the link for the rest of their profile.",
       };
     },

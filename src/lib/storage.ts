@@ -27,7 +27,7 @@ export const PRIVATE_UPLOAD_PREFIXES = [
   "community-hub/permits",
   "community-hub/rejection-attachments",
   "knowledge-base",
-  "rbi-registry",
+  "rbim-registry",
   "ayuda/authorizations",
 ] as const;
 

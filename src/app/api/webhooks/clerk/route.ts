@@ -11,7 +11,7 @@ import {
 import { getPrimaryEmail } from "@/lib/clerk-users";
 import { releaseSubmissions } from "@/lib/release-submissions";
 import { isAdminRole } from "@/lib/roles";
-import { verifyResidentIdentityAgainstRBI } from "@/lib/rbi-identity";
+import { verifyResidentIdentityAgainstRBIM } from "@/lib/rbim-identity";
 
 function extractFullName(user: Pick<UserJSON, "first_name" | "last_name" | "username">) {
   return [user.first_name, user.last_name].filter(Boolean).join(" ") || user.username || "Unknown";
@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
       .onConflictDoUpdate({ target: userSnapshotsTable.userId, set: values });
 
     if (event.type === "user.updated" && !isAdminRole(role)) {
-      const verification = await verifyResidentIdentityAgainstRBI({
+      const verification = await verifyResidentIdentityAgainstRBIM({
         email,
         firstName: user.first_name ?? "",
         lastName: user.last_name ?? "",

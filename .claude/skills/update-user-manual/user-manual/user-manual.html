@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="en">
+<!-- The user manual, for people to read. SKILL.md in the folder above has the command that turns it into the PDF. -->
+<head>
+<meta charset="utf-8">
+<title>Barangay Maduya Portal: User Manual</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --navy: #11203f; --blue: #2d539f; --pale: #eef3fb; --gold: #eab308; --line: #d5deee; --gray: #55617a; }
+  body { font: 11.5pt/1.5 "Segoe UI", Arial, sans-serif; color: #1c2536; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { position: relative; width: 210mm; height: 297mm; padding: 17mm 18mm 20mm; overflow: hidden; break-after: page; }
+  .page:last-child { break-after: auto; }
+  .page > footer { position: absolute; left: 18mm; right: 18mm; bottom: 9mm; display: flex; justify-content: space-between; font-size: 9pt; color: var(--gray); }
+  h1 { font-size: 23pt; line-height: 1.2; color: var(--navy); padding-bottom: 3mm; border-bottom: 1mm solid var(--gold); }
+  h2 { font-size: 13.5pt; line-height: 1.3; color: var(--blue); margin: 6mm 0 2mm; }
+  .lead { margin: 4mm 0 5mm; font-size: 12.5pt; color: var(--gray); }
+  p + p, p + ul { margin-top: 2mm; }
+  p + .shot { margin-top: 3mm; }
+  .lead + .shot { margin-top: 0; }
+  .cols { display: grid; grid-template-columns: 1fr 72mm; gap: 8mm; }
+  .cols.two { grid-template-columns: 1fr 60mm; }
+  .two .bottom { height: 56mm; object-fit: cover; object-position: bottom; }
+  .cols > div > h2:first-child { margin-top: 0; }
+  .shot { display: block; width: 100%; border: .4mm solid #b9c5dc; border-radius: 4mm; }
+  figure + figure { margin-top: 5mm; }
+  figcaption { margin-top: 1.5mm; font-size: 9.5pt; line-height: 1.35; color: var(--gray); text-align: center; }
+  ol.steps { list-style: none; counter-reset: step; }
+  ol.steps li { counter-increment: step; position: relative; padding-left: 10.5mm; margin-bottom: 3mm; min-height: 7mm; }
+  ol.steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 7mm; height: 7mm; border-radius: 50%; background: var(--blue); color: #fff; font-weight: 700; font-size: 10.5pt; line-height: 7mm; text-align: center; }
+  ul { padding-left: 5mm; }
+  li { margin-bottom: 1.5mm; }
+  .note { margin-top: 5mm; padding: 3.5mm 4.5mm; border-radius: 2.5mm; background: var(--pale); border: .3mm solid var(--line); }
+  .note.warn { background: #fdf0f0; border-color: #efc4c4; }
+  .note b:first-child { color: var(--navy); }
+  .note.warn b:first-child { color: #a51d1d; }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 2.2mm 2mm; border-bottom: .3mm solid var(--line); vertical-align: top; }
+  td:first-child { font-weight: 700; color: var(--navy); width: 40mm; }
+  .help td:first-child { width: 58mm; }
+  .cover { background: var(--navy); color: #fff; padding-top: 82mm; text-align: center; }
+  .cover img { width: 58mm; }
+  .cover h1 { color: #fff; font-size: 40pt; border: 0; margin-top: 10mm; padding: 0; }
+  .cover .sub { font-size: 18pt; color: #d5deee; margin-top: 2mm; }
+  .cover .who { font-size: 13pt; color: var(--gold); margin-top: 7mm; }
+  .part { font-size: 9.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--blue); }
+  .toc h2 { margin-top: 5mm; }
+  .toc a { display: flex; justify-content: space-between; padding: .7mm 0; border-bottom: .3mm solid var(--line); color: inherit; text-decoration: none; }
+  .toc span { font-weight: 700; color: var(--blue); }
+  a:not(.toc a) { color: inherit; }
+  .cols.admin { grid-template-columns: 1fr 88mm; }
+  .halves { display: grid; grid-template-columns: 1fr 1fr; gap: 9mm; margin-top: 1mm; }
+  .halves > .note { margin-top: 5mm; }
+  .halves > div > ol:first-child { margin-top: 5mm; }
+  .shot.wide { border-radius: 2.5mm; }
+  .shot.crop { height: 92mm; object-fit: cover; object-position: top; }
+  .shot.short { height: 66mm; object-fit: cover; object-position: top; }
+  table.narrow td:first-child { width: 31mm; }
+</style>
+</head>
+<body>
+
+<section class="page cover">
+  <img src="../../../../public/images/logo.png" alt="Barangay Maduya logo">
+  <h1>User Manual</h1>
+  <p class="sub">Barangay Maduya Portal</p>
+  <p class="who">For residents and admins</p>
+</section>
+
+<section class="page" id="contents">
+  <h1>Contents</h1>
+  <nav class="toc">
+    <h2>For residents</h2>
+    <a href="#account">Create your account</a>
+    <a href="#around">Find your way around</a>
+    <a href="#document">Request a document</a>
+    <a href="#track">Track and claim your document</a>
+    <a href="#gcash">Pay with GCash</a>
+    <a href="#complaint">Report a complaint</a>
+    <a href="#court">Reserve the court</a>
+    <a href="#ayuda">Claim your ayuda</a>
+    <a href="#notifications">Get notified</a>
+    <a href="#assistant">Ask the AI Assistant</a>
+    <a href="#help">If something goes wrong</a>
+    <h2>For admins</h2>
+    <a href="#admin-start">Get started as an admin</a>
+    <a href="#admin-review">Review submissions</a>
+    <a href="#admin-documents">Process a document request</a>
+    <a href="#admin-payment">Check payments and give refunds</a>
+    <a href="#admin-complaints">Handle complaints</a>
+    <a href="#admin-court">Manage court reservations</a>
+    <a href="#admin-businesses">Verify local businesses</a>
+    <a href="#admin-ayuda">Prepare an ayuda program</a>
+    <a href="#admin-release">Release ayuda on the day</a>
+    <a href="#admin-news">Post news and projects</a>
+    <a href="#admin-users">Manage users</a>
+    <a href="#admin-settings">Update settings and the RBIM</a>
+    <a href="#admin-reports">See reports and changes</a>
+    <a href="#admin-assistant">Let the AI Assistant help</a>
+  </nav>
+  <div class="note"><b>About the pictures:</b> the resident pages show the portal on a phone, and the admin pages show it on a computer. The names, dates, fees and numbers are samples.</div>
+</section>
+
+<section class="page" id="account">
+  <p class="part">For residents</p>
+  <h1>Create your account</h1>
+  <p class="lead">You register once. The barangay's records confirm that you're a resident, then the portal opens.</p>
+  <div class="cols two">
+    <div>
+      <h2>Before you start, prepare</h2>
+      <ul>
+        <li>An <b>email address that the barangay has on record</b> for you</li>
+        <li>One valid ID: <b>National ID, TIN, Pag-IBIG, Police Clearance</b> or <b>NBI Clearance</b></li>
+      </ul>
+      <h2>Steps</h2>
+      <ol class="steps">
+        <li>Open the Barangay Maduya website. Tap the menu button, then <b>Register</b>.</li>
+        <li>Follow the steps in the sign-up window, using that email address.</li>
+        <li>On <b>Verify your resident identity</b>, enter your first and last name <b>as they're written in the barangay's records</b>.</li>
+        <li>Choose your ID type and upload a clear photo of the front. A National ID also needs a photo of the back.</li>
+        <li>Tap <b>Submit Credentials</b> and wait a moment while your ID is checked.</li>
+      </ol>
+      <p>When everything matches, the portal opens.</p>
+      <div class="note"><b>For a good ID photo:</b> use good light, avoid glare, and show all four corners. The ID must not be expired. A driver's license isn't one of the accepted IDs.</div>
+      <div class="note"><b>Not verified?</b> See <a href="#help"></a> for what each message means.</div>
+    </div>
+    <div>
+      <figure><img class="shot bottom" src="images/menu.png" alt="The website's menu with the Log in and Register buttons"><figcaption>Register is at the bottom of the menu</figcaption></figure>
+      <figure><img class="shot" src="images/verify.png" alt="The form for verifying your resident identity"><figcaption>The form for your name and valid ID</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="page" id="around">
+  <p class="part">For residents</p>
+  <h1>Find your way around</h1>
+  <p class="lead">Every page is in the menu. On a phone, tap the menu button at the top right to open it.</p>
+  <div class="cols">
+    <div>
+      <h2>Services</h2>
+      <table>
+        <tr><td>Document Request</td><td>Clearances and certificates</td></tr>
+        <tr><td>Complaint</td><td>Report a community concern</td></tr>
+        <tr><td>Court Reservation</td><td>Book the covered court</td></tr>
+        <tr><td>Ayuda Distribution</td><td>Your stub number and when to claim</td></tr>
+      </table>
+      <h2>Community</h2>
+      <table>
+        <tr><td>News &amp; Announcements</td><td>Events, advisories and emergencies</td></tr>
+        <tr><td>Community Hub</td><td>Local businesses. You can add yours too.</td></tr>
+        <tr><td>Transparency</td><td>The barangay's projects and budgets</td></tr>
+        <tr><td>How-To Guide</td><td>Services you get in person at the Barangay Hall</td></tr>
+      </table>
+      <h2>At the bottom of the menu</h2>
+      <ul>
+        <li><b>Your picture:</b> your profile, your account and signing out</li>
+        <li><b>Language button (文A):</b> reads the portal in Filipino. Tap it again for English.</li>
+        <li><b>Moon button:</b> dark mode</li>
+      </ul>
+    </div>
+    <div>
+      <figure><img class="shot" src="images/sidebar.png" alt="The portal's menu"><figcaption>The number beside Notifications is how many you haven't read</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="page" id="document">
+  <p class="part">For residents</p>
+  <h1>Request a document</h1>
+  <p class="lead">Send your request online, then pick up the document or get a digital copy.</p>
+  <div class="cols">
+    <div>
+      <ol class="steps">
+        <li>Open <b>Document Request</b> in the menu.</li>
+        <li>Tap the document you need. Its form opens.</li>
+        <li>Choose the <b>Purpose</b>. For a clearance, the fee is shown below it.</li>
+        <li>Upload supporting documents if your request needs them (see below).</li>
+        <li>Choose how to receive it:<br><b>Pickup at Barangay Hall</b> for a printed copy, or <b>Online Soft Copy</b> for a digital one.</li>
+        <li>If there's a fee, pay with GCash (<a href="#gcash"></a>). For a pickup, you can also pay when you claim it.</li>
+        <li>Tap <b>Submit Request</b>.</li>
+      </ol>
+      <h2>Requests that need uploads</h2>
+      <ul>
+        <li><b>Business clearance:</b> lease contract, and DTI or SEC registration</li>
+        <li><b>Medical / Lab Assistance:</b> Barangay Clearance and Certificate of Indigency</li>
+      </ul>
+      <div class="note"><b>You may not have to pay.</b> PWDs, senior citizens, 4Ps beneficiaries, solo parents and pregnant women can get a free certification. Answer <b>Yes</b> to the question on the form and upload your proof, such as your PWD or Senior Citizen ID.</div>
+    </div>
+    <div>
+      <figure><img class="shot" src="images/clearance.png" alt="The Barangay Clearance request form"><figcaption>The form for a Barangay Clearance</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="page" id="track">
+  <p class="part">For residents</p>
+  <h1>Track and claim your document</h1>
+  <p class="lead">Your requests are listed under <b>My Requests</b> on the Document Request page. Tap one to see its details and the barangay's message.</p>
+  <div class="cols">
+    <div>
+      <h2>What the status means</h2>
+      <table>
+        <tr><td>Pending</td><td>Waiting for the barangay to review it</td></tr>
+        <tr><td>Processing</td><td>Your document is being prepared</td></tr>
+        <tr><td>Ready for Pickup</td><td>You can get it now</td></tr>
+        <tr><td>Claimed</td><td>You've received it</td></tr>
+        <tr><td>Rejected</td><td>Not approved. Tap the request to read why, then send a new one.</td></tr>
+        <tr><td>Expired</td><td>It wasn't picked up in time. Contact the barangay.</td></tr>
+      </table>
+      <h2>Getting your document</h2>
+      <ul>
+        <li><b>Pickup:</b> go to the Barangay Hall when the status is <b>Ready for Pickup</b>.</li>
+        <li><b>Online Soft Copy:</b> tap the request and download the file.</li>
+      </ul>
+      <div class="note warn"><b>Pick it up within 7 days.</b> After that, a pickup request expires.</div>
+      <div class="note"><b>Need to change something?</b> While the request is still <b>Pending</b>, swipe the list to the left and tap the button under <b>Actions</b> to edit or delete it.</div>
+    </div>
+    <div>
+      <figure><img class="shot" src="images/request-info.png" alt="The details of a Barangay Clearance request that is ready for pickup"><figcaption>A request that's ready, with the barangay's message at the bottom</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="page" id="gcash">
+  <p class="part">For residents</p>
+  <h1>Pay with GCash</h1>
+  <p class="lead">Used for document fees and court reservations. You can also send from another e-wallet or a bank.</p>
+  <div class="cols">
+    <div>
+      <ol class="steps">
+        <li>Find the <b>amount due</b> and the barangay's <b>GCash number and account name</b> on the form. Always use the number on the form.</li>
+        <li>Send the exact amount in your GCash app.</li>
+        <li>Take a screenshot of the <b>whole receipt</b>.</li>
+        <li>Go back to the form and upload the screenshot.</li>
+        <li>Wait for the message <b>Receipt read</b>, then submit the form.</li>
+      </ol>
+      <h2>A receipt isn't accepted when</h2>
+      <ul>
+        <li>The amount is less than the amount due</li>
+        <li>The money went to a different account</li>
+        <li>The recipient, amount or reference number is cropped out or blurry</li>
+        <li>It was already used for another request or reservation</li>
+      </ul>
+      <div class="note"><b>Was your request rejected?</b> You can use the same receipt again when you send a new one, if there was nothing wrong with the receipt.</div>
+    </div>
+    <div>
+      <figure><img class="shot" src="images/gcash.png" alt="The Payment Receipt part of a request form"><figcaption>The GCash number and the upload box are near the end of the form</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="page" id="complaint">
+  <p class="part">For residents</p>
+  <h1>Report a complaint</h1>
+  <p class="lead">For community concerns that aren't emergencies, such as noise, garbage, clogged drains or broken streetlights.</p>
+  <div class="note warn" style="margin: 0 0 6mm"><b>In an emergency, don't use the portal.</b> Call 911 or the barangay hotline (see <a href="#help"></a>). A complaint here is also <b>not a blotter</b>. To file a blotter, go to the barangay in person.</div>
+  <div class="cols">
+    <div>
+      <ol class="steps">
+        <li>Open <b>Complaint</b> in the menu, then tap <b>File a Complaint</b>.</li>
+        <li>Write a short subject, then describe what happened.</li>
+        <li>Tap the map where it happened, or tap <b>Use Current Location</b> if you're there.</li>
+        <li>Add photos or videos if you have them, up to 5.</li>
+        <li>Tap <b>Submit Complaint</b>.</li>
+      </ol>
+      <h2>If someone already reported it</h2>
+      <p>The portal may ask <b>Is this the same issue?</b> If it is, tap <b>This is the same issue</b> and you'll get updates on that report. If not, tap <b>Submit as New Complaint</b>.</p>
+      <h2>What the status means</h2>
+      <table>
+        <tr><td>Pending</td><td>Waiting for review</td></tr>
+        <tr><td>In Progress</td><td>The barangay is acting on it</td></tr>
+        <tr><td>Resolved</td><td>The concern was addressed</td></tr>
+        <tr><td>Dismissed</td><td>Closed without action. Tap it to read why.</td></tr>
+      </table>
+    </div>
+    <div>
+      <figure><img class="shot" src="images/complaint-form.png" alt="The complaint form with a map"><figcaption>The complaint form</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="page" id="court">
+  <p class="part">For residents</p>
+  <h1>Reserve the court</h1>
+  <p class="lead">Open from 8:00 AM to 10:00 PM. You can book up to three months ahead.</p>
+  <div class="cols">
+    <div>
+      <ol class="steps">
+        <li>Open <b>Court Reservation</b> in the menu, then tap <b>Reserve Court</b>.</li>
+        <li>Pick a date. The bar below it shows which hours are taken, in <b>red</b>.</li>
+        <li>Enter the purpose, start time and number of hours.</li>
+        <li>Check the <b>Total Amount Due</b>.</li>
+        <li>Pay with GCash and upload the receipt (<a href="#gcash"></a>). Payment is required to reserve.</li>
+        <li>Tap <b>Reserve Court</b>.</li>
+      </ol>
+      <p>Your time is held while you wait. It's confirmed when the status becomes <b>Approved</b>.</p>
+      <h2>Good to know</h2>
+      <ul>
+        <li><b>No reservations on Fridays.</b> It's Araw ng Kabataan, when the youth can use the court freely.</li>
+        <li>Hours that go past 6:00 PM cost the night rate.</li>
+        <li>You can edit or delete a reservation only while it's <b>Pending</b>.</li>
+      </ul>
+      <div class="note"><b>Refunds:</b> if the date passes before the barangay reviews your reservation, it becomes <b>Expired</b> and the barangay returns your payment. You don't need to do anything in the portal.</div>
+    </div>
+    <div>
+      <figure><img class="shot" src="images/court-form.png" alt="The court reservation form"><figcaption>The rates here are samples. The form shows the current ones.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="page" id="ayuda">
+  <p class="part">For residents</p>
+  <h1>Claim your ayuda</h1>
+  <p class="lead">You don't apply for ayuda in the portal. The barangay chooses beneficiaries from its records, and you're notified if you're on the list.</p>
+  <div class="cols">
+    <div>
+      <ol class="steps">
+        <li>Open <b>Ayuda Distribution</b> in the menu and tap the program.</li>
+        <li>Note your <b>stub number</b>, the schedule and the venue.</li>
+        <li>Go to the venue with your stub and a <b>valid ID</b>. No printed stub? Show the stub number in the portal.</li>
+        <li>Sign the logbook and receive your ayuda.</li>
+      </ol>
+      <h2>One stub for a household or family</h2>
+      <p>Some ayuda is given once to a whole household or family. Anyone listed under <b>Who Can Claim</b> can get it, but only once.</p>
+      <h2>Contact the Barangay Hall if</h2>
+      <ul>
+        <li>You lost your stub</li>
+        <li>You can't go, and someone who isn't listed has to claim for you</li>
+        <li>You think you should be on a list</li>
+        <li>Your ayuda is marked <b>Claimed</b> but you didn't receive it</li>
+      </ul>
+      <div class="note warn"><b>Don't miss the claim deadline.</b> It's in the program's details.</div>
+    </div>
+    <div>
+      <figure><img class="shot" src="images/ayuda-info.png" alt="An ayuda program's details with the stub number"><figcaption>The stub number is at the top</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="page" id="notifications">
+  <p class="part">For residents</p>
+  <h1>Get notified</h1>
+  <p class="lead">The portal tells you when the barangay updates your requests, or when you have ayuda to claim. It doesn't send texts or emails, so turn on phone notifications.</p>
+  <div class="cols">
+    <div>
+      <h2>Turn on phone notifications</h2>
+      <ol class="steps">
+        <li>Open <b>Notifications</b> in the menu.</li>
+        <li>Tap <b>Turn on</b>.</li>
+        <li>When your phone asks, allow notifications.</li>
+      </ol>
+      <p>Do this on each phone or computer you use.</p>
+      <h2>On an iPhone, do this first</h2>
+      <ol class="steps">
+        <li>Open the website in <b>Safari</b>.</li>
+        <li>Tap <b>Share</b>, then <b>Add to Home Screen</b>.</li>
+        <li>Open the portal from the new icon, sign in, and follow the steps above.</li>
+      </ol>
+      <p>This needs iOS 16.4 or later.</p>
+      <div class="note"><b>Opened the website from Messenger?</b> Its built-in browser can't receive notifications. Use Chrome on Android or Safari on iPhone.</div>
+      <div class="note"><b>Tip:</b> tap a notification to go straight to that request.</div>
+    </div>
+    <div>
+      <figure><img class="shot" src="images/notifications.png" alt="The Notifications page"><figcaption>A blue dot means you haven't read it yet</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="page" id="assistant">
+  <p class="part">For residents</p>
+  <h1>Ask the AI Assistant</h1>
+  <p class="lead">For anything that isn't in this manual, tap the round blue button at the bottom right of any portal page.</p>
+  <div class="cols">
+    <div>
+      <p>Type your question, or tap the microphone and speak. English, Filipino and Taglish all work.</p>
+      <h2>Try asking</h2>
+      <ul>
+        <li>"Paano mag-request ng barangay clearance?"</li>
+        <li>"Ano na ang status ng request ko?"</li>
+        <li>"Bakante ba ang court sa Sabado ng gabi?"</li>
+        <li>"Kailan ko makukuha ang ayuda ko?"</li>
+        <li>"Saan ang pinakamalapit na karinderya?"</li>
+        <li>"Para saan ang button na ito?"</li>
+      </ul>
+      <h2>It can also do things for you</h2>
+      <p>Ask it to request a certificate, for example. It shows you a card with the details first. <b>Nothing is sent until you tap the button on the card.</b></p>
+      <div class="note"><b>Check important details.</b> The AI Assistant can make mistakes, so confirm dates and amounts on the page itself.</div>
+    </div>
+    <div>
+      <figure><img class="shot" src="images/assistant.png" alt="The AI Assistant with example questions"><figcaption>Tap an example question or type your own</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="page" id="help">
+  <p class="part">For residents</p>
+  <h1>If something goes wrong</h1>
+  <h2>When you verify your account</h2>
+  <table class="help">
+    <tr><td>"Your primary email was not found in the RBIM"</td><td>The RBIM is the barangay's list of residents. Tap your picture at the top, choose <b>Manage account</b>, and change your primary email to the one the barangay has. If you don't know it, ask the barangay.</td></tr>
+    <tr><td>"Your credentials do not match the RBIM record"</td><td>Check the spelling of your first and last name. If they're right, ask the barangay to check your record.</td></tr>
+    <tr><td>"Your valid ID was not accepted"</td><td>Read the reason in the message. Usually, a clearer photo or choosing the right ID type fixes it.</td></tr>
+  </table>
+  <h2>When you use the portal</h2>
+  <table class="help">
+    <tr><td>I can't edit or delete my request</td><td>The barangay has already started on it. Contact the barangay to change it.</td></tr>
+    <tr><td>My request was rejected</td><td>Tap it to read the reason, fix the problem, then send a new one.</td></tr>
+    <tr><td>My receipt isn't accepted</td><td>Upload a screenshot of the whole receipt, showing the amount, reference number and recipient.</td></tr>
+    <tr><td>I'm asked to verify again</td><td>Your details no longer match the barangay's records, or your profile was marked unverified. Submit your name and ID again, or ask the barangay why.</td></tr>
+    <tr><td>I don't get alerts on my phone</td><td>Turn on phone notifications on that phone (<a href="#notifications"></a>).</td></tr>
+  </table>
+  <h2>Contact the barangay</h2>
+  <p>When you're signed out, the hotlines, email and address are on the website's Home page. When you're signed in, ask the AI Assistant for them. You can also visit the Barangay Hall.</p>
+  <div class="note warn"><b>Emergency?</b> Call 911 or the barangay hotline right away.</div>
+</section>
+
+<section class="page" id="admin-start">
+  <p class="part">For admins</p>
+  <h1>Get started as an admin</h1>
+  <p class="lead">Admin work is easiest on a computer. The <b>Home</b> page shows how many submissions are waiting and which need attention first.</p>
+  <img class="shot wide" src="images/admin-home.png" alt="The admin Home page">
+  <div class="halves">
+    <div>
+      <h2>Getting admin access</h2>
+      <ol class="steps">
+        <li>Register on the website like a resident.</li>
+        <li>Ask a Super Admin to open <b>User Management</b>, find your account and choose <b>Set as Admin</b>.</li>
+        <li>Reload the page. If nothing changes, sign out and sign in again.</li>
+      </ol>
+    </div>
+    <div>
+      <h2>Only Super Admins can</h2>
+      <ul>
+        <li>Change roles and delete accounts</li>
+        <li>Ban or unban other admins</li>
+        <li>Edit or delete another admin's news and projects</li>
+        <li>See every admin's changes in the Audit Logs</li>
+      </ul>
+      <p>Everything else in this part works for both.</p>
+    </div>
+  </div>
+</section>
+
+<section class="page" id="admin-review">
+  <p class="part">For admins</p>
+  <h1>Review submissions</h1>
+  <p class="lead">Document requests, complaints, court reservations and businesses are all reviewed the same way. The blue box at the top lines them up for you.</p>
+  <img class="shot wide" src="images/admin-documents.png" alt="The admin Document Request page with the Review next button">
+  <div class="halves">
+    <div>
+      <h2>Steps</h2>
+      <ol class="steps">
+        <li>Click <b>Review next</b>. The first one in line opens.</li>
+        <li>Check the details in its tabs.</li>
+        <li>Open <b>Set Status</b>, choose the status, and click the button at the bottom.</li>
+        <li>Click <b>Review next</b> again, or <b>Done for now</b>.</li>
+      </ol>
+      <p>Not sure yet? Click <b>Skip for now</b> in the Set Status tab.</p>
+    </div>
+    <div>
+      <h2>Which comes first</h2>
+      <table class="narrow">
+        <tr><td>Documents</td><td>Oldest request</td></tr>
+        <tr><td>Complaints</td><td>Most urgent, then oldest</td></tr>
+        <tr><td>Court</td><td>Nearest reserved time</td></tr>
+        <tr><td>Businesses</td><td>Oldest submission</td></tr>
+      </table>
+      <div class="note"><b>Residents see your message.</b> They're notified of each new status, with your name and any reason you write.</div>
+    </div>
+  </div>
+</section>
+
+<section class="page" id="admin-documents">
+  <p class="part">For admins</p>
+  <h1>Process a document request</h1>
+  <p class="lead">Check the purpose, uploads and the resident's ID first, then set the status.</p>
+  <div class="cols admin">
+    <div>
+      <h2>Choose a status</h2>
+      <table class="narrow">
+        <tr><td>Processing</td><td>You're still preparing it. It stays in your line until you finish.</td></tr>
+        <tr><td>Ready for Pickup</td><td>It's done. Edit the message if needed.</td></tr>
+        <tr><td>Rejected</td><td>Write the reason so the resident can fix it.</td></tr>
+        <tr><td>Claimed</td><td>The resident has picked it up. See below.</td></tr>
+      </table>
+      <h2>After pickup</h2>
+      <p>Find the request in the table, click the <b>three dots</b> at the end of its row, then <b>Set status</b> and <b>Claimed</b>.</p>
+    </div>
+    <figure><img class="shot" src="images/admin-status.png" alt="The Set Status tab of a document request"><figcaption>The Set Status tab</figcaption></figure>
+  </div>
+  <div class="halves">
+    <div class="note"><b>Online Soft Copy:</b> upload the finished document when you set it to Ready for Pickup. It becomes Claimed by itself when the resident opens it.</div>
+    <div class="note warn"><b>Pickups expire after 7 days.</b> If the resident still needs it, set the request to Ready for Pickup again.</div>
+  </div>
+  <h2>Check these uploads yourself</h2>
+  <p>The portal only checks that a file was uploaded, not that it's the right one.</p>
+  <ul>
+    <li><b>Business clearance:</b> lease contract, and DTI or SEC registration</li>
+    <li><b>Medical / Lab Assistance:</b> Barangay Clearance and Certificate of Indigency</li>
+    <li><b>Free certification:</b> proof, such as a PWD or Senior Citizen ID</li>
+  </ul>
+</section>
+
+<section class="page" id="admin-payment">
+  <p class="part">For admins</p>
+  <h1>Check payments and give refunds</h1>
+  <p class="lead">The AI reads every GCash receipt and refuses clear problems, such as a payment that's too low. You make the final check.</p>
+  <div class="cols admin">
+    <div>
+      <h2>Before you approve</h2>
+      <ol class="steps">
+        <li>Open the submission and look at the receipt.</li>
+        <li>If you see <b>Check this payment</b>, read the problems listed.</li>
+        <li>Find the <b>Payment Reference Number</b> in the barangay's GCash history to confirm that the money arrived.</li>
+      </ol>
+      <p>A pickup request may have no receipt, because the resident can pay when claiming it.</p>
+    </div>
+    <figure><img class="shot" src="images/admin-payment.png" alt="A document request with a payment to check"><figcaption>A payment that needs a closer look</figcaption></figure>
+  </div>
+  <h2>Refund a court reservation</h2>
+  <p>A reservation that nobody reviewed before its date becomes <b>Expired</b> and has to be refunded. You can also refund one that you have to cancel, such as for a barangay event.</p>
+  <ol class="steps" style="margin-top: 3mm">
+    <li>Send the money back outside the portal, for example with GCash. The resident's mobile number is in <b>Requester Info</b>.</li>
+    <li>In <b>Set Status</b>, choose <b>Refunded</b>. If it's already Approved or Rejected, use the three dots on its row, then <b>Set status</b>.</li>
+    <li>Upload the refund receipt and click <b>Mark as Refunded</b>.</li>
+  </ol>
+  <div class="note warn"><b>The portal doesn't send the money.</b> Marking it Refunded only records what you've already sent.</div>
+</section>
+
+<section class="page" id="admin-complaints">
+  <p class="part">For admins</p>
+  <h1>Handle complaints</h1>
+  <p class="lead">The portal sets each complaint's category and priority, so urgent ones come first in <b>Review next</b>.</p>
+  <img class="shot wide" src="images/admin-complaint.png" alt="The admin Complaint page">
+  <div class="halves">
+    <div>
+      <h2>Choose a status</h2>
+      <table class="narrow">
+        <tr><td>In Progress</td><td>The barangay is acting on it</td></tr>
+        <tr><td>Resolved</td><td>Write how it was resolved. You can attach proof.</td></tr>
+        <tr><td>Dismissed</td><td>Write why it was closed</td></tr>
+      </table>
+    </div>
+    <div>
+      <h2>Useful tools</h2>
+      <ul>
+        <li><b>Map tab:</b> shows where complaints are, with directions to each.</li>
+        <li><b>AI Insight tab:</b> inside a complaint, click <b>Generate Insight</b> for an estimated budget, manpower and solution. Use it as a guide only. Residents can't see it.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="note"><b>Several residents, one complaint:</b> others with the same issue can follow a complaint. They all get your updates.</div>
+</section>
+
+<section class="page" id="admin-court">
+  <p class="part">For admins</p>
+  <h1>Manage court reservations</h1>
+  <p class="lead">Residents pay when they reserve, and their time is held while they wait for you.</p>
+  <img class="shot wide" src="images/admin-court.png" alt="The admin Court Reservation page">
+  <div class="halves">
+    <div>
+      <h2>Review a reservation</h2>
+      <ol class="steps">
+        <li>Click <b>Review next</b>.</li>
+        <li>Compare the receipt with the <b>Total Amount</b> (<a href="#admin-payment"></a>).</li>
+        <li>In <b>Set Status</b>, choose <b>Approved</b>, or <b>Rejected</b> with a reason.</li>
+      </ol>
+      <div class="note warn"><b>Review before the reserved date.</b> After that, it expires and you'll have to refund it.</div>
+    </div>
+    <div>
+      <h2>Reserve for the barangay</h2>
+      <p>Click <b>Reserve Court</b>. Your reservation is free and approved right away.</p>
+      <p>If a resident's pending reservation has the time you need, reject or refund it first.</p>
+      <h2>To Refund card</h2>
+      <p>Counts the paid reservations that expired and still need a refund. They also come up in <b>Review next</b>.</p>
+    </div>
+  </div>
+</section>
+
+<section class="page" id="admin-businesses">
+  <p class="part">For admins</p>
+  <h1>Verify local businesses</h1>
+  <p class="lead">A resident's business shows up in the Community Hub only after you verify it.</p>
+  <img class="shot wide" src="images/admin-businesses.png" alt="The admin Community Hub page">
+  <div class="halves">
+    <div>
+      <h2>Steps</h2>
+      <ol class="steps">
+        <li>Click <b>Review next</b>.</li>
+        <li>Open the <b>Business Permit</b> and check that it matches the business.</li>
+        <li>Check the owner in <b>Owner Info</b>.</li>
+        <li>In <b>Set Status</b>, choose <b>Verified</b>, or <b>Rejected</b> with a reason.</li>
+      </ol>
+    </div>
+    <div>
+      <h2>Good to know</h2>
+      <ul>
+        <li>When a resident edits a business, it goes back to <b>Pending</b>. Review it again.</li>
+        <li>You can delete a business, but only its owner can edit it.</li>
+        <li>A business you add yourself is verified right away.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="page" id="admin-ayuda">
+  <p class="part">For admins</p>
+  <h1>Prepare an ayuda program</h1>
+  <p class="lead">Build the list of beneficiaries from the RBIM, the barangay's list of residents, then publish it.</p>
+  <img class="shot wide" src="images/admin-ayuda.png" alt="An ayuda program's page with its masterlist">
+  <div class="halves">
+    <div>
+      <ol class="steps">
+        <li>In <b>Ayuda Distribution</b>, click <b>New Program</b>. Fill it in and click <b>Create Draft</b>.</li>
+        <li>Click <b>Add from the RBIM</b>, filter by sector, purok or monthly income, then <b>Add All</b> or <b>Add Selected</b>.</li>
+        <li>Remove anyone who doesn't qualify.</li>
+      </ol>
+    </div>
+    <div>
+      <ol class="steps" style="counter-reset: step 3">
+        <li>Click <b>Publish</b>. Everyone gets a stub number, and those with a verified account are notified.</li>
+        <li>Click <b>Print</b> for the stubs and the logbook.</li>
+        <li>Announce it outside the portal too, for those without an account.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="note warn" style="margin-top: 2mm"><b>Choose "Given To" carefully:</b> each person, household or family gets one stub. You can't change it after publishing.</div>
+</section>
+
+<section class="page" id="admin-release">
+  <p class="part">For admins</p>
+  <h1>Release ayuda on the day</h1>
+  <p class="lead">Each stub can be claimed only once, and the portal stops a second claim.</p>
+  <div class="cols admin">
+    <div>
+      <ol class="steps">
+        <li>Open the program and search by <b>stub number</b> or <b>name</b>.</li>
+        <li>Take the stub, check the person's ID, and have them sign the logbook.</li>
+        <li>Click <b>Release</b> on their row.</li>
+        <li>Choose who is claiming and how you checked their identity.</li>
+        <li>Click <b>Mark as Claimed</b>, then give them the ayuda.</li>
+      </ol>
+    </div>
+    <figure><img class="shot" src="images/admin-release.png" alt="The Release Ayuda window"><figcaption>The Release Ayuda window</figcaption></figure>
+  </div>
+  <h2>Special cases</h2>
+  <table>
+    <tr><td>Someone else is claiming</td><td>Choose <b>Someone else (representative)</b>. Enter their name, the reason and who approved it, and upload their authorization documents.</td></tr>
+    <tr><td>Lost stub</td><td>Click the three dots on the row, then <b>Reissue stub</b>. The old number stops working.</td></tr>
+    <tr><td>Released by mistake</td><td>Click the three dots on the row, then <b>Undo release</b>.</td></tr>
+  </table>
+  <h2>After the distribution</h2>
+  <ul>
+    <li><b>Remind unclaimed</b>, in the program's three dots, notifies those who haven't claimed yet.</li>
+    <li><b>Complete</b> closes the program when you're finished. You can't open it again.</li>
+  </ul>
+</section>
+
+<section class="page" id="admin-news">
+  <p class="part">For admins</p>
+  <h1>Post news and projects</h1>
+  <p class="lead">Posts appear right away, in the portal and on the public website.</p>
+  <div class="cols admin">
+    <div>
+      <h2>Post news</h2>
+      <ol class="steps">
+        <li>In <b>News &amp; Announcements</b>, click <b>Create News</b>.</li>
+        <li>Enter the title, category and content. Add photos or files if you have them.</li>
+        <li>Tick <b>Pin to top</b> only for posts that everyone needs to see first.</li>
+        <li>Click <b>Create</b>.</li>
+      </ol>
+      <div class="note"><b>Write the date and time</b> of an event or brownout in the content. The AI Assistant uses it to answer residents.</div>
+      <h2>Post a barangay project</h2>
+      <p>In <b>Transparency</b>, click <b>Add Project</b>. Add the budget and location if you can, and say in the description whether it's planned, ongoing or finished.</p>
+      <h2>Fix or remove a post</h2>
+      <p>Click the three dots on the post, then <b>Edit</b> or <b>Delete</b>. Only its author or a Super Admin can.</p>
+    </div>
+    <figure><img class="shot" src="images/admin-news-form.png" alt="The Create News Post form"><figcaption>The Create News Post form</figcaption></figure>
+  </div>
+</section>
+
+<section class="page" id="admin-users">
+  <p class="part">For admins</p>
+  <h1>Manage users</h1>
+  <p class="lead">Find an account by name or email, then click the row to see the person's profile and submissions.</p>
+  <img class="shot wide" src="images/admin-users.png" alt="The User Management page">
+  <div class="halves">
+    <div>
+      <h2>In the three dots on a row</h2>
+      <ul>
+        <li><b>Ban User:</b> stops them from signing in. To undo it, open the <b>Banned Users</b> tab.</li>
+        <li><b>Set as Admin</b> or <b>Set as Resident</b> (Super Admins)</li>
+        <li><b>Delete User</b> (Super Admins): their submissions are kept.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>If a resident can't get verified</h2>
+      <ol class="steps">
+        <li>Check that their <b>email and name</b> are in the RBIM file, spelled the same way as in their account.</li>
+        <li>If the file is wrong, correct it and upload it again (<a href="#admin-settings"></a>).</li>
+      </ol>
+      <p>To list everyone who isn't verified, filter by <b>Unverified</b>.</p>
+    </div>
+  </div>
+  <div class="note warn"><b>Making a resident an admin</b> deletes their resident profile and ID photos.</div>
+</section>
+
+<section class="page" id="admin-settings">
+  <p class="part">For admins</p>
+  <h1>Update settings and the RBIM</h1>
+  <p class="lead">Open <b>Barangay Settings</b>. Residents and the AI Assistant see changes to these right away.</p>
+  <div class="cols admin">
+    <div>
+      <h2>What you can change</h2>
+      <ul>
+        <li>GCash number and account name</li>
+        <li>Document fees and court rates</li>
+        <li>Goal, mission and vision</li>
+        <li>Hotlines, email and address</li>
+        <li>Barangay and SK officials</li>
+        <li>Documents the AI Assistant answers from</li>
+      </ul>
+      <p>Click the <b>Save</b> button in each section that has one.</p>
+      <div class="note warn"><b>Keep the GCash details exact.</b> Receipts sent to any other account are refused.</div>
+    </div>
+    <figure><img class="shot" src="images/admin-pricing.png" alt="The Document Pricing section"><figcaption>Document Pricing, with sample values</figcaption></figure>
+  </div>
+  <h2>Upload a new RBIM</h2>
+  <img class="shot wide" src="images/admin-rbim.png" alt="The Registry of Barangay Inhabitants and Migrants section">
+  <p style="margin-top: 3mm">The RBIM is the Excel list of residents used to verify accounts and build ayuda lists. Drop the new file on the box and it uploads right away.</p>
+  <div class="note warn"><b>Always upload the complete list.</b> It replaces the old one. Residents who aren't in the new file lose access until they're verified again.</div>
+</section>
+
+<section class="page" id="admin-reports">
+  <p class="part">For admins</p>
+  <h1>See reports and changes</h1>
+  <h2>Analytics</h2>
+  <p>Monthly totals, charts and breakdowns. Pick the month at the top right.</p>
+  <img class="shot wide crop" src="images/admin-analytics.png" alt="The Analytics page">
+  <p style="margin-top: 3mm">Records are counted in the month they were submitted, with the status they have now.</p>
+  <h2>Audit Logs</h2>
+  <p>Who changed what, and when. Click an entry to see the values before and after.</p>
+  <img class="shot wide short" src="images/admin-audit.png" alt="The Audit Logs page">
+  <p style="margin-top: 3mm">Super Admins see everyone's changes on this page. Admins see their own in the <b>Audit Logs</b> tab of <b>My Profile</b>.</p>
+</section>
+
+<section class="page" id="admin-assistant">
+  <p class="part">For admins</p>
+  <h1>Let the AI Assistant help</h1>
+  <p class="lead">Click the round blue button at the bottom right. It answers questions about any page, and can do some tasks for you.</p>
+  <div class="halves">
+    <div>
+      <h2>Ask about your work</h2>
+      <ul>
+        <li>"Ano ang kailangan kong asikasuhin ngayon?"</li>
+        <li>"Pakita yung DR-12"</li>
+        <li>"Ilang complaints ngayong buwan?"</li>
+        <li>"Naka-claim na ba si Pedro Ramos?"</li>
+        <li>"Para saan yung To Refund card?"</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Ask it to do something</h2>
+      <ul>
+        <li>"Reject DR-12, hindi mabasa ang ID"</li>
+        <li>"Mag-post ng announcement tungkol sa bakuna"</li>
+        <li>"Gumawa ng ayuda program na Bigasan"</li>
+      </ul>
+      <p>It shows a card first. <b>Nothing changes until you click the card's button.</b></p>
+    </div>
+  </div>
+  <h2>If something goes wrong</h2>
+  <table class="help">
+    <tr><td>I can't approve a court reservation</td><td>Its time has passed, or it overlaps an approved one. Reject or refund it.</td></tr>
+    <tr><td>My status change wasn't saved</td><td>The resident or another admin changed the submission first. Open it again and check it.</td></tr>
+    <tr><td>There's no Set Status tab</td><td>The submission is already finished. Use the three dots on its row, then <b>Set status</b>.</td></tr>
+    <tr><td>I can't publish an ayuda program</td><td>Read the blue box on its page. It says what's missing.</td></tr>
+    <tr><td>I can't find someone to add to an ayuda list</td><td>They aren't in the RBIM. Upload an updated file first.</td></tr>
+    <tr><td>The RBIM file is refused</td><td>The sheet must be named <b>Sheet1</b>, with last_name, first_name and email in the first row.</td></tr>
+  </table>
+</section>
+
+<script>
+  // Page numbers, so they stay right when pages are added or moved.
+  const pages = [...document.querySelectorAll(".page")];
+  pages.slice(1).forEach((page, i) => {
+    page.insertAdjacentHTML("beforeend", `<footer><span>Barangay Maduya Portal: User Manual</span><span>${i + 2}</span></footer>`);
+  });
+  for (const link of document.querySelectorAll('a[href^="#"]')) {
+    const number = pages.indexOf(document.querySelector(link.hash)) + 1;
+    if (link.closest(".toc")) link.insertAdjacentHTML("beforeend", `<span>${number}</span>`);
+    else link.textContent = `page ${number}`;
+  }
+</script>
+</body>
+</html>

@@ -11,12 +11,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Spinner } from "@/components/ui/spinner";
 import { formatFileSize } from "@/components/file-uploader";
 import { fetchFile, uploadFile } from "@/lib/storage";
-import { parseRbiWorkbook } from "@/lib/excel/rbi";
-import { getRBIDocument, replaceRBIDocument, saveRBIRecords } from "@/actions/rbi";
+import { parseRbimWorkbook } from "@/lib/excel/rbim";
+import { getRBIMDocument, replaceRBIMDocument, saveRBIMRecords } from "@/actions/rbim";
 
-const RBI_QUERY_KEY = ["rbi-document"];
-const MAX_RBI_FILE_SIZE = 15 * 1024 * 1024;
-const RBI_FILE_TYPES = {
+const RBIM_QUERY_KEY = ["rbim-document"];
+const MAX_RBIM_FILE_SIZE = 15 * 1024 * 1024;
+const RBIM_FILE_TYPES = {
   "application/vnd.ms-excel": [".xls"],
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
 };
@@ -25,30 +25,30 @@ export default function RBIManager() {
   const queryClient = useQueryClient();
 
   const { data: document, isLoading } = useQuery({
-    queryKey: RBI_QUERY_KEY,
-    queryFn: getRBIDocument,
+    queryKey: RBIM_QUERY_KEY,
+    queryFn: getRBIMDocument,
   });
 
   const { mutate: uploadDocument, isPending } = useMutation({
     mutationFn: async (file: File) => {
       // Checked here before uploading, since errors thrown by a server action lose their message
       // in production.
-      await parseRbiWorkbook(await file.arrayBuffer());
+      await parseRbimWorkbook(await file.arrayBuffer());
 
-      const key = await uploadFile(file, "rbi-registry");
-      const { inserted } = await saveRBIRecords(key);
-      await replaceRBIDocument({ key, fileName: file.name });
+      const key = await uploadFile(file, "rbim-registry");
+      const { inserted } = await saveRBIMRecords(key);
+      await replaceRBIMDocument({ key, fileName: file.name });
       return inserted;
     },
     onSuccess: (inserted) => {
-      queryClient.invalidateQueries({ queryKey: RBI_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: RBIM_QUERY_KEY });
       // The upload also rechecks every resident profile against the new records.
       queryClient.invalidateQueries({ queryKey: ["users"] });
       queryClient.invalidateQueries({ queryKey: ["resident-profile"] });
-      toast.success(`RBI registry uploaded. ${inserted} record${inserted === 1 ? "" : "s"} imported.`);
+      toast.success(`RBIM registry uploaded. ${inserted} record${inserted === 1 ? "" : "s"} imported.`);
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Failed to upload the RBI registry. Please try again.");
+      toast.error(error instanceof Error ? error.message : "Failed to upload the RBIM registry. Please try again.");
     },
   });
 
@@ -64,7 +64,7 @@ export default function RBIManager() {
     for (const { file, errors } of rejections) {
       for (const error of errors) {
         if (error.code === "file-too-large") {
-          toast.error(`"${file.name}" exceeds the ${formatFileSize(MAX_RBI_FILE_SIZE)} limit.`);
+          toast.error(`"${file.name}" exceeds the ${formatFileSize(MAX_RBIM_FILE_SIZE)} limit.`);
         } else if (error.code === "file-invalid-type") {
           toast.error(`"${file.name}" must be an Excel file (.xls or .xlsx).`);
         } else {
@@ -77,8 +77,8 @@ export default function RBIManager() {
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
     onDropRejected,
-    accept: RBI_FILE_TYPES,
-    maxSize: MAX_RBI_FILE_SIZE,
+    accept: RBIM_FILE_TYPES,
+    maxSize: MAX_RBIM_FILE_SIZE,
     maxFiles: 1,
     disabled: isPending,
   });
@@ -90,9 +90,9 @@ export default function RBIManager() {
           <FileSpreadsheet />
         </div>
         <div>
-          <CardTitle className="text-lg">Registry of Barangay Inhabitants (RBI)</CardTitle>
+          <CardTitle className="text-lg">Registry of Barangay Inhabitants and Migrants (RBIM)</CardTitle>
           <CardDescription>
-            Upload an RBI spreadsheet to replace the existing records and stored workbook. The RBI will serve as the
+            Upload an RBIM spreadsheet to replace the existing records and stored workbook. The RBIM will serve as the
             basis for resident verification. The workbook is private to barangay admins.
           </CardDescription>
         </div>
@@ -120,7 +120,7 @@ export default function RBIManager() {
           </a>
         ) : (
           <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
-            No RBI registry uploaded yet.
+            No RBIM registry uploaded yet.
           </p>
         )}
 
@@ -143,7 +143,7 @@ export default function RBIManager() {
               <UploadIcon className="size-6 text-muted-foreground" />
               <p className="text-sm">Drag & drop an Excel file here, or click to select</p>
               <p className="text-xs text-muted-foreground">
-                .xls or .xlsx · Max {formatFileSize(MAX_RBI_FILE_SIZE)}
+                .xls or .xlsx · Max {formatFileSize(MAX_RBIM_FILE_SIZE)}
               </p>
             </>
           )}

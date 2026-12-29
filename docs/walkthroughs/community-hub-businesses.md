@@ -111,7 +111,7 @@ assertOwnUploads(photos, "community-hub/photos", userId);
 assertOwnUploads(permit, "community-hub/permits", userId);
 ```
 
-Stops a signed-out caller, or a resident whose name and email no longer match the RBI, then checks the details again with the form's schema, since anyone can call a server action without the form. `assertOwnUploads` ([submission-files.ts](../../src/lib/submission-files.ts)) refuses a file key that isn't the user's own upload, because deleting the business also deletes its files.
+Stops a signed-out caller, or a resident whose name and email no longer match the RBIM, then checks the details again with the form's schema, since anyone can call a server action without the form. `assertOwnUploads` ([submission-files.ts](../../src/lib/submission-files.ts)) refuses a file key that isn't the user's own upload, because deleting the business also deletes its files.
 
 **9.** [business.ts:32-46](../../src/actions/business.ts#L32-L46)
 

@@ -133,7 +133,7 @@ export default function BeneficiariesTable({ program }: { program: AyudaProgram 
           description={
             debouncedSearch || status !== "listed"
               ? "No one on this masterlist matches your search and filter."
-              : "Add residents from the RBI to start the masterlist."
+              : "Add residents from the RBIM to start the masterlist."
           }
         />
       ) : (

@@ -1,4 +1,4 @@
-"""Builds the portal's user manual PDF from manual.md. Needs reportlab.
+"""Builds the portal's user manual (knowledge base) PDF from manual.md. Needs reportlab.
 
     python build_manual.py <manual.md> <logo.png> <out.pdf>
 
@@ -227,7 +227,7 @@ def draw_cover(logo, version):
         for text, font, size, color, top in [
             ("REPUBLIC OF THE PHILIPPINES  ·  CITY OF CARMONA, CAVITE", "Manual-Bold", 9.2, HexColor("#c9d3ea"), 300.2),
             ("Barangay Maduya Portal", "Manual-Bold", 31, white, 346.7),
-            ("User Manual", "Manual-Bold", 21, GOLD, 380.4),
+            ("User Manual (Knowledge Base)", "Manual-Bold", 21, GOLD, 380.4),
             ("The complete guide to the barangay's website and online services,", "Manual", 12, white, 595.8),
             ("for residents and barangay administrators", "Manual", 12, white, 615.6),
             ("Barangay Maduya, City of Carmona, Cavite", "Manual", 9.6, HexColor("#dce4f5"), 768.4),
@@ -270,10 +270,10 @@ def main():
     ]
     frame = Frame(MARGIN_X, MARGIN_BOTTOM, WIDTH, PAGE_H - MARGIN_TOP - MARGIN_BOTTOM, 0, 0, 0, 0)
     doc = ManualTemplate(
-        out, pagesize=A4, title="Barangay Maduya Portal User Manual", author="Barangay Maduya",
+        out, pagesize=A4, title="Barangay Maduya Portal User Manual (Knowledge Base)", author="Barangay Maduya",
         subject="How to use the Barangay Maduya Portal: resident services, administration and reference",
         keywords="Barangay Maduya, portal, user manual, document request, complaint, court reservation, "
-                 "community hub, resident verification, RBI",
+                 "community hub, resident verification, RBIM",
         creator="Barangay Maduya Portal",
     )
     doc.addPageTemplates([

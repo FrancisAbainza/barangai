@@ -4,7 +4,13 @@ import { useState } from "react";
 import { useUser } from "@clerk/nextjs";
 import { useChat } from "@ai-sdk/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { getToolName, isToolUIPart, lastAssistantMessageIsCompleteWithToolCalls, type UIMessage } from "ai";
+import {
+  DefaultChatTransport,
+  getToolName,
+  isToolUIPart,
+  lastAssistantMessageIsCompleteWithToolCalls,
+  type UIMessage,
+} from "ai";
 import { BotIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -41,6 +47,9 @@ function getLocationForAssistant() {
     ),
   ]);
 }
+
+// With each request, the page the user has open, so they can ask about "this page" or a button on it.
+const transport = new DefaultChatTransport<UIMessage>({ body: () => ({ path: window.location.pathname }) });
 
 // True once the browser has answered the call that ended the last response, so the chat goes back to
 // the server and the assistant carries on: with the user's location, or with how an action went. Not
@@ -97,6 +106,7 @@ export function AiAssistantWidget() {
   // history survives closing/reopening — it only resets on refresh/navigation.
   const queryClient = useQueryClient();
   const { messages, setMessages, sendMessage, status, stop, addToolOutput } = useChat({
+    transport,
     onError: (error) => toast.error(error.message || "Something went wrong."),
     // getUserLocation and the actions are answered here rather than on the server (see
     // ../tools/shared/get-user-location.ts and ../tools/shared/portal-actions.ts).

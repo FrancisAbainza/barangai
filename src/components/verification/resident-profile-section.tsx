@@ -13,7 +13,7 @@ import type { ResidentProfileFormValues } from "@/schemas/resident-profile-schem
 import type { MediaItem } from "@/components/file-uploader";
 import { deleteRemovedFiles, uploadAddedFiles } from "@/lib/storage";
 import {
-  checkResidentCredentialsInRBI,
+  checkResidentCredentialsInRBIM,
   saveResidentProfile,
 } from "@/actions/resident-profile";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -27,14 +27,14 @@ interface ResidentProfileSectionProps {
 
 type VerificationFailure = { title: string; description: string };
 
-const RBI_FAILURES: Record<"email_not_found" | "name_mismatch", VerificationFailure> = {
+const RBIM_FAILURES: Record<"email_not_found" | "name_mismatch", VerificationFailure> = {
   email_not_found: {
-    title: "Your primary email was not found in the RBI.",
+    title: "Your primary email was not found in the RBIM.",
     description:
-      "Click your avatar, select Manage account, and change your primary email to an email listed in the RBI. Contact the barangay if you think this is a mistake.",
+      "Click your avatar, select Manage account, and change your primary email to an email listed in the RBIM. Contact the barangay if you think this is a mistake.",
   },
   name_mismatch: {
-    title: "Your credentials do not match the RBI record.",
+    title: "Your credentials do not match the RBIM record.",
     description:
       "The first and last names you provided do not match the record for your primary email. Review your credentials and contact the barangay if you think this is a mistake.",
   },
@@ -56,7 +56,7 @@ export default function ResidentProfileSection({
   const { mutateAsync: submitProfile } = useMutation({
     mutationFn: async (data: ResidentProfileFormValues) => {
       setVerificationFailure(null);
-      const verification = await checkResidentCredentialsInRBI({
+      const verification = await checkResidentCredentialsInRBIM({
         firstName: data.firstName,
         lastName: data.lastName,
       });
@@ -83,7 +83,7 @@ export default function ResidentProfileSection({
         return;
       }
       if (result.status !== "verified") {
-        setVerificationFailure(RBI_FAILURES[result.status]);
+        setVerificationFailure(RBIM_FAILURES[result.status]);
         return;
       }
 

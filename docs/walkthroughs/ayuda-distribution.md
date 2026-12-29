@@ -15,18 +15,18 @@ The files:
 
 ## 2. The masterlist
 
-**Add from the RBI** shows a preview from `previewAyudaFromRbi` that loads again with each filter. Both the preview and `addAyudaFromRbi` call `findRbiMatches`:
+**Add from the RBIM** shows a preview from `previewAyudaFromRbim` that loads again with each filter. Both the preview and `addAyudaFromRbim` call `findRbimMatches`:
 
-1. `getRbiPeople` reads `rbi_records` and gives each person a key from their name and birth date (`getPersonKey`). RBI records have no id, since each upload replaces them all.
+1. `getRbimPeople` reads `rbim_records` and gives each person a key from their name and birth date (`getPersonKey`). RBIM records have no id, since each upload replaces them all.
 2. `groupPeople` puts those who share a stub together, using `getGroupKey`. A household is its number and purok together. A family is its family number alone, which has to be unique in the barangay, so a member who lives in another house still shares the family's stub. The head goes first (the oldest one, if the family has a head in each house), or else the oldest member. People without the number are listed alone. The preview says how many those are, and shows the household numbers of a family that lives in more than one house (`getSeparateHouseholds`).
-3. `matchesCriteria` checks the sector, purok and age. A household or family matches if anyone in it does. The age filters are only shown for programs given to each person. "Senior" also matches anyone aged 60 and up, since the RBI may be older than their birthday.
-4. `getListedGroupChecker` skips those already on the masterlist or removed from it. It compares the people as well as the group, since an RBI upload can change the numbers.
+3. `matchesCriteria` checks the sector, purok and age. A household or family matches if anyone in it does. The age filters are only shown for programs given to each person. "Senior" also matches anyone aged 60 and up, since the RBIM may be older than their birthday. `matchesIncomes` then checks the monthly income, which for a household or family is its members' combined. The RBIM has only ranges, so `getCombinedIncome` adds up the middle of each one. The dialog shows the total, since it's an estimate. "No income recorded" matches a person, or a group where no one has one.
+4. `getListedGroupChecker` skips those already on the masterlist or removed from it. It compares the people as well as the group, since an RBIM upload can change the numbers.
 
 Each row of `ayuda_beneficiaries` is one stub. For a household or family, it has the details of the head, and the others are copied into its `members`. `formatRecipientName` shows it as "Dela Cruz Family", after the last name of the head.
 
-The dialog can search the list by name and tick only some of them. `addAyudaFromRbi` then gets their keys, or adds everyone if none are ticked. It matches again on the server rather than taking the list from the browser. The details are copied into `ayuda_beneficiaries`, so a later RBI upload doesn't change the masterlist. A unique index on the program and person key keeps two admins from listing someone twice, and another on the program and `groupKey` does the same for a household or family.
+The dialog can search the list by name and tick only some of them. `addAyudaFromRbim` then gets their keys, or adds everyone if none are ticked. It matches again on the server rather than taking the list from the browser. The details are copied into `ayuda_beneficiaries`, so a later RBIM upload doesn't change the masterlist. A unique index on the program and person key keeps two admins from listing someone twice, and another on the program and `groupKey` does the same for a household or family.
 
-This is the only way to add anyone. No one outside the RBI can be added, since it's the barangay's census. The RBI has no income, so staff remove those who don't qualify with `removeAyudaBeneficiary`. The row stays as **Removed** with its reason, and can be put back. **Clear** (`clearAyudaMasterlist`) deletes every entry of a draft, including removed ones, to start over.
+This is the only way to add anyone. No one outside the RBIM can be added, since it's the barangay's census. The RBIM may be outdated, so staff check the list and remove those who don't qualify with `removeAyudaBeneficiary`. The row stays as **Removed** with its reason, and can be put back. **Clear** (`clearAyudaMasterlist`) deletes every entry of a draft, including removed ones, to start over.
 
 ## 3. Publishing
 

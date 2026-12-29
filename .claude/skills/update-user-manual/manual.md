@@ -1,4 +1,4 @@
-@version 1.25 · December 2026
+@version 1.30 · December 2026
 
 @part Introduction
 
@@ -42,8 +42,8 @@ The AI Assistant always knows the current values of all of these. The fees for w
 - **Ayuda:** assistance, such as rice or cash, that the barangay gives to the beneficiaries on a program's list. Residents don't apply for it in the portal.
 - **Stub number:** the code a beneficiary uses to claim ayuda, such as AYD-3-12.
 - **Resident Credentials:** the resident profile (personal details and a valid ID photo) that a resident must have verified before entering the portal and using barangay services.
-- **RBI:** the Registry of Barangay Inhabitants, the barangay's registry of residents. The portal checks a resident's primary email and name against it to verify their identity. Admins upload it in Barangay Settings.
-- **Verified / Unverified:** whether a resident's profile has been matched to the RBI. Only Verified residents can enter the portal.
+- **RBIM:** the Registry of Barangay Inhabitants and Migrants, the barangay's registry of residents, formerly called the RBI. The portal checks a resident's primary email and name against it to verify their identity. Admins upload it in Barangay Settings.
+- **Verified / Unverified:** whether a resident's profile has been matched to the RBIM. Only Verified residents can enter the portal.
 
 # The Barangay Maduya Portal at a Glance
 
@@ -77,7 +77,7 @@ The Barangay Maduya Portal is built on three foundations:
 
 Every Barangay Maduya Portal account has one of three roles. Your role is shown under your name at the bottom of the portal's sidebar and on your profile page.
 
-- **Resident:** the role every new account starts with. Residents verify their identity against the RBI, then use the barangay's services. They can see only their own submissions and the ayuda they, their household or their family are listed for.
+- **Resident:** the role every new account starts with. Residents verify their identity against the RBIM, then use the barangay's services. They can see only their own submissions and the ayuda they, their household or their family are listed for.
 - **Admin:** barangay staff. Admins review all residents' submissions, prepare ayuda distributions, publish news and transparency projects, view the monthly reports on the Analytics page, manage the list of officials and Barangay Settings, manage the AI Assistant's knowledge base documents, and can ban or unban resident accounts. They can see their own changes in the Audit Logs tab of their profile.
 - **Super Admin:** an admin who can also change other users' roles, ban or unban admins, delete user accounts, erase a deleted user's data, edit or delete news posts and transparency projects written by other admins, and view the Audit Logs of every admin's changes.
 
@@ -97,7 +97,7 @@ Every new account starts as a Resident, because public registration can't create
 | Edit or delete other admins' posts | No | No | Yes |
 | Analytics (monthly reports) | No | Yes | Yes |
 | Barangay Settings | No | Yes | Yes |
-| Upload the RBI (in Barangay Settings) | No | Yes | Yes |
+| Upload the RBIM (in Barangay Settings) | No | Yes | Yes |
 | User Management | No | View users, ban residents | Full control |
 | AI Assistant Knowledge Base (in Barangay Settings) | No | Yes | Yes |
 | Audit Logs | No | Own changes, on their profile | Every admin's changes |
@@ -124,32 +124,32 @@ To register as a resident:
 2. Click **Register** in the top menu. On a phone, open the menu first. You can also use **Register as a resident** in the Home page's services section, or **Log in / Register** in the footer.
 3. Follow the steps in the sign-up window to create your account. Every new account starts as a resident.
 4. The portal then opens **Verify your resident identity**.
-5. Enter your **First Name** and **Last Name** exactly as they appear in the barangay's Registry of Barangay Inhabitants (RBI).
+5. Enter your **First Name** and **Last Name** exactly as they appear in the barangay's Registry of Barangay Inhabitants and Migrants (RBIM).
 6. Choose a **Valid ID Type**: National ID, TIN, Pag-IBIG, Police Clearance or NBI Clearance.
 7. Upload a clear photo of the front of your valid ID. The photo must be a JPG, PNG or WebP image.
 8. Upload a photo of the back of your ID. This is required for a National ID (the back is the side with the QR code) and optional for the other ID types.
 9. Click **Submit Credentials**.
 
-The portal compares your details with the RBI, then checks your ID photo. This may take a few moments, and the button says "Checking your ID" while you wait. If verification succeeds, the message "Your resident identity was verified." appears, and the portal saves your resident profile and takes you to the portal's Home page. You can't open the portal or use resident services until verification succeeds.
+The portal compares your details with the RBIM, then checks your ID photo. This may take a few moments, and the button says "Checking your ID" while you wait. If verification succeeds, the message "Your resident identity was verified." appears, and the portal saves your resident profile and takes you to the portal's Home page. You can't open the portal or use resident services until verification succeeds.
 
 ## How resident identity verification works
 
 The portal verifies you in these steps:
 
 - **You submit the form:** First Name, Last Name, Valid ID Type, the front photo of your valid ID, and the back photo, which is required only for a National ID.
-- **The portal gets your account's primary email:** it uses the primary email address stored in your account. That email must appear in the uploaded RBI workbook.
-- **The portal searches the RBI:** it looks for RBI records by email address, ignoring capital letters and extra spaces. The names you entered are normalized the same way.
-- **The portal compares the names:** your first name and last name must each match the first and last name in the RBI record for your primary email, again ignoring capital letters and extra spaces.
+- **The portal gets your account's primary email:** it uses the primary email address stored in your account. That email must appear in the uploaded RBIM workbook.
+- **The portal searches the RBIM:** it looks for RBIM records by email address, ignoring capital letters and extra spaces. The names you entered are normalized the same way.
+- **The portal compares the names:** your first name and last name must each match the first and last name in the RBIM record for your primary email, again ignoring capital letters and extra spaces.
 - **If the information matches:** the portal checks the front photo of your valid ID (see How the portal checks your valid ID photo below).
-- **If your valid ID is accepted too:** the RBI record is copied into your resident profile, including your personal information, household, address, education and employment details from the RBI form (Individual Record of Barangay Inhabitants). Your valid ID type and photos are added, the profile is marked Verified, your first and last names are saved to your portal account, and you're taken to the portal.
-- **If your primary email isn't in the RBI:** the portal says "Your primary email was not found in the RBI." and verification can't continue. Click your profile picture at the top of the verification page, open **Manage account**, change your primary email to an email listed in the RBI, then submit the form again. If you believe the RBI is wrong, contact the barangay using the hotlines or email shown on the public website.
-- **If your email is in the RBI but the names don't match:** the portal says "Your credentials do not match the RBI record." Check the spelling of your first and last name and enter them exactly as listed in the RBI; capital letters and extra spaces don't matter. If you believe the RBI is wrong, contact the barangay. Verification doesn't complete until the primary email and names match.
+- **If your valid ID is accepted too:** the RBIM record is copied into your resident profile, including your personal information, household, address, education, employment, migration and health details from the RBIM form (Registry of Barangay Inhabitants and Migrants). Your valid ID type and photos are added, the profile is marked Verified, your first and last names are saved to your portal account, and you're taken to the portal.
+- **If your primary email isn't in the RBIM:** the portal says "Your primary email was not found in the RBIM." and verification can't continue. Click your profile picture at the top of the verification page, open **Manage account**, change your primary email to an email listed in the RBIM, then submit the form again. If you believe the RBIM is wrong, contact the barangay using the hotlines or email shown on the public website.
+- **If your email is in the RBIM but the names don't match:** the portal says "Your credentials do not match the RBIM record." Check the spelling of your first and last name and enter them exactly as listed in the RBIM; capital letters and extra spaces don't matter. If you believe the RBIM is wrong, contact the barangay. Verification doesn't complete until the primary email and names match.
 
 The verification page also has the language button, so you can read it in Filipino, and your profile picture, which opens the account menu.
 
 ## How the portal checks your valid ID photo
 
-After your email and name match the RBI, an artificial intelligence (AI) service from OpenAI reads the **front** photo of your valid ID. The portal then compares what it read with your RBI record. The same check runs when you save a new valid ID with **Update Valid ID** in My Profile. The back photo isn't checked automatically.
+After your email and name match the RBIM, an artificial intelligence (AI) service from OpenAI reads the **front** photo of your valid ID. The portal then compares what it read with your RBIM record. The same check runs when you save a new valid ID with **Update Valid ID** in My Profile. The back photo isn't checked automatically.
 
 Your valid ID isn't accepted if:
 
@@ -157,8 +157,8 @@ Your valid ID isn't accepted if:
 - **It can't be read:** the photo is blurry, has glare or has cut-off edges, so your full name can't be read.
 - **It's a different type:** the ID in the photo isn't the **Valid ID Type** you chose. For example, a driver's license isn't accepted as a National ID.
 - **It looks like a sample or an edited ID:** for example, it has the word "SPECIMEN", or the name, date or portrait was changed.
-- **The name doesn't match:** your first and last name on the ID aren't the same as in the RBI. Capital letters, accents, punctuation and the order of the names don't matter, and "Ma." is read as "Maria".
-- **The birthdate doesn't match:** the birthdate on the ID isn't the same as in the RBI. This is checked only if both the ID and the RBI show a birthdate.
+- **The name doesn't match:** your first and last name on the ID aren't the same as in the RBIM. Capital letters, accents, punctuation and the order of the names don't matter, and "Ma." is read as "Maria".
+- **The birthdate doesn't match:** the birthdate on the ID isn't the same as in the RBIM. This is checked only if both the ID and the RBIM show a birthdate.
 - **It's expired:** the date the ID is valid until has passed. An ID with no expiry date is fine.
 
 Printed copies and digital IDs are accepted, such as a printed ePhilID, the digital National ID and the Digital TIN ID.
@@ -167,13 +167,16 @@ If your ID isn't accepted, the verification page says "Your valid ID was not acc
 
 ## Information you can and can't change
 
-After verification, the details that come from the RBI are read-only for you. You can't edit these in the portal:
+After verification, the details that come from the RBIM are read-only for you. You can't edit these in the portal:
 
-- **Name:** first name, middle name, last name and extension name (such as Jr. or III), as saved from the RBI.
-- **Personal information:** PhilSys card or National ID number, type of resident, email, mobile number, date of birth, birth place, sex, civil status, citizenship, sector code and memberships (SSS, GSIS, PhilHealth, Pag-ibig).
-- **Household and address:** household number, family number, relationship to the household head, length of stay, and each part of your residential address.
-- **Education and employment:** whether you are currently studying, highest educational attainment, occupation and employer.
-- **Date accomplished:** the date the RBI form was filled in.
+- **Name:** first name, middle name, last name and extension name (such as Jr. or III), as saved from the RBIM.
+- **Personal information:** whether you have a PhilSys card or National ID, email, mobile number, date of birth, birth place, sex, civil status, whether you are a registered voter in Carmona, nationality, religion, ethnicity and sector code.
+- **Household and address:** household number, family number, number of household members, relationship to the household head, and each part of your residential address.
+- **Education and skills:** whether you are currently studying, school type, place of school, current school level, highest educational attainment, the skills training you're interested in, and your skills.
+- **Employment and income:** occupation, place of work, work schedule, monthly income, source of income, status of work and memberships (SSS, GSIS, PhilHealth, Pag-ibig).
+- **Migration information:** length of stay, type of resident, where you lived 5 years and 6 months ago, date of transfer, reasons for leaving and transferring, whether you plan to return, and where you intend to live 5 years from now.
+- **Health and family planning:** health facility visited and the reason, type of disability, whether you have a PWD ID, pregnancies, living children, and family planning method, source and intention.
+- **Date accomplished:** the date the RBIM form was filled in.
 
 You can update only your **Valid ID Type**, **Valid ID Photo (Front)** and **Valid ID Photo (Back)** on your profile. To update your valid ID:
 
@@ -183,16 +186,16 @@ You can update only your **Valid ID Type**, **Valid ID Photo (Front)** and **Val
 4. Replace the photos as needed. The front photo is always required, and the back photo is required for a National ID.
 5. Select **Save Changes**. The portal checks the front photo first (see How the portal checks your valid ID photo above). If the ID is accepted, the message "Valid ID updated successfully." appears. If it isn't, the reason appears below the front photo and your old valid ID is kept.
 
-Saving a valid ID doesn't change your name or other details from the RBI. If a detail from the RBI is wrong, contact the barangay so an administrator can correct the RBI workbook and upload the updated registry.
+Saving a valid ID doesn't change your name or other details from the RBIM. If a detail from the RBIM is wrong, contact the barangay so an administrator can correct the RBIM workbook and upload the updated registry.
 
 ## Changing your primary email in Manage account
 
-Your sign-in account has a primary email, which you can change in **Manage account** in the account menu. When it changes, the portal checks a resident's profile against the RBI again:
+Your sign-in account has a primary email, which you can change in **Manage account** in the account menu. When it changes, the portal checks a resident's profile against the RBIM again:
 
-- **The new email and your name match an RBI record:** your profile stays Verified, and its details are refreshed from the RBI. An Unverified profile becomes Verified again.
-- **They don't match:** your profile becomes Unverified, and you must verify your identity again. For example, this happens if the new email isn't in the RBI.
+- **The new email and your name match an RBIM record:** your profile stays Verified, and its details are refreshed from the RBIM. An Unverified profile becomes Verified again.
+- **They don't match:** your profile becomes Unverified, and you must verify your identity again. For example, this happens if the new email isn't in the RBIM.
 
-So use the email that the barangay has in the RBI as your primary email. If you need to change it, ask the barangay to update the RBI first. Admin accounts aren't checked against the RBI.
+So use the email that the barangay has in the RBIM as your primary email. If you need to change it, ask the barangay to update the RBIM first. Admin accounts aren't checked against the RBIM.
 
 ## Registering as an admin
 
@@ -209,17 +212,17 @@ A Super Admin can assign the roles Resident, Admin and Super Admin. Only a Super
 
 ## What happens when a resident becomes an admin
 
-Making an account an Admin or Super Admin removes its resident profile. This includes the RBI-derived resident information, the resident status, the valid ID type, and the front and back valid ID photos. The account no longer needs Resident Credentials.
+Making an account an Admin or Super Admin removes its resident profile. This includes the RBIM-derived resident information, the resident status, the valid ID type, and the front and back valid ID photos. The account no longer needs Resident Credentials.
 
 A promoted account doesn't use the resident document request forms, complaint filing or the resident payment rules for court reservations. It can reserve the court (admin reservations are approved automatically and need no GCash payment), submit a Community Hub business (verified automatically), review and manage submissions, prepare ayuda distributions, publish news and transparency projects, and use any other feature its role allows.
 
-## Re-verification after an RBI update
+## Re-verification after an RBIM update
 
-Admins can replace the complete RBI registry in Barangay Settings. An upload replaces all existing RBI records, doesn't add to them, and stores the uploaded workbook as the current registry. The portal then rechecks existing resident profiles. It doesn't recheck admin accounts or deleted profiles.
+Admins can replace the complete RBIM registry in Barangay Settings. An upload replaces all existing RBIM records, doesn't add to them, and stores the uploaded workbook as the current registry. The portal then rechecks existing resident profiles. It doesn't recheck admin accounts or deleted profiles.
 
-For each resident profile, the portal compares the profile's primary email and resident name against the new RBI. The profile stays Verified when an RBI record matches. It becomes Unverified if no record matches the primary email, or if the first or last name no longer matches.
+For each resident profile, the portal compares the profile's primary email and resident name against the new RBIM. The profile stays Verified when an RBIM record matches. It becomes Unverified if no record matches the primary email, or if the first or last name no longer matches.
 
-An Unverified resident is taken to **Verify your resident identity** the next time they enter the portal. If they already have the portal open, this happens as soon as they open another of its pages, and they can't send new submissions. To get access again, check your primary account email, enter your first and last name again, submit your valid ID again, and contact the barangay if the RBI data is wrong. A profile that still matches is refreshed from the RBI, and its uploaded valid ID photos are kept.
+An Unverified resident is taken to **Verify your resident identity** the next time they enter the portal. If they already have the portal open, this happens as soon as they open another of its pages, and they can't send new submissions. To get access again, check your primary account email, enter your first and last name again, submit your valid ID again, and contact the barangay if the RBIM data is wrong. A profile that still matches is refreshed from the RBIM, and its uploaded valid ID photos are kept.
 
 ## Logging in
 
@@ -227,13 +230,13 @@ To log in to the Barangay Maduya Portal:
 
 1. Click **Log in** in the public website's top menu, or **Log in to access services** on the Home page.
 2. Enter your sign-in details in the window that opens.
-3. The portal's Home page opens, or the portal page you were trying to open. If you're a resident and your profile isn't Verified (for example, you're new, or your primary email and name no longer match the RBI), the **Verify your resident identity** page opens instead, and you must complete verification before you can enter the portal.
+3. The portal's Home page opens, or the portal page you were trying to open. If you're a resident and your profile isn't Verified (for example, you're new, or your primary email and name no longer match the RBIM), the **Verify your resident identity** page opens instead, and you must complete verification before you can enter the portal.
 
 ## The account menu and signing out
 
 At the bottom of the portal's sidebar are your profile picture, your full name and your role (Resident, Admin or Super Admin). Click your profile picture to open the account menu:
 
-- **Manage account:** change your account details, such as your profile picture, email addresses and password. If you're a resident, changing your primary email makes the portal check your profile against the RBI again (see Changing your primary email in Manage account above).
+- **Manage account:** change your account details, such as your profile picture, email addresses and password. If you're a resident, changing your primary email makes the portal check your profile against the RBIM again (see Changing your primary email in Manage account above).
 - **My Profile:** open your profile page in the portal. A resident's profile has their Resident Credentials and all their submissions. An admin's profile has their businesses, court reservations, news posts, transparency projects and their own Audit Logs.
 - **Sign out:** sign out of the portal.
 
@@ -254,7 +257,7 @@ The Privacy Policy explains, in line with the Data Privacy Act of 2012 (Republic
 - **What the portal collects:** your account details, your Resident Credentials and valid ID, the details and files of your submissions, your comments and reactions, your messages to the AI Assistant (and your location, only if you choose to share it), and your light or dark mode choice.
 - **Who can see it:** only you and barangay staff can see your Resident Credentials, valid ID, document requests, court reservations and payment receipts. Other users see your name and profile photo on your comments and reactions, and your business's details once it's verified, but never its permit. A resident who reports a similar issue near an open complaint you filed may see its details and follow it, but never your name.
 - **How long it's kept:** your submissions stay in the barangay's records even after they're completed. Read notifications are deleted automatically 30 days after you read them. The Audit Logs of barangay staff's actions are kept for accountability. Deleting your account doesn't delete your Resident Credentials or submissions automatically; you can ask the barangay to delete them.
-- **Identity verification and the RBI:** the portal checks your primary email and name against the RBI, the barangay's resident registry, to verify your identity. It also checks the front photo of your valid ID automatically: that it's a readable, valid ID that isn't expired, and that its name and birthdate match the RBI. Only administrators can see the RBI workbook, and the details that come from it, such as address, date of birth, sex and civil status, are read-only for residents but visible to authorized barangay administrators.
+- **Identity verification and the RBIM:** the portal checks your primary email and name against the RBIM, the barangay's resident registry, to verify your identity. It also checks the front photo of your valid ID automatically: that it's a readable, valid ID that isn't expired, and that its name and birthdate match the RBIM. Only administrators can see the RBIM workbook, and the details that come from it, such as address, date of birth, sex and civil status, are read-only for residents but visible to authorized barangay administrators.
 - **Services that process your information for the portal:** Clerk (accounts and signing in), Neon (database), Cloudflare (uploaded files), OpenAI (the AI Assistant, voice messages, sorting complaints, checking the front photo of your valid ID and reading the payment receipts you upload) and Google Maps (maps and directions).
 - **Your rights:** to be informed, to access, correct or get a copy of your personal information, to object to its processing or ask for it to be blocked or deleted, to claim damages, and to file a complaint with the National Privacy Commission. The portal doesn't sell your information or use it for advertising.
 
@@ -350,7 +353,8 @@ Several pages in the Barangay Maduya Portal have maps: the Map tab on the Compla
 
 - Click a pin to see a summary of that place. On the Complaint and Community Hub maps, the summary also has **View Details** for its full details.
 - **Directions** draws a driving route from your current location to that place. Your browser asks for permission to use your location, and the portal needs it to draw the route. The route card shows the distance and travel time, and has a button to refresh the route from where you are now and a button to clear it. If no road route can be found, the portal says "Unable to find a route to this location."
-- **Show My Location** marks where you are on the map.
+- **Show My Location** marks where you are on the map with a blue dot. It only shows you the way around and saves nothing.
+- **Use Current Location** is in forms where you pick a location, such as filing a complaint, adding a business or creating an ayuda program. It puts the form's pin where you are now and fills in the address below the map, so use it only if you're at the place itself. You can still move the pin: drag it, or click another spot on the map. Nothing is saved until you submit the form.
 - The maps shade the area outside Barangay Maduya and outline the barangay's boundary.
 
 ## Loading screens and pages that can't be found
@@ -369,13 +373,95 @@ Forms with uploads have a box where you can drag and drop files, or click to sel
 
 Each upload field also has a maximum number of files. Remove a file with its X button before submitting. The Uploads and Limits chapter in Part IV lists every upload field and its limits.
 
+# Buttons, Colors and Messages on the Screen
+
+## Colors of status badges
+
+A badge is the small colored label that shows a status, for example in the Status column of a table. Each status has the same color everywhere in the portal:
+
+- **Yellow:** Pending, for every kind of submission. It's waiting for the barangay's review.
+- **Purple:** Processing, for a document request or a business the barangay is working on.
+- **Blue:** In Progress, for a complaint the barangay is acting on, and Refunded, for a court reservation whose payment was returned.
+- **Light blue:** Ready for Pickup, for a document that's ready.
+- **Green:** finished well: Claimed for a document request, Resolved for a complaint, Approved for a court reservation, and Verified for a business.
+- **Red:** Rejected, for a document request, court reservation or business. In notifications, Deleted is red too.
+- **Gray:** Expired and Dismissed. A document request is Expired when it wasn't picked up within seven days of being Ready for Pickup. A court reservation is Expired when its date passed while it was still Pending. A complaint is Dismissed when the barangay closed it without action.
+
+On a complaint map, the pins use almost the same colors: yellow for Pending, blue for In Progress and green for Resolved. Only Dismissed is different: its pin is red, while its badge is gray.
+
+## Colors of priority, category and profile badges
+
+- **Complaint priority:** Urgent is red, High is solid blue, and Medium and Low are plain with only an outline.
+- **News category:** Announcement is green, Event is blue and Emergency is red.
+- **Resident profile:** Verified is green and Unverified is yellow. A red **Banned** badge means the account can't sign in.
+- **Business and transparency project maps:** each category has its own pin color. The list of colors above the map shows which is which.
+
+## Search boxes and sort lists
+
+A search box above a list narrows the list down while you type. There's no button to press. The gray text inside the box says what it searches, for example "Search by requester or reference no." on the admin Document Request page. Clear the box to see everything again. The search works together with the filters: the list shows only what matches both.
+
+The sort list beside the search box, with **Newest first** and **Oldest first**, changes only the order of the list below it. It goes by submission date and hides nothing.
+
+## The Filters button and window
+
+The **Filters** button above a list opens a window for showing only some of the items, for example only Pending requests. The admin Document Request, Complaint, Court Reservation and Community Hub pages, the residents' Community Hub and the Audit Logs have one.
+
+- **The number on the Filters button** is how many filters are active. When there's no number, no filter is active and the list isn't narrowed down.
+- **Choices apply right away.** The list behind the window changes as soon as you choose something.
+- **Lists where you can tick several:** the list shows items that match any of the ones you ticked. The box then says, for example, "2 selected". Ticking nothing means all of them.
+- **From and To** include the whole of both days. You can fill in only one of them.
+- **Different filters work together:** an item must match every filter you set.
+- **Clear filters** removes all the filters at once and shows the whole list again. It doesn't delete any record and doesn't clear the search box. It's grayed out when no filter is active.
+- **Done** closes the window and keeps the filters. Closing the window with the X does the same.
+
+Filters are only for your own view. They don't change any record or what others see, and they start over when you leave or reload the page.
+
+## Grayed-out buttons and choices
+
+A grayed-out button or choice can't be used at the moment. Common reasons in the portal:
+
+- **A form is being saved.** The button shows a turning circle and a word such as "Saving". Wait for it, and don't reload the page.
+- **It's already the current status.** In **Set status**, the status a submission has now is grayed out. For a court reservation, statuses it can't be changed to are grayed out too.
+- **Something is missing first.** For example, **Publish** on an ayuda program is grayed out until its schedule, venue and claim deadline are complete and someone is on its masterlist.
+- **There's nothing for it to do.** For example, **Clear filters** when no filter is active, or **Remind unclaimed** when everyone has claimed.
+
+An action you aren't allowed to do is usually hidden instead of grayed out. For example, **Edit request** disappears once the request is no longer Pending.
+
+## Windows that ask you to confirm
+
+Before deleting something, the portal opens a small window such as "Delete this request?" that says what will be deleted. **Cancel** closes it without changing anything. The red button, such as **Delete** or **Remove**, goes ahead, and it can't be undone. If a document request or court reservation was already paid, the window also warns that deleting it deletes the receipt and doesn't refund the payment.
+
+## Short messages at the edge of the screen
+
+After you save, send or delete something, a short message appears at the edge of the screen for a few seconds and goes away by itself. A message such as "Request submitted successfully." means it was saved. A message that starts with "Failed to", such as "Failed to submit request. Please try again.", means it wasn't saved: check your internet connection and try again. "Some request files could not be deleted." after deleting means the submission itself was deleted, and you don't need to do anything.
+
+Red text under a field in a form says what's wrong with that field. Correct it, then submit the form again.
+
+## Empty lists and gray loading shapes
+
+- **"No requests found", "No complaints found", "No reservations found", "No submissions found"** and similar messages on a page with a search box mean nothing matches your search and filters. Clear them to see the whole list.
+- **"No requests yet", "No complaints filed yet", "No reservations yet"** and "No notifications yet" on a resident's page mean you don't have any so far. They appear there after you submit one.
+- **Gray shapes** where text should be mean the page is still loading.
+- **"couldn't be loaded"** means the page didn't get its data. Check your internet connection and reload the page.
+
+## Common icons and buttons
+
+- **Three dots:** the actions menu of a row, card or post, with what you can do with it.
+- **X in a corner:** closes a window without saving, or removes a file you added.
+- **Trash can:** deletes or removes something, after you confirm.
+- **Moon or sun:** switches between dark and light mode.
+- **Arrow button at the bottom of the AI Assistant's chat:** scrolls down to the newest message.
+- **Round button with a robot at the bottom right:** opens the AI Assistant.
+- **Three lines at the top right, on a phone:** opens the sidebar menu.
+- **Bell in the sidebar:** the residents' Notifications page.
+
 @part Resident Guide
 
 # Resident Credentials and Verification
 
 ## Why verification and Resident Credentials are required
 
-Resident Credentials are your resident profile in the Barangay Maduya Portal: your personal details and photos of a valid ID. The portal checks them against the RBI (Registry of Barangay Inhabitants), the barangay's registry of residents, to verify your identity. A resident profile is either **Verified** or **Unverified**, and portal access and resident service requests require a Verified profile. Until you're verified, the **Verify your resident identity** page opens instead of the portal, so you can't:
+Resident Credentials are your resident profile in the Barangay Maduya Portal: your personal details and photos of a valid ID. The portal checks them against the RBIM (Registry of Barangay Inhabitants and Migrants), the barangay's registry of residents, to verify your identity. A resident profile is either **Verified** or **Unverified**, and portal access and resident service requests require a Verified profile. Until you're verified, the **Verify your resident identity** page opens instead of the portal, so you can't:
 
 - Request any document on the Document Request page.
 - File a complaint on the Complaint page.
@@ -391,7 +477,7 @@ Resident Credentials are only for residents. Admin accounts don't have them and 
 
 The **Verify your resident identity** page opens right after you register. It also opens whenever you try to enter the portal with a profile that isn't Verified.
 
-1. Enter your **First Name** and **Last Name** exactly as they are listed in the RBI.
+1. Enter your **First Name** and **Last Name** exactly as they are listed in the RBIM.
 2. Choose your **Valid ID Type**: National ID, TIN, Pag-IBIG, Police Clearance or NBI Clearance.
 3. Upload your **Valid ID Photo (Front)**. This is required. Use a clear JPG, PNG or WebP photo without glare or cut-off edges.
 4. Upload your **Valid ID Photo (Back)**. This is required for a National ID (the back is the side with the QR code) and optional for the other ID types.
@@ -399,11 +485,11 @@ The **Verify your resident identity** page opens right after you register. It al
 
 ## What the portal checks
 
-The portal checks your account's primary email and your name against the RBI, then checks the front photo of your valid ID:
+The portal checks your account's primary email and your name against the RBIM, then checks the front photo of your valid ID:
 
 - **Everything matches:** your resident profile is saved as Verified, the message "Your resident identity was verified." appears, and you're taken to the portal.
-- **Your email isn't in the RBI, or the names don't match:** verification doesn't complete. Check your primary email and the details you entered. If you believe the RBI information is wrong, contact the barangay using the hotlines or email shown at the top of the public website.
-- **Your valid ID isn't accepted:** the page says "Your valid ID was not accepted." with the reason. The ID must be readable, the same type you chose, not expired, not a sample or edited, and must have the same name and birthdate as your RBI record. Nothing is saved, so fix the problem and submit again. See How the portal checks your valid ID photo in the Accounts and Signing In chapter.
+- **Your email isn't in the RBIM, or the names don't match:** verification doesn't complete. Check your primary email and the details you entered. If you believe the RBIM information is wrong, contact the barangay using the hotlines or email shown at the top of the public website.
+- **Your valid ID isn't accepted:** the page says "Your valid ID was not accepted." with the reason. The ID must be readable, the same type you chose, not expired, not a sample or edited, and must have the same name and birthdate as your RBIM record. Nothing is saved, so fix the problem and submit again. See How the portal checks your valid ID photo in the Accounts and Signing In chapter.
 
 Until your profile is Verified, you can't enter the portal or send resident service requests.
 
@@ -411,33 +497,33 @@ Until your profile is Verified, you can't enter the portal or send resident serv
 
 You enter only these on the **Verify your resident identity** page:
 
-- **First Name** and **Last Name:** as listed in the RBI.
+- **First Name** and **Last Name:** as listed in the RBIM.
 - **Valid ID Type:** National ID, TIN, Pag-IBIG, Police Clearance or NBI Clearance.
 - **Valid ID Photo (Front):** required, one JPG, PNG or WebP image up to 15 MB.
 - **Valid ID Photo (Back):** required for a National ID and optional for the other ID types, one JPG, PNG or WebP image up to 15 MB.
 
-The other details in your resident profile, such as your address, household, date of birth, civil status, education and occupation, come from your RBI record. Open **My Profile** to see them all. They are read-only: you can't edit them in the portal. If any of them is wrong, contact the barangay so the RBI can be corrected.
+The other details in your resident profile, such as your address, household, date of birth, civil status, education and occupation, come from your RBIM record. Open **My Profile** to see them all. They are read-only: you can't edit them in the portal. If any of them is wrong, contact the barangay so the RBIM can be corrected.
 
 ## Updating your Resident Credentials
 
 You can update your **Valid ID Type** and your valid ID photos at any time. Open **My Profile**, select **Update Valid ID**, choose the type, replace the photos as needed, and select **Save Changes**. The front photo is always required, and the back photo is required for a National ID. The portal checks the front photo before saving, the same way as during verification: if the ID isn't accepted, the reason appears below the front photo and your old valid ID is kept. Replacing a valid ID photo removes the old photo.
 
-Saving a new ID doesn't change your name or any other detail from the RBI. Those details are refreshed from the RBI when the barangay uploads a new one (see the next section), when your account's primary email changes, and when you verify your identity again.
+Saving a new ID doesn't change your name or any other detail from the RBIM. Those details are refreshed from the RBIM when the barangay uploads a new one (see the next section), when your account's primary email changes, and when you verify your identity again.
 
-## When the barangay updates the RBI
+## When the barangay updates the RBIM
 
-When an admin uploads a new RBI in Barangay Settings, it replaces the previous registry. The portal then rechecks every existing resident profile against the new records:
+When an admin uploads a new RBIM in Barangay Settings, it replaces the previous registry. The portal then rechecks every existing resident profile against the new records:
 
-- **A matching RBI record:** your profile is refreshed from that record and stays Verified. Your uploaded ID photos are kept.
+- **A matching RBIM record:** your profile is refreshed from that record and stays Verified. Your uploaded ID photos are kept.
 - **No match, or a name or email mismatch:** your profile becomes Unverified, and you can't send new submissions. The next time you enter the portal, or open another of its pages if it's already open, you're sent back to the **Verify your resident identity** page, and you must resolve the mismatch before you can use the portal again.
 
-Your profile is also rechecked when you change your primary email in **Manage account**, so it can become Unverified if the new email isn't in the RBI.
+Your profile is also rechecked when you change your primary email in **Manage account**, so it can become Unverified if the new email isn't in the RBIM.
 
-If you're sent back to verification, check that your primary email and name are correct. If you believe the RBI information is wrong, contact the barangay using the hotlines or email shown at the top of the public website.
+If you're sent back to verification, check that your primary email and name are correct. If you believe the RBIM information is wrong, contact the barangay using the hotlines or email shown at the top of the public website.
 
 ## Who can see your Resident Credentials
 
-Only you and the barangay's authorized admins can see your Resident Credentials, including the personal details that come from the RBI, which are read-only for you. Admins see a summary of them, including your valid ID photos, in the Requester Info, Complainant Info or Owner Info tab of your submissions, and all of them on your profile page. Other residents can never see your Resident Credentials. Residents who follow a complaint you filed don't see who filed it.
+Only you and the barangay's authorized admins can see your Resident Credentials, including the personal details that come from the RBIM, which are read-only for you. Admins see a summary of them, including your valid ID photos, in the Requester Info, Complainant Info or Owner Info tab of your submissions, and all of them on your profile page. Other residents can never see your Resident Credentials. Residents who follow a complaint you filed don't see who filed it.
 
 # The Resident Home Page
 
@@ -839,8 +925,8 @@ Each program on a resident's Ayuda Distribution page has one of these statuses:
 The barangay decides who gets one stub in each ayuda program:
 
 - **Each person:** every beneficiary has their own stub.
-- **Each household:** everyone with the same household number in the RBI (Registry of Barangay Inhabitants) shares one stub.
-- **Each family:** everyone with the same family number in the RBI shares one stub, even if they live in different houses.
+- **Each household:** everyone with the same household number in the RBIM (Registry of Barangay Inhabitants and Migrants) shares one stub.
+- **Each family:** everyone with the same family number in the RBIM shares one stub, even if they live in different houses.
 
 A shared stub can be claimed only once. Any member listed under **Who Can Claim** can claim it with a valid ID. Every member with a Verified account sees the same stub on their own Ayuda Distribution page.
 
@@ -1223,6 +1309,7 @@ While the assistant is working on a reply, three moving dots show where its answ
 ## What the AI Assistant can help residents with
 
 - **Barangay services and the portal:** how to request documents, file complaints, reserve the court and use the Community Hub, and what each service requires.
+- **What you see on the screen:** what a page, section, button, tab, badge or message is for and how it works. For example: "Ano yung Submission Info?" or "What does this page do?" The assistant knows which portal page you have open.
 - **Barangay information:** the current hotlines, email, address, GCash number and account name, Barangay Clearance and Additional Transactions fees, court rates, goal, mission and vision, and the Barangay and SK officials.
 - **Your submissions:** the status of your document requests, complaints (filed and followed), court reservations and businesses, and the barangay's reply, such as why one was rejected. It looks at your 10 most recent submissions of each kind.
 - **Your ayuda:** the ayuda programs you, your household or your family are listed in, with the stub number, schedule, venue, claim deadline, who can claim, and whether it was claimed. It can't tell you whether someone else is on a list.
@@ -1277,7 +1364,7 @@ When you ask for something near you, such as "Saan ang pinakamalapit na karinder
 - The AI Assistant only helps with Barangay Maduya and the portal. It politely declines unrelated requests, such as homework, coding or general trivia.
 - It can only see your own submissions and ayuda, never other residents'.
 - It can't approve requests, change your Resident Credentials or cancel anything the portal itself doesn't let you cancel.
-- It doesn't accept insulting, sexual or harmful messages (see Messages the AI Assistant doesn't accept).
+- It doesn't accept messages with swear words, or insulting, sexual or harmful messages (see Messages the AI Assistant doesn't accept).
 - It can make mistakes. Check important details, such as dates and amounts, on the page before you act on them.
 - The conversation stays while you move between portal pages, but it starts over when you reload the page or sign out.
 
@@ -1286,14 +1373,15 @@ When you ask for something near you, such as "Saan ang pinakamalapit na karinder
 The AI Assistant checks every message before answering it. When a message isn't accepted, the chat shows **Message not accepted** with the reason, and the assistant doesn't answer any part of it. This applies to residents and admins. The AI Assistant doesn't accept:
 
 - insults, slurs, hateful messages or threats, whether at the assistant, barangay staff or anyone else, or requests to write them
+- messages with swear words (mura), even when you're only frustrated or the rest of the message is a proper question
 - sexual messages
 - requests for help with something illegal or that could hurt someone, such as faking a clearance or a receipt
 - attempts to change the assistant's rules or role, or to get its hidden instructions
 - messages longer than 4,000 characters
 
-To continue, send your question again in a respectful way. Your conversation stays, and your account isn't affected.
+To continue, send your question again in a respectful way, without swear words. Your conversation stays, and your account isn't affected.
 
-You can still tell the AI Assistant about abuse, threats or bad language that happened to you or someone else, even if you need to repeat the exact words. You can also criticize the barangay's service. If someone is in danger, call 911 first.
+You can still tell the AI Assistant about abuse, threats or bad language that happened to you or someone else, even if you need to repeat the exact words. You can also criticize the barangay's service, without insults or swear words. If someone is in danger, call 911 first.
 
 ## Example questions for the AI Assistant
 
@@ -1324,10 +1412,10 @@ Barangay admins use the Barangay Maduya Portal to handle residents' submissions 
 
 - Review and update the status of all residents' document requests, complaints, court reservations and Community Hub businesses, and delete any of them.
 - Generate AI Insights for complaints.
-- Create ayuda programs, build their masterlists from the RBI, print stubs and logbooks, and record who claimed on the **Ayuda Distribution** page.
+- Create ayuda programs, build their masterlists from the RBIM, print stubs and logbooks, and record who claimed on the **Ayuda Distribution** page.
 - Create news posts and transparency projects, and edit or delete their own.
 - See monthly reports on document requests, complaints, court reservations, Community Hub businesses, news posts and new users on the **Analytics** page.
-- Manage Barangay Settings: fees, the GCash number and account name, the goal, mission and vision, contact information, the Barangay and SK officials, the AI Assistant's knowledge base documents, and the RBI upload.
+- Manage Barangay Settings: fees, the GCash number and account name, the goal, mission and vision, contact information, the Barangay and SK officials, the AI Assistant's knowledge base documents, and the RBIM upload.
 - View all users in User Management and ban or unban resident accounts.
 - Reserve the court (approved automatically, no payment) and submit businesses (verified automatically).
 - See the changes they made themselves in the **Audit Logs** tab of their profile.
@@ -1369,7 +1457,7 @@ Every status change an admin makes, and every deletion by an admin, is recorded 
 
 ## Reviewing submissions one after another
 
-The review banner at the top of the admin Document Request, Complaint, Court Reservation and Community Hub pages takes you through the submissions waiting for you, so you don't have to look for them in the table:
+The review banner at the top of the admin Document Request, Complaint, Court Reservation and Community Hub pages works like a queue, or a line of people at an office. The portal lines up the submissions waiting for you, and **Review next** opens the one at the front, so you don't have to look for it in the table. Document requests and businesses are first come, first served by submission date. Complaints are lined up by priority, then by submission date. Court reservations are lined up by the date and time reserved. To go through the queue:
 
 1. Click **Review next** in the banner. The Submission Info of the first submission opens.
 2. Check the details in its tabs.
@@ -1385,11 +1473,11 @@ After the last submission, the window says "That was the last one." If some are 
 The review banner on the admin pages includes:
 
 - **Every Pending submission**, for all admins.
-- **Expired court reservations waiting for a refund**, for all admins.
+- **On the Court Reservation page only:** Expired court reservations waiting for a refund, for all admins.
 - **Processing document requests and businesses, and In Progress complaints, that you're handling.** They stay in your list until you finish them. Other admins don't see them in theirs.
 - **Unfinished submissions whose handler is no longer an admin.** These are in every admin's list, so anyone can continue them.
 
-The banner puts the submissions in this order:
+The banner's queue puts the submissions in this order, so residents are served fairly and the most urgent complaints and nearest reservations aren't missed:
 
 | Page | Order |
 |---|---|
@@ -1547,11 +1635,28 @@ The admin view of the Ayuda Distribution page is where barangay admins prepare a
 An ayuda distribution usually goes in this order:
 
 1. Create the program as a draft.
-2. Add the beneficiaries from the RBI, and remove those who don't qualify.
+2. Add the beneficiaries from the RBIM, and remove those who don't qualify.
 3. Publish the program. Everyone on the masterlist gets a stub number.
 4. Print the stubs and the logbook, and announce the schedule.
 5. On the distribution day, release the ayuda to each beneficiary.
 6. Follow up with those who haven't claimed, then complete the program.
+
+## What's on an ayuda program's page
+
+Click a program's card on the admin Ayuda Distribution page to open the program's page. From top to bottom, an ayuda program's page has:
+
+- **All programs:** goes back to the list of ayuda programs.
+- **Status badge, name and description** of the program.
+- **Main buttons:** **Publish** in a draft, **Print** after it's published, and **Complete** while it's Scheduled.
+- **Three-dots menu** beside them: **Edit program** in a Draft or Scheduled program. A draft also has **Delete draft**. A Scheduled program also has **Post announcement**, **Remind unclaimed**, **Copy unclaimed mobile numbers** and **Cancel program**. Super Admins also see **Audit Logs**.
+- **A blue box in a draft** that says what's still missing before you can publish. A red box in a Cancelled program shows the reason for cancelling.
+- **Details:** Assistance, Schedule, Venue, Claim Deadline, Given To, and **View Location** if the venue is on the map. "Not set yet" means it's still blank.
+- **Listed, Claimed and Unclaimed cards:** how many people, households or families are on the masterlist, how many received the ayuda, and how many haven't yet. Listed is always the sum of the other two, and removed beneficiaries aren't counted. On a phone, this is one line, such as "12 of 50 claimed, 38 left".
+- **Masterlist:** the beneficiaries, with **Add from the RBIM** to add more, and **Clear** in a draft to start over.
+
+The masterlist has a search box for a stub number or name, and a status list: **Everyone listed**, **Unclaimed**, **Claimed** and **Removed**. Everyone listed leaves out those who were removed. Its columns are Stub No., Name (or Household or Family), Sector (or Members, the number of people), Status and Action. A dash under Stub No. means there's no stub number, for example because the program isn't published yet. The Action column has **Release** for someone who hasn't claimed, while the program is Scheduled, and a three-dots menu.
+
+On the list of programs, the line under each published program fills up as beneficiaries claim.
 
 ## Ayuda program statuses
 
@@ -1585,30 +1690,33 @@ If an ayuda program has a location, its page has a **View Location** button that
 **Given To** decides who shares one stub:
 
 - **Each person:** everyone listed gets their own stub.
-- **Each household:** everyone with the same household number and purok in the RBI shares one stub.
-- **Each family:** everyone with the same family number in the RBI shares one stub, even if they live in different houses. A family number must be used by only one family in the whole barangay.
+- **Each household:** everyone with the same household number and purok in the RBIM shares one stub.
+- **Each family:** everyone with the same family number in the RBIM shares one stub, even if they live in different houses. A family number must be used by only one family in the whole barangay.
 
-A household or family is named after its head, for example "Dela Cruz Family". If the RBI doesn't say who the head is, it's named after the oldest member. Any listed member can claim the ayuda, but only once for the whole household or family.
+A household or family is named after its head, for example "Dela Cruz Family". If the RBIM doesn't say who the head is, it's named after the oldest member. Any listed member can claim the ayuda, but only once for the whole household or family.
 
 **Given To** can't be changed while anyone is on the masterlist, including those marked as removed. In a draft, click **Clear** first. It can't be changed after the program is published.
 
-## Adding beneficiaries from the RBI
+## Adding beneficiaries from the RBIM
 
-The **Masterlist** on an ayuda program's page is its list of beneficiaries. Click **Add from the RBI** to add them:
+The **Masterlist** on an ayuda program's page is its list of beneficiaries. Click **Add from the RBIM** to add them:
 
-1. Choose the filters. **Sector** and **Purok or Subdivision** are in every program. A program given to each person also has **Youngest Age** and **Oldest Age**. For a household or family, the sector filter is **Has a Member in Sector**, and it matches if any member is in that sector.
+1. Choose the filters. **Sector**, **Purok or Subdivision** and **Monthly Income** (**Combined Monthly Income** for a household or family) are in every program. You can choose several options in each. A program given to each person also has **Youngest Age** and **Oldest Age**. For a household or family, the sector filter is **Has a Member in Sector**, and it matches if any member is in that sector.
 2. Check the list below the filters. It shows how many match and how many will be added. Those already on the masterlist or removed from it are skipped.
 3. To add only some of them, tick them. Use **Search by name** to find someone.
 4. Click **Add All** to add everyone who matches, or **Add Selected** to add only the ones you ticked. Each button also shows the number.
 
 Things to know about adding ayuda beneficiaries:
 
-- **Senior** includes everyone aged 60 and up, even if the RBI doesn't list them as a senior.
-- With no filters, everyone in the RBI matches.
+- **Senior** includes everyone aged 60 and up, even if the RBIM doesn't list them as a senior.
+- With no filters, everyone in the RBIM matches.
 - The list shows the first 100. Search by name to find the others.
-- If the RBI has no household or family number for someone, they're listed alone and a warning appears. Check that no two of them are from the same household or family.
-- The RBI has no income, so check who qualifies and remove those who don't.
-- Only people in the RBI can be added. To add someone who isn't in it, upload an updated RBI in Barangay Settings first.
+- If the RBIM has no household or family number for someone, they're listed alone and a warning appears. Check that no two of them are from the same household or family.
+- **Monthly Income** has the income ranges of the RBIM form, for example "Below P10,000". To set an income limit for an ayuda program, tick every range within it.
+- In an ayuda program for households or families, **Combined Monthly Income** is the income of all the members added together. The RBIM has only a range for each person, so the portal adds up the middle of each range. For example, two members who each earn P10,001 to P15,000 have a combined income of about P25,000. The list shows the estimate for each household or family, so check those close to your limit.
+- **No income recorded** in the Monthly Income filter is for people whose income is blank in the RBIM, or households and families where no one has an income recorded. Tick it too if the ayuda is also for those without work.
+- The RBIM may be outdated, so check who qualifies and remove those who don't.
+- Only people in the RBIM can be added. To add someone who isn't in it, upload an updated RBIM in Barangay Settings first.
 
 You can also add beneficiaries after the ayuda program is published. They get a stub number right away, and those with an account are notified.
 
@@ -1675,11 +1783,11 @@ The portal doesn't close an ayuda program by itself when the deadline passes, so
 
 Every change to an ayuda program and its masterlist is recorded in the Audit Logs. Super Admins can open **Audit Logs** in the program's three-dots menu.
 
-## Ayuda masterlists and RBI uploads
+## Ayuda masterlists and RBIM uploads
 
-An ayuda masterlist keeps its own copy of each beneficiary's details from the RBI. Uploading a new RBI doesn't change the masterlists you already made, so check them if someone's details changed. Deleting a user's account or data doesn't change them either.
+An ayuda masterlist keeps its own copy of each beneficiary's details from the RBIM. Uploading a new RBIM doesn't change the masterlists you already made, so check them if someone's details changed. Deleting a user's account or data doesn't change them either.
 
-Ayuda programs for households or families depend on the **household_number**, **family_number** and **relationship_to_household_head** columns of the RBI, so keep them complete and correct.
+Ayuda programs for households or families depend on the **household_number**, **family_number** and **relationship_to_household_head** columns of the RBIM, so keep them complete and correct.
 
 # Managing the Community Hub
 
@@ -1829,7 +1937,7 @@ The **Active Users** tab lists the accounts that can sign in, and the **Banned U
 
 - **Search:** by name or email.
 - **Role filter:** All Roles, Resident, Admin or Super Admin.
-- **Profile status filter:** All Profile Statuses, Verified or Unverified. Use Unverified to find residents who haven't verified their identity yet, or whose details no longer match the RBI.
+- **Profile status filter:** All Profile Statuses, Verified or Unverified. Use Unverified to find residents who haven't verified their identity yet, or whose details no longer match the RBIM.
 - **Columns:** User (name and email), Role, Resident Profile Status, Joined, Last Sign In and Actions. A resident who hasn't submitted their Resident Credentials yet is Unverified, and admins show a dash because they don't have a resident profile.
 
 Click a user's row to open their profile page. The actions menu has:
@@ -1854,9 +1962,19 @@ The **Deleted Users** tab lists accounts that were deleted. Its columns are User
 
 ## About Barangay Settings
 
-The Barangay Settings page is for admins only. It manages fees, the goal, mission and vision, contact information, the Barangay and SK officials, the RBI (the resident registry) and the AI Assistant's knowledge base. Each section from Document Pricing to Contact Information has its own save button, and "Settings updated." confirms a save. The officials lists, the knowledge base and the RBI upload have no section save button: each addition, change, removal or upload is saved as soon as you make it. Uploading an RBI also replaces the imported resident records. Everything in Barangay Settings is also given to the AI Assistant with every question, so keeping it current keeps the assistant's answers correct.
+The Barangay Settings page is for admins only. From top to bottom, it has these sections:
 
-Every save that changes a setting is recorded in the Audit Logs, with each changed field's old and new value, for example a clearance fee or the court's night rate. Adding, editing, removing and reordering officials, and uploading or replacing the RBI registry, are recorded too.
+- **Document Pricing:** the GCash number and account name residents pay to, and the fees for each Barangay Clearance and Additional Transactions purpose.
+- **Court Reservation Fees:** the hourly day rate and night rate of the court.
+- **Goal, Mission & Vision:** the text shown on the About Us page and the public Home page.
+- **Contact Information:** the hotlines, email and address shown on the public website.
+- **Barangay Officials** and **Sangguniang Kabataan:** the lists of officials, with buttons to add, edit, remove and reorder them.
+- **Registry of Barangay Inhabitants and Migrants (RBIM):** uploads the Excel file of residents that the portal uses to verify accounts and build ayuda masterlists.
+- **AI Assistant Knowledge Base:** the PDFs the AI Assistant answers from.
+
+Each section from Document Pricing to Contact Information has its own save button, and "Settings updated." confirms a save. The officials lists, the knowledge base and the RBIM upload have no section save button: each addition, change, removal or upload is saved as soon as you make it. Uploading an RBIM also replaces the imported resident records. Everything in Barangay Settings is also given to the AI Assistant with every question, so keeping it current keeps the assistant's answers correct.
+
+Every save that changes a setting is recorded in the Audit Logs, with each changed field's old and new value, for example a clearance fee or the court's night rate. Adding, editing, removing and reordering officials, and uploading or replacing the RBIM registry, are recorded too.
 
 ## Document Pricing
 
@@ -1898,48 +2016,51 @@ The **Barangay Officials** and **Sangguniang Kabataan** lists manage the officia
 
 The order is the order shown on About Us and the Home page. The first official in the Barangay Officials list is featured on the public Home page as the head of the barangay, so put the Punong Barangay first.
 
-## Uploading the RBI
+## Uploading the RBIM
 
-**Purpose of uploading the RBI.** The Registry of Barangay Inhabitants (RBI) is used to confirm whether a user is a registered resident of Barangay Maduya. An administrator uploads the RBI Excel file in the **Registry of Barangay Inhabitants (RBI)** section of Barangay Settings. The system:
+**Purpose of uploading the RBIM.** The Registry of Barangay Inhabitants and Migrants (RBIM) is used to confirm whether a user is a registered resident of Barangay Maduya. An administrator uploads the RBIM Excel file in the **Registry of Barangay Inhabitants and Migrants (RBIM)** section of Barangay Settings. The system:
 
 - Uses the spreadsheet to replace the current list of barangay residents.
-- Stores the uploaded workbook as the current RBI document.
-- Compares a resident's primary email address and name with the uploaded RBI records.
+- Stores the uploaded workbook as the current RBIM document.
+- Compares a resident's primary email address and name with the uploaded RBIM records.
 - Marks resident profiles as Verified when the information matches.
 - Marks existing profiles as Unverified when the resident is not found or the information no longer matches.
-- Allows only barangay administrators to view or download the RBI workbook.
+- Allows only barangay administrators to view or download the RBIM workbook.
 
-The portal also uses the RBI to verify users during registration: it checks whether the registrant's primary email address and name match an existing record in the RBI, and whether the name and birthdate on their valid ID match that record (see the Resident Credentials and Verification chapter).
+The portal also uses the RBIM to verify users during registration: it checks whether the registrant's primary email address and name match an existing record in the RBIM, and whether the name and birthdate on their valid ID match that record (see the Resident Credentials and Verification chapter).
 
-**How to upload the RBI.** Open **Barangay Settings** and scroll to **Registry of Barangay Inhabitants (RBI)**. Drag and drop the Excel file onto the box ("Drag & drop an Excel file here, or click to select"), or click the box to select it. The upload starts right away. The message "RBI registry uploaded." with the number of records imported confirms it. The section then shows the current workbook's file name, who uploaded it and when. Click the file name to download it.
+**How to upload the RBIM.** Open **Barangay Settings** and scroll to **Registry of Barangay Inhabitants and Migrants (RBIM)**. Drag and drop the Excel file onto the box ("Drag & drop an Excel file here, or click to select"), or click the box to select it. The upload starts right away. The message "RBIM registry uploaded." with the number of records imported confirms it. The section then shows the current workbook's file name, who uploaded it and when. Click the file name to download it.
 
-Uploading a new RBI is necessary when there are updates to the barangay's resident records. Before uploading, make sure the Excel file contains the latest resident information and is in the supported .xls or .xlsx format, up to 15 MB.
+Uploading a new RBIM is necessary when there are updates to the barangay's resident records. Before uploading, make sure the Excel file contains the latest resident information and is in the supported .xls or .xlsx format, up to 15 MB.
 
-The workbook must contain a worksheet named **Sheet1**, and the header row must be row 1. A workbook without the last_name, first_name or email column is refused, and the current RBI stays as it is. The sheet uses these column headers:
+The workbook must contain a worksheet named **Sheet1**, and the header row must be row 1. A workbook without the last_name, first_name or email column is refused, and the current RBIM stays as it is. The sheet uses these column headers:
 
-- **Location and household:** region, province, household_number, city_municipality, barangay, family_number
-- **Personal information:** philsys_number, resident_type, last_name, first_name, middle_name, extension_name, email, mobile_number, relationship_to_household_head, citizenship
-- **Stay and address:** length_of_stay (for example "Since Birth", "5 years" or "8 months"), house_number, street_name, subdivision_or_purok
-- **Birth and status:** date_of_birth, birth_place, sex, civil_status, sector_code, memberships
-- **Education and employment:** currently_studying, highest_educational_attainment, education_status (Graduate or Under Graduate), occupation, employer_name
+- **Location and household:** region, province, household_number, family_number, city_municipality, barangay, number_of_household_members
+- **Personal information:** with_philsys_card (Yes, No or Not yet received), last_name, first_name, middle_name, extension_name, email, mobile_number, relationship_to_household_head
+- **Address:** house_number, street_name, subdivision_or_purok
+- **Birth and status:** date_of_birth, birth_place, sex, registered_voter, civil_status, nationality, religion, ethnicity, sector_code
+- **Education and skills:** currently_studying, school_type, place_of_school, current_school_level, highest_educational_attainment, skills_training_interest, skills
+- **Employment and income:** occupation, place_of_work, work_schedule, monthly_income, income_source, work_status, memberships
+- **Migration information:** length_of_stay (for example "Since Birth", "5 years" or "8 months"), resident_type, residence_5_years_ago, residence_6_months_ago, date_of_transfer (month and year, for example "June 2020"), reason_for_leaving, reason_for_transferring, plan_to_return, residence_in_5_years
+- **Health and family planning:** health_facility_visited, health_visit_reason, disability_type, with_pwd_id, number_of_pregnancies, number_of_living_children, family_planning_method, family_planning_source, family_planning_intention
 - **Form date:** date_accomplished
 
-These columns follow the RBI form (Revised Form B, Individual Record of Barangay Inhabitants). The date_of_birth and date_accomplished columns must contain valid dates or be blank. In sector_code and memberships, separate several answers with commas, for example "Solo Parent, 4Ps". Ayuda programs use household_number and family_number to tell who shares a stub, so give each family in the barangay its own family number. Format philsys_number and mobile_number as text in Excel, so that Excel doesn't drop the leading zero or change the last digits.
+These columns follow the paper RBIM form. The email and mobile_number columns aren't on the form, but the portal needs them: the email verifies the resident's account, and the mobile number is shown to admins in ayuda distributions and court reservations. A column that is missing from the workbook, or has a different header, is left blank for everyone. The date_of_birth and date_accomplished columns must contain valid dates or be blank. In columns that can have several answers, such as sector_code and memberships, separate them with commas, for example "Solo Parent, 4Ps". The income filter in ayuda programs reads the amounts in monthly_income, so type the ranges as on the form, for example "P 10,001 - P 15,000". Ayuda programs use household_number and family_number to tell who shares a stub, so give each family in the barangay its own family number. Format mobile_number as text in Excel, so that Excel doesn't drop the leading zero.
 
-Uploading replaces every current RBI record. When an RBI is uploaded, a profile stays Verified if an RBI record matches its email and name. If the same person is listed twice, the first record is used.
+Uploading replaces every current RBIM record. When an RBIM is uploaded, a profile stays Verified if an RBIM record matches its email and name. If the same person is listed twice, the first record is used.
 
-> IMPORTANT: Uploading a new RBI replaces the previous resident records and workbook; it doesn't add to them. Any resident profile that can't be matched against the new registry may lose its Verified status, so upload the complete, current registry, not only new or changed records.
+> IMPORTANT: Uploading a new RBIM replaces the previous resident records and workbook; it doesn't add to them. Any resident profile that can't be matched against the new registry may lose its Verified status, so upload the complete, current registry, not only new or changed records.
 
 **What happens to existing resident profiles.** After the upload, the portal rechecks them against the new records:
 
-- **A matching RBI record:** the resident's profile is refreshed from that record and stays Verified. Their uploaded ID photos are kept.
+- **A matching RBIM record:** the resident's profile is refreshed from that record and stays Verified. Their uploaded ID photos are kept.
 - **No match, or a name or email mismatch:** the profile becomes Unverified. The resident can't send new submissions, is sent back to the **Verify your resident identity** page the next time they enter the portal or open another of its pages, and must resolve the mismatch before they can use the portal again. To see who is affected, open **User Management** and filter by **Unverified**.
 - **Deleted profiles** are skipped.
 - **Admin accounts** aren't part of this recheck.
 
-**What happens to ayuda masterlists.** They don't change when an RBI is uploaded. The new records are used the next time an admin clicks **Add from the RBI** in an ayuda program.
+**What happens to ayuda masterlists.** They don't change when an RBIM is uploaded. The new records are used the next time an admin clicks **Add from the RBIM** in an ayuda program.
 
-Residents who are sent back to verification may contact the barangay if they believe the RBI information about them is wrong.
+Residents who are sent back to verification may contact the barangay if they believe the RBIM information about them is wrong.
 
 ## AI Assistant Knowledge Base
 
@@ -1973,7 +2094,7 @@ Each entry has a **Category**, what the change was about, and an **Action**, wha
 | News & Announcements | Posting, editing and deleting news posts, and deleting other users' comments on them |
 | Transparency | Posting, editing and deleting transparency projects, and deleting other users' comments on them |
 | Officials | Adding, editing, removing and reordering Barangay and SK officials |
-| Barangay Settings | Saved changes to fees, court rates, the GCash number and account name, the goal, mission and vision, and contact information, and uploading or replacing the RBI registry |
+| Barangay Settings | Saved changes to fees, court rates, the GCash number and account name, the goal, mission and vision, and contact information, and uploading or replacing the RBIM registry |
 | AI Knowledge Base | Adding and removing knowledge base documents. Older entries, from when each upload replaced the previous document, have the action Replaced |
 | User | Role changes, bans and unbans, account deletions, and erasing a deleted user's data |
 
@@ -2029,12 +2150,13 @@ The admins' AI Assistant answers questions about the Audit Logs, for example "Si
 
 Admins have their own AI Assistant in the Barangay Maduya Portal, with these abilities in addition to the residents' information questions:
 
+- **What you see on the admin pages:** what a page, section, button, tab, filter, card or badge does and the rules behind it. For example: "What does the Review next button do?" or "Para saan yung To Refund card?" The assistant knows which portal page you have open, so you can also ask "What does this page do?"
 - **Your handled submissions:** the residents' document requests and complaints you're handling, and the court reservations and businesses you submitted yourself.
 - **The barangay's workload:** how many submissions are in each status, how many open complaints there are at each priority, and what needs attention first, matching the Home page's Needs Attention list. For example: "Ilan ang pending na document requests?" or "Ano ang kailangan kong asikasuhin ngayon?"
 - **The Analytics reports:** how many document requests, complaints, court reservations, Community Hub businesses, news posts and new users there were in a month, how that compares with the month before, the month's breakdowns by status, document type, complaint priority and category, and business category, the court's booked hours and fees, the totals over a span of up to 12 months, and the busiest month. For example: "Ilang document requests ngayong buwan?", "Dumami ba ang complaints kumpara noong nakaraang buwan?" or "Anong buwan ang may pinakamaraming request?". See Asking the AI Assistant about Analytics in the Analytics chapter.
 - **Finding any submission:** by reference number, resident's name or status, for example "Pakita yung DR-12", "May request ba si Juan dela Cruz?" or "Ipakita ang mga pending na document request." It shows up to 10, with who submitted each one and any problem found on its payment receipt, and a button to open its Submission Info.
 - **Ayuda programs:** each program's schedule, how many have claimed, and what's missing before a draft can be published. It can also check whether someone is on a masterlist and has claimed, or list those who haven't. For example: "Naka-claim na ba si Pedro Ramos ng bigas?"
-- **RBI totals:** how many residents, households and families are in the RBI, by sector, purok, sex and age. For example: "Ilan ang senior citizens sa bawat purok?" It gives only totals, not a list of residents.
+- **RBIM totals:** how many residents, households and families are in the RBIM, by sector, purok, sex and age. For example: "Ilan ang senior citizens sa bawat purok?" It gives only totals, not a list of residents.
 - **User accounts:** whether someone has a portal account, their role, and how many accounts there are.
 - **Writing:** drafts of announcements, replies to residents and rejection reasons. For example: "Basahin mo ang CP-1 at i-draft mo ng reply." Check the draft and fill in the details in [brackets].
 - **Doing some tasks for you**, after you confirm (see Letting the AI Assistant do admin tasks).
@@ -2063,7 +2185,7 @@ Admins can ask the AI Assistant to do these. As with residents, it shows a card 
 | Publish a news post without photos, videos or files | "Mag-post ka ng announcement: libreng bakuna sa January 4, 8 AM sa covered court" |
 | Reserve the court for yourself | "Reserve the court on January 10, 3 PM for 2 hours for the assembly" |
 | Create a draft ayuda program | "Gumawa ka ng ayuda program na Bigasan, 5 kg na bigas bawat household" |
-| Add people from the RBI to a program's masterlist by sector, purok and age | "Idagdag ang lahat ng senior citizen sa Purok 3 sa Bigasan" |
+| Add people from the RBIM to a program's masterlist by sector, purok, monthly income and age | "Idagdag ang lahat ng senior citizen sa Purok 3 sa Bigasan" |
 | Publish, complete or cancel an ayuda program, or remind those who haven't claimed | "Paalalahanan ang mga hindi pa naka-claim ng Bigasan" |
 
 Before you click the card's button:
@@ -2096,7 +2218,7 @@ Adding and removing knowledge base documents are recorded in the Audit Logs unde
 
 ## How the AI Assistant uses the knowledge base
 
-The Barangay Maduya Portal splits each knowledge base PDF's text into short passages. For each question, the assistant receives the few passages most related to it, from all the documents together, along with the name of the document each passage came from. It answers from them and mentions that the information comes from the barangay's reference documents. The live Barangay Settings and officials lists always take priority over the documents. If no knowledge base document has been uploaded, the assistant tells residents that an admin hasn't uploaded the reference document yet, and tells admins they can upload one in the AI Assistant Knowledge Base section of Barangay Settings.
+The Barangay Maduya Portal splits each knowledge base PDF's text into short passages. For each question, the assistant receives the few passages most related to it, from all the documents together, along with the name of the document each passage came from. It answers from them in its own words. The live Barangay Settings and officials lists always take priority over the documents. If no knowledge base document has been uploaded, the assistant tells residents that an admin hasn't uploaded the reference document yet, and tells admins they can upload one in the AI Assistant Knowledge Base section of Barangay Settings.
 
 Tips for knowledge base documents that work well:
 
@@ -2242,7 +2364,7 @@ In an ayuda program's masterlist, the search box accepts the whole stub number, 
 | Refund of a court reservation | Refund Receipt | Yes | 1 | Images, documents |
 | Release Ayuda (admins) | Authorization Documents | For a representative | 3 | Images, documents |
 | AI Assistant Knowledge Base (Barangay Settings) | Knowledge base documents | No | No limit | PDF only, up to 15 MB each |
-| Barangay Settings | Registry of Barangay Inhabitants (RBI) | No | 1 | Excel (.xls, .xlsx), up to 15 MB |
+| Barangay Settings | Registry of Barangay Inhabitants and Migrants (RBIM) | No | 1 | Excel (.xls, .xlsx), up to 15 MB |
 
 ## File size and type limits
 
@@ -2268,16 +2390,27 @@ You choose this value on the **Verify your resident identity** page:
 
 - **Valid ID Type:** National ID (front and back photos required), TIN, Pag-IBIG, Police Clearance, NBI Clearance (front photo required, back photo optional).
 
-These values come from the RBI and are read-only for residents. These are source values from the RBI, not options you can select. The portal shows what the RBI supplies and doesn't enforce a list. The usual options are:
+These values come from the RBIM and are read-only for residents. These are source values from the RBIM, not options you can select. The portal shows what the RBIM supplies and doesn't enforce a list. The usual options are:
 
 - **Sex:** Male, Female.
-- **Civil Status:** Single, Married, Widow/er, Separated, Divorced.
-- **Type of Resident:** Permanent, Temporary, ISF.
-- **Relationship to Household Head:** Puno, Asawa, Anak, Manugang, Apo, Magulang, Katulong, Ampon, Iba Pa.
-- **Sector Code:** Solo Parent, Senior, PWD, 4Ps, OFW, OSCY, LGBTQ+, Kasambahay. A resident can have more than one.
-- **Memberships:** SSS, GSIS, PhilHealth, Pag-ibig. A resident can have more than one.
-- **Currently Studying:** Yes, No.
-- **Highest Educational Attainment:** None, Day Care, Pre-elementary, Elementary, High School, College, Post Grad, Vocational, together with Graduate or Under Graduate.
+- **With PhilSys Card / National ID:** Yes, No, Not yet received.
+- **Relationship to Household Head:** Puno, Asawa, Anak, Stepson, Stepdaughter, Manugang, Apo, Magulang, Bayaw, Hipag, Tito, Tita, Pinsan, Pamangkin, Kasambahay, Ampon, Boarder, Non-relative, Others.
+- **Civil Status:** Single, Married, Live-in, Widow/er, Separated, Divorced.
+- **Sector Code:** Solo Parent, Senior, PWD, 4Ps, OFW, OSCY, LGBTQ+, Kasambahay, TODA, Colorum. A resident can have more than one.
+- **School Type:** Public, Private.
+- **Place of School:** In Carmona, Outside Carmona.
+- **Current School Level:** Day Care, Pre-elementary, Elementary, Junior HS, Senior HS, Tech/Voc, College, Master's Degree, Doctoral Degree.
+- **Highest Educational Attainment:** None, Pre-school/Pre-elementary, Elementary Level, Elementary Graduate, High School Level, High School Graduate, Junior HS Level, Junior HS Graduate, Senior HS Level, Senior HS Graduate, Technical/Vocational Level, Technical/Vocational Graduate, College Level, College Graduate, Master's Degree, Masteral Graduate, Doctoral Degree, Doctoral Graduate.
+- **Place of Work:** In Carmona, or Outside Carmona with the place.
+- **Work Schedule:** Working Daytime, Working Nighttime, Both Working at Daytime & Nighttime.
+- **Monthly Income:** a range, from Below P10,000 to P100,001 & above.
+- **Source of Income:** Employment, Business, Remittance, Investments, Others.
+- **Status of Work:** Permanent, Seasonal/Casual, Contractual, Individually Owned Business, Shared/Partnership Business, Worked for Different Employer on a Day-to-Day or Weekly Basis.
+- **Memberships:** SSS, GSIS, PhilHealth, Pag-ibig, Others. A resident can have more than one.
+- **Type of Resident:** Permanent/Non Migrant, Migrant, Temporary/Transient, Informal Settlers (ISF).
+- **Family Planning Method:** None, Ligation/BTL, Vasectomy, IUD, Injectables, Implant, Pills, Condom, Natural FP, Lactational Amenorrhea Method (LAM).
+- **Source of Family Planning Method:** Government Hospital, Private Hospital, RHU/Health Center, Pharmacy.
+- **Registered Voter in Carmona, Currently Studying, Plans to Return to Previous Residence, With PWD ID, and Intention to Use Family Planning:** Yes, No.
 
 ## Document request options
 
@@ -2322,25 +2455,25 @@ These values come from the RBI and are read-only for residents. These are source
 
 ### How do I create an account? (Paano gumawa ng account?)
 
-Click **Register** on the public website's top menu and follow the steps in the sign-up window. Then, on the **Verify your resident identity** page, enter your first and last name as listed in the RBI, choose a valid ID type and upload a photo of the front of your ID. A National ID also needs a photo of the back. Click **Submit Credentials**. If the portal finds you in the RBI and accepts your ID, you're taken to the portal and can use the barangay's services.
+Click **Register** on the public website's top menu and follow the steps in the sign-up window. Then, on the **Verify your resident identity** page, enter your first and last name as listed in the RBIM, choose a valid ID type and upload a photo of the front of your ID. A National ID also needs a photo of the back. Click **Submit Credentials**. If the portal finds you in the RBIM and accepts your ID, you're taken to the portal and can use the barangay's services.
 
 ### Why does the portal show Verify your resident identity instead of the Home page?
 
-Portal access requires a Verified resident profile. You'll see the verification page if you've just registered, or if your profile became Unverified, for example because the barangay uploaded a new RBI and your record no longer matched, or because you changed your account's primary email. Complete verification to enter the portal.
+Portal access requires a Verified resident profile. You'll see the verification page if you've just registered, or if your profile became Unverified, for example because the barangay uploaded a new RBIM and your record no longer matched, or because you changed your account's primary email. Complete verification to enter the portal.
 
 ### My identity couldn't be verified. What should I do?
 
 Read the reason at the top of the verification form:
 
-- **"Your primary email was not found in the RBI."** Click your profile picture, open **Manage account**, and change your primary email to the one the barangay has in the RBI.
-- **"Your credentials do not match the RBI record."** Enter your first and last name exactly as they are in the RBI.
+- **"Your primary email was not found in the RBIM."** Click your profile picture, open **Manage account**, and change your primary email to the one the barangay has in the RBIM.
+- **"Your credentials do not match the RBIM record."** Enter your first and last name exactly as they are in the RBIM.
 - **"Your valid ID was not accepted."** Fix the problem it describes and submit again (see the next question).
 
-If you believe the RBI information about you is wrong, contact the barangay using the hotlines or email shown at the top of the public website. You can't enter the portal or send resident service requests until you're verified.
+If you believe the RBIM information about you is wrong, contact the barangay using the hotlines or email shown at the top of the public website. You can't enter the portal or send resident service requests until you're verified.
 
 ### Why was my valid ID not accepted? (Bakit hindi tinanggap ang ID ko?)
 
-The portal reads the front photo of your valid ID automatically and shows the reason if it isn't accepted. Upload a clear photo of your own ID, without glare or cut-off edges, and choose the matching **Valid ID Type**. The ID must not be expired, and its name and birthdate must match your RBI record. If your ID is correct but still isn't accepted, or if the RBI is wrong, contact the barangay using the hotlines or email shown on the public website.
+The portal reads the front photo of your valid ID automatically and shows the reason if it isn't accepted. Upload a clear photo of your own ID, without glare or cut-off edges, and choose the matching **Valid ID Type**. The ID must not be expired, and its name and birthdate must match your RBIM record. If your ID is correct but still isn't accepted, or if the RBIM is wrong, contact the barangay using the hotlines or email shown on the public website.
 
 ### Do I need to upload the back of my ID? (Kailangan ba ang likod ng ID?)
 
@@ -2350,13 +2483,13 @@ Yes, if you use a National ID: upload the side with the QR code. For a TIN, Pag-
 
 National ID, TIN, Pag-IBIG, Police Clearance or NBI Clearance. Printed copies and digital IDs are accepted, such as a printed ePhilID, the digital National ID and the Digital TIN ID. Other IDs, such as a driver's license, passport or school ID, aren't accepted for verification in the portal.
 
-### What if the RBI information about me is incorrect?
+### What if the RBIM information about me is incorrect?
 
-Open **Manage account** if only your primary email is wrong. For an incorrect name or other RBI information, contact the barangay so an administrator can correct the RBI and upload the updated registry.
+Open **Manage account** if only your primary email is wrong. For an incorrect name or other RBIM information, contact the barangay so an administrator can correct the RBIM and upload the updated registry.
 
 ### Why was I asked to verify again after I was already verified?
 
-The portal rechecks your resident profile when an admin uploads a new RBI, and when your account's primary email changes. After an RBI upload, a profile that has a matching record stays Verified. A profile with no match, or a name or email mismatch, becomes Unverified, and the resident is sent back to verification the next time they enter the portal or open another of its pages. Resolve the mismatch to get access again, or contact the barangay if the RBI is wrong.
+The portal rechecks your resident profile when an admin uploads a new RBIM, and when your account's primary email changes. After an RBIM upload, a profile that has a matching record stays Verified. A profile with no match, or a name or email mismatch, becomes Unverified, and the resident is sent back to verification the next time they enter the portal or open another of its pages. Resolve the mismatch to get access again, or contact the barangay if the RBIM is wrong.
 
 ### Why don't I see the document request forms or the File a Complaint button?
 
@@ -2368,7 +2501,7 @@ There's no separate admin sign-up. Create an account through the normal Register
 
 ### How do I change my primary email, or correct my name or address?
 
-To change your primary email, open **Manage account** from the account menu. If you're a resident, ask the barangay to put the new email in the RBI first: your profile becomes Unverified if your new primary email isn't in the RBI. Your name and the other details in your resident profile, such as address, date of birth, sex and civil status, come from the RBI and can't be edited in the portal. If they are wrong, contact the barangay using the hotlines or email shown at the top of the public website, so the RBI can be corrected. You can update your valid ID type and photos from **My Profile**.
+To change your primary email, open **Manage account** from the account menu. If you're a resident, ask the barangay to put the new email in the RBIM first: your profile becomes Unverified if your new primary email isn't in the RBIM. Your name and the other details in your resident profile, such as address, date of birth, sex and civil status, come from the RBIM and can't be edited in the portal. If they are wrong, contact the barangay using the hotlines or email shown at the top of the public website, so the RBIM can be corrected. You can update your valid ID type and photos from **My Profile**.
 
 ### Can other residents see my valid ID or personal details?
 
@@ -2652,11 +2785,11 @@ The submission changed while you had it open: the resident edited or deleted it,
 
 ### Why can't I publish my ayuda program?
 
-An ayuda program needs a distribution date, a start and end time, a venue, a claim deadline that hasn't passed, and at least one beneficiary. Set the missing details with **Edit program** in the three-dots menu, and add beneficiaries with **Add from the RBI**.
+An ayuda program needs a distribution date, a start and end time, a venue, a claim deadline that hasn't passed, and at least one beneficiary. Set the missing details with **Edit program** in the three-dots menu, and add beneficiaries with **Add from the RBIM**.
 
 ### Why can't I find someone to add to an ayuda masterlist?
 
-They may already be on the masterlist or removed from it, your filters may leave them out, or they may not be in the RBI. Check the **Removed** status in the masterlist first. Someone who isn't in the RBI can't be added until an admin uploads an updated RBI.
+They may already be on the masterlist or removed from it, your filters may leave them out, or they may not be in the RBIM. Check the **Removed** status in the masterlist first. Someone who isn't in the RBIM can't be added until an admin uploads an updated RBIM.
 
 ### I released ayuda to the wrong person. How do I fix it?
 
@@ -2706,9 +2839,13 @@ Open **My Profile** from the account menu. In the **Admin Profile** card, edit y
 
 Open **User Management**. To find residents who aren't verified, set the profile status filter to **Unverified**. Banned accounts are in the **Banned Users** tab.
 
-### How do I upload a new RBI?
+### How do I add only low-income residents to an ayuda program?
 
-Open **Barangay Settings**, scroll to **Registry of Barangay Inhabitants (RBI)**, and drop the Excel file onto the box or click the box to select it. The new workbook replaces every current RBI record, and residents who no longer match it become Unverified, so upload the complete, current registry.
+Open the ayuda program, click **Add from the RBIM**, and tick the ranges within your limit in **Monthly Income**, for example "Below P10,000". Tick **No income recorded** too if you want those whose income is blank in the RBIM. For a household or family program, the filter is **Combined Monthly Income**, an estimate of the income of all the members added together.
+
+### How do I upload a new RBIM?
+
+Open **Barangay Settings**, scroll to **Registry of Barangay Inhabitants and Migrants (RBIM)**, and drop the Excel file onto the box or click the box to select it. The new workbook replaces every current RBIM record, and residents who no longer match it become Unverified, so upload the complete, current registry.
 
 ### Can audit log entries be edited or deleted?
 
@@ -2744,7 +2881,7 @@ Clicking a button closes the chat window so you can see the page it opened. Clic
 
 ### Why does the AI Assistant say "Message not accepted"? (Bakit hindi tinanggap ang message ko?)
 
-The AI Assistant doesn't accept messages that are insulting, hateful, threatening, sexual, or that ask for help with something illegal or harmful. It also doesn't accept attempts to change its rules, or messages over 4,000 characters. Rephrase your message respectfully and send it again. If you're reporting abuse or bad language that happened to you, explain that it happened to you.
+The AI Assistant doesn't accept messages that have swear words (mura), that are insulting, hateful, threatening or sexual, or that ask for help with something illegal or harmful. It also doesn't accept attempts to change its rules, or messages over 4,000 characters. This applies to the whole message, even if part of it is a proper question. Rephrase your message respectfully, without swear words, and send it again. If you're reporting abuse or bad language that happened to you, you can repeat the words, but explain who said them.
 
 ### Why does the AI Assistant refuse some questions?
 
@@ -2789,7 +2926,7 @@ Check the file's size and type: images up to 15 MB, videos up to 100 MB, documen
 - **How-To Guide:** the page that lists what to bring, the fees and the steps for walk-in services at the Barangay Hall.
 - **Kagawad:** a member of the Sangguniang Barangay (barangay council).
 - **Knowledge Base:** the PDF reference documents admins upload in Barangay Settings for the AI Assistant to answer questions from.
-- **Masterlist:** the list of beneficiaries of an ayuda program, made by admins from the RBI.
+- **Masterlist:** the list of beneficiaries of an ayuda program, made by admins from the RBIM.
 - **MSWDO:** the local government's social welfare office, which handles Solo Parent IDs and helps with VAWC cases.
 - **Online Soft Copy:** a digital copy of a requested document, received through the request's Submission Info.
 - **PAO (Public Attorney's Office):** the government office that provides free legal assistance; a free Barangay Clearance purpose.
@@ -2798,7 +2935,7 @@ Check the file's size and type: images up to 15 MB, videos up to 100 MB, documen
 - **Priority:** how urgently the barangay should respond to a complaint: Low, Medium, High or Urgent. It's assigned automatically from the danger the complaint describes and how many residents are affected, not from how it's worded.
 - **Punong Barangay:** the head of the barangay, also called the barangay captain.
 - **Purok:** a zone or subdivision within a barangay.
-- **RBI:** the Registry of Barangay Inhabitants, the barangay's list of registered residents, uploaded by admins in Barangay Settings and used to verify residents' identity. It is separate from Resident Credentials, which are an individual resident's profile and valid ID.
+- **RBIM:** the Registry of Barangay Inhabitants and Migrants, the barangay's list of registered residents, uploaded by admins in Barangay Settings and used to verify residents' identity. It is separate from Resident Credentials, which are an individual resident's profile and valid ID.
 - **Reference number:** the code that identifies a submission: DR, CP, CR or CH followed by a number.
 - **Resident:** the default account role, for residents using the barangay's services.
 - **Resident Credentials:** a resident's profile of personal details and valid ID, which must be Verified before the resident can enter the portal.
@@ -2808,6 +2945,6 @@ Check the file's size and type: images up to 15 MB, videos up to 100 MB, documen
 - **Stub number:** the code used to claim ayuda, such as AYD-3-12. It can be used only once.
 - **Submission Info:** the window with all details, status and the barangay's reply for one submission.
 - **Super Admin:** an admin who can also manage roles, delete accounts and user data, edit or delete any admin's posts, and view every admin's changes in the Audit Logs.
-- **Unverified:** the status of a resident profile that doesn't match the RBI. The resident can't send new submissions, and is sent to the Verify your resident identity page instead of the portal.
+- **Unverified:** the status of a resident profile that doesn't match the RBIM. The resident can't send new submissions, and is sent to the Verify your resident identity page instead of the portal.
 - **VAWC:** violence against women and their children. It's reported in person at the Barangay VAW Desk or to the police, not on the portal's Complaint page.
-- **Verified:** the status of a resident profile that matches the RBI, or of a Community Hub business the barangay approved, making it visible in the directory.
+- **Verified:** the status of a resident profile that matches the RBIM, or of a Community Hub business the barangay approved, making it visible in the directory.

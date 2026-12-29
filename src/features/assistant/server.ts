@@ -17,17 +17,19 @@ export async function streamAssistantReply({
   userId,
   isAdmin,
   isSuperAdmin,
+  openPage,
 }: {
   messages: UIMessage[];
   userId: string;
   isAdmin: boolean;
   isSuperAdmin: boolean;
+  openPage?: string;
 }) {
   const messages = sanitizeMessages(receivedMessages);
   // Together, so the check doesn't delay the reply.
   const [rejection, knowledgeBase] = await Promise.all([
     screenMessage(messages),
-    getRelevantContext(messages, isAdmin),
+    getRelevantContext(messages, isAdmin, openPage),
   ]);
   if (rejection) return createRejectionResponse(rejection);
 
@@ -44,6 +46,7 @@ export async function streamAssistantReply({
       isSuperAdmin,
       userId,
       hasRelevantContext: Boolean(knowledgeBase),
+      openPage,
     }),
     buildContextPrompt(knowledgeBase),
   ]

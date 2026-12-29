@@ -12,7 +12,7 @@ import { normalizeEmail, normalizeName } from "@/lib/normalization";
 import { formatBeneficiaryName } from "@/lib/pages/ayuda";
 
 // Matches a masterlist entry with a resident's account the way verification matches them with the
-// RBI (src/lib/rbi-identity.ts). Relatives can share an email, so it isn't enough by itself.
+// RBIM (src/lib/rbim-identity.ts). Relatives can share an email, so it isn't enough by itself.
 export function getAyudaIdentityKey(person: {
   email: string | null;
   firstName: string | null;

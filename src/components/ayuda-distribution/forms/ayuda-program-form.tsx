@@ -28,8 +28,8 @@ const baseDefaults: AyudaProgramFormValues = {
 
 const GIVEN_TO_HINTS: Record<AyudaProgramFormValues["givenTo"], string> = {
   Person: "Everyone listed gets their own stub.",
-  Household: "Everyone with the same household number in the RBI shares one stub. Any of them can claim, once.",
-  Family: "Everyone with the same family number in the RBI shares one stub, even if they live in different houses. Any of them can claim, once.",
+  Household: "Everyone with the same household number in the RBIM shares one stub. Any of them can claim, once.",
+  Family: "Everyone with the same family number in the RBIM shares one stub, even if they live in different houses. Any of them can claim, once.",
 };
 
 interface AyudaProgramFormProps {

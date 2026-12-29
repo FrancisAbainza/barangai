@@ -6,7 +6,7 @@ import { READ_NOTIFICATION_RETENTION_DAYS } from "@/lib/pages/notifications";
 
 export default function PrivacyPage() {
   return (
-    <LegalPage icon={ShieldCheck} title="Privacy Policy" lastUpdated="December 28, 2026">
+    <LegalPage icon={ShieldCheck} title="Privacy Policy" lastUpdated="December 29, 2026">
       <p className="leading-relaxed text-foreground/85">
         {barangayName} protects your personal information in line with the Data Privacy Act of 2012 (Republic Act No.
         10173). This policy explains what the {barangayName}{" "}online portal (the &quot;Portal&quot;) collects, why we
@@ -26,6 +26,12 @@ export default function PrivacyPage() {
           <li>
             <strong>Resident profile:</strong> your full name, birthdate, sex, civil status, contact number, complete
             address, and photos of the front and back of a valid ID.
+          </li>
+          <li>
+            <strong>Barangay registry:</strong> your record in the Registry of Barangay Inhabitants and Migrants (RBIM),
+            which the barangay uploads and we copy into your resident profile. Besides the details above, it can have
+            your household, nationality, religion, ethnicity, voter registration, sector (such as solo parent or PWD),
+            education and skills, work and income, migration history, and health and family planning information.
           </li>
           <li>
             <strong>Document requests:</strong> the document and its purpose, details you give about your situation,

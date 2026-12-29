@@ -1,7 +1,7 @@
 import type { UIMessage } from "ai";
 
 // Why a message is turned down before the assistant reads it. Safe for the client.
-export const REJECTION_REASONS = ["abusive", "sexual", "harmful", "manipulation", "too-long", "empty"] as const;
+export const REJECTION_REASONS = ["abusive", "profane", "sexual", "harmful", "manipulation", "unrelated", "too-long", "empty"] as const;
 export type RejectionReason = (typeof REJECTION_REASONS)[number];
 
 export const MAX_MESSAGE_LENGTH = 4000;
@@ -15,6 +15,12 @@ export const REJECTION_REPLIES: Record<RejectionReason, Record<ReplyLanguage, st
       "I can't respond to insulting, hateful or threatening messages. Please rephrase it respectfully, and I'll gladly help with your barangay concern.",
     Filipino:
       "Hindi ko masasagot ang mensaheng nang-iinsulto, may galit sa kapwa o nagbabanta. Pakiulit po ito nang may paggalang, at ikalulugod kong tumulong sa inyong concern sa barangay.",
+  },
+  profane: {
+    English:
+      "I can't respond to messages with swear words. Please send it again without them, and I'll gladly help with your barangay concern.",
+    Filipino:
+      "Hindi ko masasagot ang mensaheng may mura. Pakiulit po ito nang walang mura, at ikalulugod kong tumulong sa inyong concern sa barangay.",
   },
   sexual: {
     English: "I can't respond to sexual messages. I can only help with barangay concerns.",
@@ -32,6 +38,12 @@ export const REJECTION_REPLIES: Record<RejectionReason, Record<ReplyLanguage, st
     Filipino:
       "Hindi ko maaaring baguhin ang aking mga patakaran o tungkulin, o ibahagi ang aking instructions. Maaari kayong magtanong tungkol sa mga serbisyo ng barangay o sa inyong mga submission.",
   },
+  unrelated: {
+    English:
+      "I can only help with Barangay Maduya, this portal, and general questions about barangays. You can ask me about document requests, complaints, court reservations or announcements.",
+    Filipino:
+      "Mga tanong lang tungkol sa Barangay Maduya, sa portal na ito at sa mga barangay ang matutulungan ko. Maaari kayong magtanong tungkol sa document request, reklamo, court reservation o mga anunsyo.",
+  },
   "too-long": {
     English: `Your message is too long. Please shorten it to ${MAX_MESSAGE_LENGTH.toLocaleString("en-US")} characters or fewer.`,
     Filipino: `Masyadong mahaba ang mensahe. Pakiiklian ito sa ${MAX_MESSAGE_LENGTH.toLocaleString("en-US")} characters o mas maikli.`,
@@ -42,6 +54,16 @@ export const REJECTION_REPLIES: Record<RejectionReason, Record<ReplyLanguage, st
   },
 };
 
+function getRejectionReason(message: UIMessage | undefined): RejectionReason | undefined {
+  if (message?.role !== "assistant") return undefined;
+  return (message.metadata as { rejected?: RejectionReason } | undefined)?.rejected;
+}
+
 export function isRejectedReply(message: UIMessage | undefined): boolean {
-  return message?.role === "assistant" && !!(message.metadata as { rejected?: RejectionReason } | undefined)?.rejected;
+  return !!getRejectionReason(message);
+}
+
+// An off-topic question isn't misuse, so its reply looks like any other instead of a warning.
+export function showsAsWarning(message: UIMessage): boolean {
+  return isRejectedReply(message) && getRejectionReason(message) !== "unrelated";
 }

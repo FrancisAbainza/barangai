@@ -1,4 +1,4 @@
-import type { AyudaBeneficiary, AyudaProgram, NewRBIRecord } from "@/db/schema";
+import type { AyudaBeneficiary, AyudaProgram, NewRBIMRecord } from "@/db/schema";
 import { normalizeName } from "@/lib/normalization";
 import { parseDateValue } from "@/lib/utils";
 import type { AyudaCriteria } from "@/schemas/ayuda-schema";
@@ -77,8 +77,8 @@ export function isOpenProgram(status: AyudaProgram["status"]) {
   return status === "Draft" || status === "Scheduled";
 }
 
-export type RbiPerson = Pick<
-  NewRBIRecord,
+export type RbimPerson = Pick<
+  NewRBIMRecord,
   | "firstName"
   | "middleName"
   | "lastName"
@@ -91,7 +91,27 @@ export type RbiPerson = Pick<
   | "relationshipToHouseholdHead"
 >;
 
-// Identifies a person, since RBI records have no id and every upload replaces them all. Without a
+// The income ranges on the RBIM form, with the most that each one covers.
+const INCOME_RANGES = [
+  { label: "Below P10,000", max: 10_000 },
+  { label: "P10,001 - P15,000", max: 15_000 },
+  { label: "P15,001 - P20,000", max: 20_000 },
+  { label: "P20,001 - P25,000", max: 25_000 },
+  { label: "P25,001 - P30,000", max: 30_000 },
+  { label: "P30,001 - P35,000", max: 35_000 },
+  { label: "P35,001 - P40,000", max: 40_000 },
+  { label: "P40,001 - P50,000", max: 50_000 },
+  { label: "P50,001 - P80,000", max: 80_000 },
+  { label: "P80,001 - P100,000", max: 100_000 },
+  { label: "P100,001 & above", max: Infinity },
+];
+
+// Filters for those whose income is blank in the RBIM, such as many who have no work.
+const NO_INCOME = "No income recorded";
+
+export const INCOME_OPTIONS = [...INCOME_RANGES.map(({ label }) => label), NO_INCOME];
+
+// Identifies a person, since RBIM records have no id and every upload replaces them all. Without a
 // birth date, the address tells people with the same name apart.
 export function getPersonKey(
   person: Name & { dateOfBirth?: string | null; address: string | null }
@@ -103,9 +123,9 @@ export function getPersonKey(
 
 type GivenTo = AyudaProgram["givenTo"];
 
-type GroupNumbers = Pick<RbiPerson, "householdNumber" | "familyNumber" | "subdivisionOrPurok">;
+type GroupNumbers = Pick<RbimPerson, "householdNumber" | "familyNumber" | "subdivisionOrPurok">;
 
-// Identifies a person's household or family. Null for a program given to each person, or if the RBI
+// Identifies a person's household or family. Null for a program given to each person, or if the RBIM
 // has no number for it. A family number is unique in the barangay, so relatives in different houses
 // still share a stub. The purok is included in case household numbers start over in each one.
 export function getGroupKey(person: GroupNumbers, givenTo: GivenTo) {
@@ -116,7 +136,7 @@ export function getGroupKey(person: GroupNumbers, givenTo: GivenTo) {
 }
 
 // The household numbers of a family that lives in more than one house, or else none.
-export function getSeparateHouseholds(people: RbiPerson[]) {
+export function getSeparateHouseholds(people: RbimPerson[]) {
   const households = new Map(
     people.flatMap((person) => {
       const key = getGroupKey(person, "Household");
@@ -134,7 +154,7 @@ export function getAge(dateOfBirth: string, today: string) {
   return year - birthYear - (hadBirthday ? 0 : 1);
 }
 
-// The RBI keeps several sectors in one cell, e.g. "Solo Parent, 4Ps".
+// The RBIM keeps several sectors in one cell, e.g. "Solo Parent, 4Ps".
 export function splitSectors(sectorCode: string | null | undefined) {
   return (sectorCode ?? "").split(/[,;]/).map((sector) => sector.trim()).filter(Boolean);
 }
@@ -143,7 +163,29 @@ function isSeniorSector(sector: string) {
   return normalizeName(sector).startsWith("senior");
 }
 
-export function matchesCriteria(person: RbiPerson, criteria: AyudaCriteria, today: string) {
+// The RBIM has a range such as "P 10,001 - P 15,000", so this takes its middle. Null if it has no amount.
+function estimateIncome(income: string | null) {
+  const amounts = (income?.replaceAll(",", "").match(/\d+/g) ?? []).map(Number);
+  if (amounts.length === 0) return null;
+  if (amounts.length > 1) return Math.floor((amounts[0] + amounts[1]) / 2);
+  return /below|under|less/i.test(income!) ? amounts[0] / 2 : amounts[0];
+}
+
+// The estimated income of the people who share a stub, added together. Null if none has one recorded.
+export function getCombinedIncome(people: { monthlyIncome: string | null }[]) {
+  const incomes = people.map(({ monthlyIncome }) => estimateIncome(monthlyIncome)).filter((income) => income !== null);
+  return incomes.length > 0 ? incomes.reduce((total, income) => total + income, 0) : null;
+}
+
+export function matchesIncomes(people: { monthlyIncome: string | null }[], incomes: string[]) {
+  if (incomes.length === 0) return true;
+  const combined = getCombinedIncome(people);
+  if (combined === null) return incomes.includes(NO_INCOME);
+  return incomes.includes(INCOME_RANGES.find(({ max }) => combined <= max)!.label);
+}
+
+// Everything but the income, which depends on who they share a stub with (see matchesIncomes).
+export function matchesCriteria(person: RbimPerson, criteria: Omit<AyudaCriteria, "incomes">, today: string) {
   const age = person.dateOfBirth ? getAge(person.dateOfBirth, today) : null;
 
   if (criteria.sectors.length > 0) {
@@ -151,7 +193,7 @@ export function matchesCriteria(person: RbiPerson, criteria: AyudaCriteria, toda
     const isInSector = criteria.sectors.some(
       (sector) =>
         sectors.includes(normalizeName(sector)) ||
-        // The RBI may be older than their 60th birthday.
+        // The RBIM may be older than their 60th birthday.
         (isSeniorSector(sector) && (sectors.some(isSeniorSector) || (age !== null && age >= SENIOR_AGE)))
     );
     if (!isInSector) return false;
@@ -167,13 +209,13 @@ export function matchesCriteria(person: RbiPerson, criteria: AyudaCriteria, toda
   return true;
 }
 
-function isHouseholdHead(person: RbiPerson) {
+function isHouseholdHead(person: RbimPerson) {
   const relationship = normalizeName(person.relationshipToHouseholdHead);
   return relationship.startsWith("puno") || relationship === "head" || relationship === "household head";
 }
 
 // The person a household or family is listed under goes first: its head, or else the oldest.
-function compareForListing(a: RbiPerson, b: RbiPerson) {
+function compareForListing(a: RbimPerson, b: RbimPerson) {
   return (
     Number(isHouseholdHead(b)) - Number(isHouseholdHead(a)) ||
     (a.dateOfBirth ?? "9999").localeCompare(b.dateOfBirth ?? "9999")
@@ -184,7 +226,7 @@ export type PersonGroup<Person> = { key: string | null; listed: Person; members:
 
 // Splits people into those who share a stub. Anyone without a key is alone, since nothing tells
 // who they belong with.
-export function groupPeople<Person extends RbiPerson>(people: Person[], givenTo: GivenTo): PersonGroup<Person>[] {
+export function groupPeople<Person extends RbimPerson>(people: Person[], givenTo: GivenTo): PersonGroup<Person>[] {
   const groups = new Map<string, Person[]>();
   const alone: PersonGroup<Person>[] = [];
 

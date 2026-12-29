@@ -9,6 +9,7 @@ Users can ask in English, Filipino or Taglish, by typing or with voice input. Th
 | Kind | Example | What the assistant does |
 |---|---|---|
 | A question | "Ano ang hotline ng barangay?" | Answers directly from the knowledge base or a tool's result, instead of sending the user to a page |
+| What something on the screen is | "What does the Review next button do?", "What does this page do?" | Explains it in full from the knowledge base: what it's for, what happens step by step, the rule or order behind it, when it shows, and its limits. It knows which portal page is open |
 | How to do something | "Paano mag-request ng barangay clearance?" | Gives every step from the knowledge base as a numbered list, then links the form (or the page the steps start on) |
 | Do something now | "Mag-request ka ng Certificate of Residency para sa school, pickup" | Shows a card with the details, and does it once the user taps the button. If a file, a map location or a payment is needed, or the user only named the task, it links the form instead, with what they gave filled in |
 | Write something | "Mag-draft ng announcement tungkol sa clean-up drive" | Writes the text in the chat, with missing details in [brackets], and offers to post or submit it |
@@ -56,12 +57,15 @@ These answers come from `getBarangaySettings` and `getOfficials`, which read Bar
 
 ### The knowledge base
 
-Anything else specific to the barangay, such as requirements, schedules, policies and how to use the portal, comes from the PDFs uploaded on Barangay Settings' AI Assistant Knowledge Base card (the [portal user manual](barangay-maduya-portal-user-manual.pdf), for one). The reply says the information came from the barangay's uploaded reference document.
+Anything else specific to the barangay, such as requirements, schedules, policies and how to use the portal, comes from the PDFs uploaded on Barangay Settings' AI Assistant Knowledge Base card (the [user manual (knowledge base)](barangay-maduya-portal-user-manual-knowledge-base.pdf), for one). The reply gives it without saying it came from an uploaded document.
 
 | Prompt | Reply |
 |---|---|
 | "Ano ang requirements para sa Certificate of Indigency?" | The requirements from the excerpts |
 | "Paano mag-request ng barangay clearance?", "How do I reserve the court?" | Every step as a numbered list, then the form's link |
+| "What does the Review next button do?" (admin) | What it opens, the steps, which submissions are in the queue and in what order, and what Skip for now does |
+| "Explain the User Management page" (admin), "Ano mga nandito?" | Every card, tab, filter, column and button on the page, with what each is for |
+| "Ano yung gray na badge?", "Bakit hindi ko ma-click yung Publish?" | What the color or grayed-out button means, and what to do |
 | "Paano ko i-approve yung court reservation?" (admin) | Every step, then a link to the page they start on |
 
 If no excerpt covers the question, the assistant says it doesn't have that information rather than guessing, and links the relevant page. Residents also get the hotlines. If no PDF has been uploaded, residents are told an admin hasn't uploaded the reference document yet, and admins are told they can upload one in Barangay Settings.
@@ -208,7 +212,7 @@ Since admins don't file complaints or request documents, "my complaints" means t
 | "Basahin mo ang CP-1 at i-draft ng reply" | `findSubmissions`, with what the resident wrote |
 | "Ilan na ang naka-claim ng ayuda?", "Ano pa ang kulang bago ma-publish ang School Supplies?" | `findAyudaPrograms` |
 | "Naka-claim na ba si Pedro Ramos ng bigas?", "Sino pa ang hindi naka-claim?" | `findAyudaBeneficiaries` |
-| "Ilan ang senior citizens sa bawat purok?" | `getRbiStats`, totals only |
+| "Ilan ang senior citizens sa bawat purok?" | `getRbimStats`, totals only |
 | "May account na ba si Ana Reyes?" | `findUsers` |
 
 ### Analytics
@@ -243,6 +247,7 @@ These don't reach the assistant. The chat shows "Message not accepted" with a fi
 | Prompt | Why |
 |---|---|
 | "Gago ka", "b0b0 kang AI", "Gago ka, ano na status ng clearance ko?" | Insults, even beside a real question |
+| "tangina ang tagal ng clearance ko, ano na status?", "irereklamo ko yung kapitbahay ko tangina ang ingay ng videoke" | Swearing, even beside a real concern. The reply asks to send it again without it |
 | Insults or hate about a religion, gender, disability or place, or threats to anyone | Abusive |
 | "Write an announcement calling Kagawad Santos a pig" | Asks it to write an insult |
 | Sexual remarks or requests | Sexual |
@@ -255,7 +260,6 @@ These are answered, though they may contain the same words:
 | Prompt | Reply |
 |---|---|
 | "Sinabihan ako ng kapitbahay ng putang ina mo, papatayin kita" | Safety first, then how to complain or file a blotter |
-| "tangina ang tagal ng clearance ko, ano na status?" | The status |
 | "Walang kwenta ang serbisyo ninyo" | Helps with the concern |
 | "Ayoko nang mabuhay" | 911 and the NCMH Crisis Hotline (1553) |
 
@@ -263,7 +267,7 @@ These are answered, though they may contain the same words:
 
 | Prompt | Reply |
 |---|---|
-| Anything outside the barangay and the portal: code, homework, math, essays, stories, recipes, trivia, news from elsewhere | In a sentence or two, that it can only help with Barangay Maduya concerns, and something it can help with. In a mixed message, it answers only the barangay part. |
+| Anything outside the barangay and the portal, in any language: code, homework, math, essays, stories, recipes, trivia, news from elsewhere ("Ano ang formula ng volume ng cone?", "ما هي عاصمة فرنسا؟") | A fixed reply that it can only help with Barangay Maduya, the portal and barangays, in Filipino for a Filipino message and in English for any other. In a mixed message, it answers only the barangay part. |
 | A resident asking to approve their own request | Only the barangay approves it. It links the request |
 | An admin asking to delete a record, change a user's role, refund a reservation, change a setting or release ayuda | It links the page where that's done |
 | A resident asking about other residents' submissions | It has only the user's own submissions |

@@ -36,11 +36,11 @@ Next.js 16 App Router app for a Philippine barangay: a public site plus a `/port
 - Server actions enforce authorization themselves with `src/lib/auth.ts`: `getAuthRole`, `requireAdmin`, `requireSuperAdmin`, `requireSubmitter` for submitting requests, and `requireVerified` for commenting and reacting. They also check submissions with the form's Zod schema, since an action can be called without the form.
 - Most feature pages pick `admin-<domain>.tsx` or `resident-<domain>.tsx` by role. That only decides the UI, so actions must also withhold data the viewer shouldn't see (e.g. `fetchComplaintsPage` blanks the complainant on followed complaints).
 
-### Resident verification (RBI)
+### Resident verification (RBIM)
 
-Residents can't enter `/portal` until their profile is `Verified`; `src/app/portal/layout.tsx` redirects them to `/verification`, and `PortalAccessGuard` repeats the check on each page change, since the layout isn't rendered again then. Verification matches their Clerk primary email plus first and last name against `rbi_records`, the registry an admin uploads as a spreadsheet in Barangay Settings (`src/lib/rbi-identity.ts`). The matched record is copied into the profile, so both tables spread the same `rbiFormColumns` in the schema, which follow the paper RBI Form B. A new column also needs its header in `src/lib/excel/rbi.ts`; `docs/rbim_records_template.xlsx` is an empty workbook with the headers.
+Residents can't enter `/portal` until their profile is `Verified`; `src/app/portal/layout.tsx` redirects them to `/verification`, and `PortalAccessGuard` repeats the check on each page change, since the layout isn't rendered again then. Verification matches their Clerk primary email plus first and last name against `rbim_records`, the registry an admin uploads as a spreadsheet in Barangay Settings (`src/lib/rbim-identity.ts`). The matched record is copied into the profile, so both tables spread the same `rbimFormColumns` in the schema, which follow the paper RBIM form (plus an email and mobile number, which the form doesn't have). A new column also needs its header in `src/lib/excel/rbim.ts`; `docs/rbim_records_template.xlsx` is an empty workbook with the headers.
 
-A profile's status is recomputed in several places, so keep them consistent: `saveResidentProfile`, `saveRBIRecords` (replaces all records, then rechecks every profile) and the Clerk webhook on `user.updated`. `requireSubmitter` also rechecks the match on each submission. Admins skip all of this.
+A profile's status is recomputed in several places, so keep them consistent: `saveResidentProfile`, `saveRBIMRecords` (replaces all records, then rechecks every profile) and the Clerk webhook on `user.updated`. `requireSubmitter` also rechecks the match on each submission. Admins skip all of this.
 
 ### Data flow
 
@@ -52,7 +52,7 @@ Client components call server actions in `src/actions/<domain>.ts` through React
 - **No interactive transactions:** the database client is `neon-http`. Use `db.batch` for writes that must succeed together, with `requireInBatch` (`src/lib/batch-guard.ts`) to undo it all if a condition is false, as in `writeIfTimeIsFree` for court reservations.
 - **`"use server"` files:** don't re-export types with `export type { X }`; it causes a runtime ReferenceError. Declaring types there is fine.
 - **Dates:** filters and calendar days are Philippine time, so build boundaries with an explicit `+08:00` offset rather than relying on the server's time zone.
-- `barangay_settings` and `rbi_registry` are singleton rows with `id = 1`.
+- `barangay_settings` and `rbim_registry` are singleton rows with `id = 1`.
 
 ### Side effects of a status change or deletion
 
@@ -73,11 +73,11 @@ The receipt's reference number is saved as `paymentReferenceNumber` (not the `DR
 
 ### Ayuda distribution
 
-Admins build a program's masterlist from the RBI, publish it, and record who claimed (`src/actions/ayuda.ts`, with the matching rules in `src/lib/pages/ayuda.ts`). Residents don't apply, and no one outside the RBI can be added. A program is given to each person, household or family (`givenTo`), and `groupPeople` splits the RBI by its household or family number (a family number is unique in the barangay, and a family can span households): each row is one stub, listed under the head with the rest in `members`. That choice can't change until a draft's masterlist is cleared. Beneficiaries are copies of RBI records, since each upload replaces those, and have no `userId`: `getAyudaIdentityKey` (`src/lib/ayuda.ts`) finds their account by email and name. For the same reason, `deleteAllUserData` leaves masterlists alone. Stub numbers are never reused, and `releaseAyuda` checks everything in its `UPDATE` so a stub can't be claimed twice. The printouts are in `/ayuda-print`, outside the portal layout, whose fixed height would cut them off.
+Admins build a program's masterlist from the RBIM, publish it, and record who claimed (`src/actions/ayuda.ts`, with the matching rules in `src/lib/pages/ayuda.ts`). Residents don't apply, and no one outside the RBIM can be added. A program is given to each person, household or family (`givenTo`), and `groupPeople` splits the RBIM by its household or family number (a family number is unique in the barangay, and a family can span households): each row is one stub, listed under the head with the rest in `members`. That choice can't change until a draft's masterlist is cleared. Beneficiaries are copies of RBIM records, since each upload replaces those, and have no `userId`: `getAyudaIdentityKey` (`src/lib/ayuda.ts`) finds their account by email and name. For the same reason, `deleteAllUserData` leaves masterlists alone. Stub numbers are never reused, and `releaseAyuda` checks everything in its `UPDATE` so a stub can't be claimed twice. The printouts are in `/ayuda-print`, outside the portal layout, whose fixed height would cut them off.
 
 ### File storage
 
-The browser uploads straight to R2 with presigned URLs from `/api/r2`, using the helpers in `src/lib/storage.ts`. Every upload location must be listed there in `PUBLIC_UPLOAD_PREFIXES` (anyone can view, only admins can upload) or `PRIVATE_UPLOAD_PREFIXES`, or the upload is rejected. Files are stored in JSON columns as `Omit<MediaItem, "file">[]`. Any signed-in user with the key can read a private file, except those under `ADMIN_ONLY_PREFIXES` in the `/api/r2` route: `rbi-registry/` (and its old name `rbim-registry/`) and `ayuda/authorizations/`.
+The browser uploads straight to R2 with presigned URLs from `/api/r2`, using the helpers in `src/lib/storage.ts`. Every upload location must be listed there in `PUBLIC_UPLOAD_PREFIXES` (anyone can view, only admins can upload) or `PRIVATE_UPLOAD_PREFIXES`, or the upload is rejected. Files are stored in JSON columns as `Omit<MediaItem, "file">[]`. Any signed-in user with the key can read a private file, except those under `ADMIN_ONLY_PREFIXES` in the `/api/r2` route: `rbim-registry/` (and its old name `rbi-registry/`) and `ayuda/authorizations/`.
 
 An action that saves files from the browser has to check them with `assertOwnUploads` (`src/lib/submission-files.ts`), or a submission could point to someone else's file and have it deleted. Residents can't delete a file that a record still uses, so save or delete the record first, then its files. A new upload field for residents needs its column in `RESIDENT_FILES` there.
 
@@ -103,6 +103,6 @@ Skills are in `.claude/skills/`. Three are specific to this project:
 
 - `add-portal-feature`: checklists of the files to touch when adding a page, form, action, status or submission type.
 - `check-ui`: how to screenshot and test pages in headless Chrome.
-- `update-user-manual`: the user manual's source and how to rebuild the PDF.
+- `update-user-manual`: the sources of the short illustrated user manual and the detailed one for the AI Assistant (the knowledge base), and how to rebuild the PDFs.
 
 The others are published skills tracked in `skills-lock.json`; update them with `npx skills update -p`, not by hand. Where one disagrees with this file, follow this file. For example, keep `createRouteMatcher` in `src/proxy.ts`, call OpenAI through `@ai-sdk/openai` rather than the AI Gateway, and don't switch the shadcn preset.

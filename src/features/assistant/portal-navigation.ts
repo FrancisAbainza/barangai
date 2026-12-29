@@ -39,7 +39,7 @@ export const PORTAL_NAVIGATION_TARGETS = {
       resident:
         "See the ayuda (assistance) programs the user, or their household or family, is a listed beneficiary of, with their stub number, schedule, venue and claim deadline. Residents can't apply for ayuda here.",
       admin:
-        "Create ayuda (assistance) programs, build each one's masterlist from the RBI, set its schedule, print its stubs and logbook, and record who claimed.",
+        "Create ayuda (assistance) programs, build each one's masterlist from the RBIM, set its schedule, print its stubs and logbook, and record who claimed.",
     },
   },
   "community-hub": {
@@ -140,6 +140,13 @@ export type PortalNavigationTargetId = keyof typeof PORTAL_NAVIGATION_TARGETS;
 export function describePortalPage(id: PortalNavigationTargetId, role: PortalAudience): string | undefined {
   const descriptions: Partial<Record<PortalAudience, string>> = PORTAL_NAVIGATION_TARGETS[id].for;
   return role === "superAdmin" ? (descriptions.superAdmin ?? descriptions.admin) : descriptions[role];
+}
+
+// The page a path is on, e.g. "Document Request". The path comes from the browser, so only known names are returned.
+export function getPortalPageLabel(path: unknown): string | undefined {
+  if (typeof path !== "string") return undefined;
+  if (path === "/portal") return "Home";
+  return Object.values(PORTAL_NAVIGATION_TARGETS).find(({ href }) => path === href || path.startsWith(`${href}/`))?.label;
 }
 
 // True for a link to one of the pages above: the page itself, a record on it ("/portal/news/14")

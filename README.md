@@ -16,7 +16,7 @@ Signed-in users are sent to the portal version of each page. The site can be swi
 
 ### Residents
 
-- **Verification:** residents fill in their profile and upload a valid ID, which the AI checks. They can enter the portal once their name and email match a record in the barangay's registry (RBI).
+- **Verification:** residents fill in their profile and upload a valid ID, which the AI checks. They can enter the portal once their name and email match a record in the barangay's registry (RBIM).
 - **Document requests:** Barangay Clearance, Certificate of Residency, Certificate of No Objection, Certificate of Indigency, Solo Parent Certification, Medical / Lab Assistance and Additional Transactions (Tel Net Tower and Fiber Optic Cable). Paid ones are paid through GCash with an uploaded receipt, and a clearance is free for some purposes and for PWDs, senior citizens, 4Ps members, solo parents and pregnant residents who upload proof. Requests go from Pending to Processing to Ready for Pickup to Claimed, and a pickup expires if it isn't claimed within 7 days.
 - **Complaints:** pinned on a map, with an AI-suggested category and priority. When a new report is close to an open complaint about the same thing, the resident can follow that complaint and get its updates instead of filing a duplicate.
 - **Court reservations:** from 8:00 AM to 10:00 PM except Fridays, priced with the barangay's day and night rates and paid through GCash. One that isn't approved before its date expires, and the barangay refunds it.
@@ -31,12 +31,12 @@ Signed-in users are sent to the portal version of each page. The site can be swi
 
 - Review and update every submission. Each page has a review queue that opens the next submission to work on, and the home page shows a Needs Attention list.
 - **Payment receipts** are read by the AI, which refuses ones that are unreadable, already used, for less than the amount due or sent to someone else, and points out other problems to staff
-- **Ayuda distribution:** build a program's masterlist from the RBI per person, household or family, print it with its stubs, and record who claimed
+- **Ayuda distribution:** build a program's masterlist from the RBIM per person, household or family, print it with its stubs, and record who claimed
 - Post news and transparency projects
 - AI response planning for complaints
 - **Analytics:** monthly trends and breakdowns of requests, complaints, reservations, businesses and new users
 - **User management:** view users and their profiles, ban residents, and browse the archive of deleted users
-- **Barangay settings:** the RBI (uploaded as a spreadsheet), officials, GCash number and account name, document fees, court rates, goal/mission/vision, contact details and the AI assistant's knowledge base (PDFs)
+- **Barangay settings:** the RBIM (uploaded as a spreadsheet), officials, GCash number and account name, document fees, court rates, goal/mission/vision, contact details and the AI assistant's knowledge base (PDFs)
 
 Super admins can also change roles, ban admins, delete users and their data, and read the **audit logs** of every admin action.
 
@@ -45,11 +45,11 @@ Super admins can also change roles, ban admins, delete users and their data, and
 A chat widget on every portal page that:
 
 - answers questions from the barangay's uploaded PDFs (retrieval with pgvector) and its current settings
-- looks up live data: the user's own submissions, court availability and fees, local businesses (nearest first, with whether they're open now), news and projects. Admins can also ask about any submission, ayuda programs, RBI totals, workload, analytics and audit logs.
+- looks up live data: the user's own submissions, court availability and fees, local businesses (nearest first, with whether they're open now), news and projects. Admins can also ask about any submission, ayuda programs, RBIM totals, workload, analytics and audit logs.
 - links to the right page or form, with the details the user already gave filled in
 - does things for the user after they confirm on a card, such as requesting a certificate, or for admins, changing a submission's status, posting news and preparing ayuda programs
 - drafts announcements, replies and complaint descriptions
-- turns away insulting, hateful, sexual or harmful messages and attempts to change its rules, while still helping people who report abuse
+- turns away insulting, hateful, profane, sexual or harmful messages and attempts to change its rules, while still helping people who report abuse
 - accepts voice input
 
 See [docs/ai-assistant.md](docs/ai-assistant.md) for how it works.
@@ -185,9 +185,9 @@ Open [http://localhost:3000](http://localhost:3000).
 
 Sign in as an admin and open **Barangay Settings** in the portal:
 
-1. **Upload the RBI workbook.** Until then, no resident can be verified, so none can enter the portal. The records go in a sheet named `Sheet1`, with the column names from `src/lib/excel/rbi.ts` in the first row. Each upload replaces all the records.
+1. **Upload the RBIM workbook.** Until then, no resident can be verified, so none can enter the portal. The records go in a sheet named `Sheet1`, with the column names from `src/lib/excel/rbim.ts` in the first row. Each upload replaces all the records.
 2. **Enter the GCash number and account name.** Payment receipts are checked against them.
-3. Check the fees and court rates, add the officials, and upload the PDFs the assistant should answer from, such as the [user manual](docs/barangay-maduya-portal-user-manual.pdf).
+3. Check the fees and court rates, add the officials, and upload the PDFs the assistant should answer from, such as the [user manual (knowledge base)](docs/barangay-maduya-portal-user-manual-knowledge-base.pdf).
 
 ## Deployment
 
@@ -234,11 +234,11 @@ src/
 ├── hooks/
 ├── lib/                 # Shared helpers
 │   ├── pages/           # Labels, badges, reference numbers and rules, one file per domain
-│   └── excel/           # Reading the RBI spreadsheet
+│   └── excel/           # Reading the RBIM spreadsheet
 ├── schemas/             # Zod schemas for the forms
 └── proxy.ts             # Clerk middleware: sign-in and role checks per route
 
-docs/                    # Documentation and the user manual
+docs/                    # Documentation and the user manuals
 public/sw.js             # Service worker for phone notifications
 scripts/                 # The user backfill and the next-themes patch
 vercel.json              # Cron schedules
@@ -249,7 +249,8 @@ vercel.json              # Cron schedules
 - [CLAUDE.md](CLAUDE.md): the architecture and the rules to follow when changing the code
 - [Walkthroughs](docs/walkthroughs/): the main flows traced through the code in the order it runs: [document requests](docs/walkthroughs/document-requests.md), [complaints](docs/walkthroughs/complaints.md), [court reservations](docs/walkthroughs/court-reservations.md), [Community Hub businesses](docs/walkthroughs/community-hub-businesses.md), [ayuda distribution](docs/walkthroughs/ayuda-distribution.md), [phone notifications](docs/walkthroughs/phone-notifications.md) and [the assistant](docs/walkthroughs/ai-assistant.md)
 - [AI features](docs/ai-features.md): every place the app uses OpenAI
-- [Portal user manual (PDF)](docs/barangay-maduya-portal-user-manual.pdf): how residents and staff use each page
+- [User manual (PDF)](docs/barangay-maduya-portal-user-manual.pdf): a short manual with screenshots, for residents and admins to read
+- [User manual (knowledge base) (PDF)](docs/barangay-maduya-portal-user-manual-knowledge-base.pdf): the detailed manual the AI Assistant answers from
 - [AI assistant](docs/ai-assistant.md): how the assistant is put together and how to add forms, pages, tools and actions
 - [AI assistant prompts](docs/ai-assistant-prompts.md): sample messages for testing the assistant
 

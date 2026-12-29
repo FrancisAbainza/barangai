@@ -43,7 +43,7 @@ export default function AdminAyudaDistribution() {
           <div>
             <p className="font-semibold leading-tight">Planning an ayuda distribution?</p>
             <p className="text-sm">
-              Create a program, then add its beneficiaries from the RBI.
+              Create a program, then add its beneficiaries from the RBIM.
             </p>
           </div>
         </div>

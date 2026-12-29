@@ -1,6 +1,6 @@
 import type { ResidentProfile } from "@/db/schema";
 
-// The RBI form splits the residential address into parts; this joins them back into one line.
+// The RBIM form splits the residential address into parts; this joins them back into one line.
 export function formatResidentialAddress(
   profile: Pick<
     ResidentProfile,

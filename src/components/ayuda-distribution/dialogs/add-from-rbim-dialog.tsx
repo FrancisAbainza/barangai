@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Loader2, UserPlus } from "lucide-react";
-import { addAyudaFromRbi, getAyudaCriteriaOptions, previewAyudaFromRbi } from "@/actions/ayuda";
+import { addAyudaFromRbim, getAyudaCriteriaOptions, previewAyudaFromRbim } from "@/actions/ayuda";
 import MultiSelect from "@/components/multi-select";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -20,41 +20,41 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { AyudaProgram } from "@/db/schema";
 import { useAyudaMutation } from "@/hooks/use-ayuda-mutation";
-import { formatRecipientCount, getGroupNoun } from "@/lib/pages/ayuda";
+import { formatRecipientCount, getGroupNoun, INCOME_OPTIONS } from "@/lib/pages/ayuda";
 import type { AyudaCriteria } from "@/schemas/ayuda-schema";
 
-interface AddFromRbiDialogProps {
+interface AddFromRbimDialogProps {
   program: AyudaProgram;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-const NO_CRITERIA: AyudaCriteria = { sectors: [], puroks: [], minAge: null, maxAge: null };
+const NO_CRITERIA: AyudaCriteria = { sectors: [], puroks: [], incomes: [], minAge: null, maxAge: null };
 
 const toOptions = (values: string[] = []) => values.map((value) => ({ value, label: value }));
 const toAge = (value: string) => (value === "" ? null : Number(value));
 
-export default function AddFromRbiDialog({ program, open, onOpenChange }: AddFromRbiDialogProps) {
+export default function AddFromRbimDialog({ program, open, onOpenChange }: AddFromRbimDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Add from the RBI</DialogTitle>
+          <DialogTitle>Add from the RBIM</DialogTitle>
           <DialogDescription>
-            Add everyone who matches the filters, or tick only the ones you want. The RBI has no income, so check
-            who qualifies.
+            Add everyone who matches the filters, or tick only the ones you want.
           </DialogDescription>
         </DialogHeader>
-        <AddFromRbiForm program={program} onClose={() => onOpenChange(false)} />
+        <AddFromRbimForm program={program} onClose={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>
   );
 }
 
-function AddFromRbiForm({ program, onClose }: { program: AyudaProgram; onClose: () => void }) {
+function AddFromRbimForm({ program, onClose }: { program: AyudaProgram; onClose: () => void }) {
   const groupNoun = getGroupNoun(program.givenTo);
   const [criteria, setCriteria] = useState<AyudaCriteria>(() => {
-    const saved = program.criteria ?? NO_CRITERIA;
+    const saved = { ...NO_CRITERIA, ...program.criteria };
+    saved.incomes = saved.incomes.filter((income) => INCOME_OPTIONS.includes(income));
     // A household or family has no age, so those filters are only shown for people.
     return groupNoun ? { ...saved, minAge: null, maxAge: null } : saved;
   });
@@ -85,13 +85,13 @@ function AddFromRbiForm({ program, onClose }: { program: AyudaProgram; onClose: 
     isPlaceholderData,
     isError,
   } = useQuery({
-    queryKey: ["ayuda", "rbi-preview", program.id, criteria, debouncedSearch],
-    queryFn: () => previewAyudaFromRbi(program.id, criteria, debouncedSearch),
+    queryKey: ["ayuda", "rbim-preview", program.id, criteria, debouncedSearch],
+    queryFn: () => previewAyudaFromRbim(program.id, criteria, debouncedSearch),
     placeholderData: keepPreviousData,
   });
 
   const error = isError
-    ? "The RBI couldn't be loaded. Please try again."
+    ? "The RBIM couldn't be loaded. Please try again."
     : preview && "error" in preview
       ? preview.error
       : null;
@@ -102,7 +102,7 @@ function AddFromRbiForm({ program, onClose }: { program: AyudaProgram; onClose: 
 
   async function add() {
     const isSaved = await run(
-      () => addAyudaFromRbi(program.id, criteria, chosen.length > 0 ? chosen : null),
+      () => addAyudaFromRbim(program.id, criteria, chosen.length > 0 ? chosen : null),
       "Added to the masterlist."
     );
     if (isSaved) onClose();
@@ -130,6 +130,16 @@ function AddFromRbiForm({ program, onClose }: { program: AyudaProgram; onClose: 
             onChange={(puroks) => changeCriteria({ ...criteria, puroks })}
             placeholder="All puroks"
             aria-label="Purok or Subdivision"
+          />
+        </div>
+        <div className="space-y-1.5 sm:col-span-2">
+          <Label>{groupNoun ? "Combined Monthly Income" : "Monthly Income"}</Label>
+          <MultiSelect
+            options={toOptions(INCOME_OPTIONS)}
+            value={criteria.incomes}
+            onChange={(incomes) => changeCriteria({ ...criteria, incomes })}
+            placeholder="Any income"
+            aria-label={groupNoun ? "Combined monthly income" : "Monthly income"}
           />
         </div>
         {!groupNoun && (
@@ -162,13 +172,6 @@ function AddFromRbiForm({ program, onClose }: { program: AyudaProgram; onClose: 
         )}
       </div>
 
-      {groupNoun && (
-        <p className="text-sm text-muted-foreground">
-          Leave both as they are to include every {groupNoun}. Each is named after its head, or else its
-          oldest member, and any member can claim.
-        </p>
-      )}
-
       {error ? (
         <p className="text-sm text-destructive">{error}</p>
       ) : !result ? (
@@ -186,7 +189,7 @@ function AddFromRbiForm({ program, onClose }: { program: AyudaProgram; onClose: 
           )}
           {result.withoutNumber > 0 && (
             <p className="rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs">
-              No {groupNoun} number in the RBI: {result.withoutNumber}. Each of them is listed alone, so check that no
+              No {groupNoun} number in the RBIM: {result.withoutNumber}. Each of them is listed alone, so check that no
               two are from the same {groupNoun}.
             </p>
           )}
@@ -200,7 +203,7 @@ function AddFromRbiForm({ program, onClose }: { program: AyudaProgram; onClose: 
           )}
           {result.toAdd > 0 && result.found === 0 && (
             <p className="text-sm text-muted-foreground">
-              No one to add has this name. They may be on the masterlist already, or not in the RBI.
+              No one to add has this name. They may be on the masterlist already, or not in the RBIM.
             </p>
           )}
           {result.groups.length > 0 && (
@@ -224,6 +227,11 @@ function AddFromRbiForm({ program, onClose }: { program: AyudaProgram; onClose: 
                       </p>
                       {group.memberNames && (
                         <p className="text-xs text-muted-foreground">Members: {group.memberNames}</p>
+                      )}
+                      {group.combinedIncome !== null && (
+                        <p className="text-xs text-muted-foreground">
+                          Combined income: about P{group.combinedIncome.toLocaleString("en-US")}
+                        </p>
                       )}
                       {group.households.length > 0 && (
                         <p className="text-xs text-muted-foreground">In households {group.households.join(", ")}</p>

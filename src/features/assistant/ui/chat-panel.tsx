@@ -47,7 +47,7 @@ import {
 } from "@/features/assistant/portal-actions/catalog";
 import { DIALOG_SEARCH_PARAM } from "@/features/assistant/portal-dialogs";
 import { isPortalHref, PORTAL_NAVIGATION_TARGETS } from "@/features/assistant/portal-navigation";
-import { isRejectedReply } from "@/features/assistant/rejections";
+import { showsAsWarning } from "@/features/assistant/rejections";
 
 // The part's action call, or null if it's anything else, or an action still being written.
 function getActionCall(part: UIMessage["parts"][number] | undefined) {
@@ -282,7 +282,7 @@ export function ChatPanel({
               // A reply that has only called tools so far has nothing to show. The typing indicator stands in for it.
               if (parts.length === 0) return null;
 
-              if (isRejectedReply(message)) {
+              if (showsAsWarning(message)) {
                 return (
                   <Message from="assistant" key={message.id}>
                     <div className="flex gap-2.5 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm">

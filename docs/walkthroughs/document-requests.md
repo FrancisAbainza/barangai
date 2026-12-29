@@ -130,7 +130,7 @@ const paymentReceipt = await Promise.all(
 - [r2/route.ts:34-35](../../src/app/api/r2/route.ts#L34-L35) On the server: a signed-out request gets 401.
 - [r2/route.ts:38-40](../../src/app/api/r2/route.ts#L38-L40) The prefix must be one listed in `storage.ts` (lines 5-32), or it gets 400.
 - [r2/route.ts:44](../../src/app/api/r2/route.ts#L44) The server makes the key: `document-requests/payment-receipts/<userId>/<random id>-<file name>`. The browser doesn't choose it, so an upload can't overwrite another file, and the user id in it shows whose file it is.
-- [r2/route.ts:45-47](../../src/app/api/r2/route.ts#L45-L47) Only admins may upload under the public prefixes and the admin-only ones, such as the RBI workbook's. This one is neither.
+- [r2/route.ts:45-47](../../src/app/api/r2/route.ts#L45-L47) Only admins may upload under the public prefixes and the admin-only ones, such as the RBIM workbook's. This one is neither.
 - [r2/route.ts:49-61](../../src/app/api/r2/route.ts#L49-L61) signs a URL that lets its holder `PUT` that one key in R2 for 60 seconds, and returns it with the key.
 - [storage.ts:45-46](../../src/lib/storage.ts#L45-L46) Back in the browser, it `PUT`s the file straight to R2 with that URL, so the file never passes through the app's server. If R2 refuses it, this throws and the request isn't saved.
 - [storage.ts:47](../../src/lib/storage.ts#L47) returns the key.
@@ -163,7 +163,7 @@ const { userId } = await requireSubmitter();
 Runs `requireSubmitter()`:
 
 - [auth.ts:48-49](../../src/lib/auth.ts#L48-L49) reads the Clerk session, and stops a signed-out request.
-- [auth.ts:50-73](../../src/lib/auth.ts#L50-L73) A resident must have a `resident_profiles` row, or it throws "Resident Credentials required". Their primary email and name must also still match a record in the RBI (`verifyResidentIdentityAgainstRBI`). The portal layout already checked that they're verified, but anyone can call a server action directly.
+- [auth.ts:50-73](../../src/lib/auth.ts#L50-L73) A resident must have a `resident_profiles` row, or it throws "Resident Credentials required". Their primary email and name must also still match a record in the RBIM (`verifyResidentIdentityAgainstRBIM`). The portal layout already checked that they're verified, but anyone can call a server action directly.
 - [auth.ts:74](../../src/lib/auth.ts#L74) returns the user id.
 
 **11.** [document-requests.ts:122-147](../../src/actions/document-requests.ts#L122-L147)

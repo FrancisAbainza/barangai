@@ -71,11 +71,14 @@ export function buildSystemPrompt({
   isSuperAdmin,
   userId,
   hasRelevantContext,
+  openPage,
 }: {
   isAdmin: boolean;
   isSuperAdmin: boolean;
   userId: string;
   hasRelevantContext: boolean;
+  // The page behind the chat, e.g. "Document Request".
+  openPage?: string;
 }): string {
   const audience: PortalAudience = isSuperAdmin ? "superAdmin" : isAdmin ? "admin" : "resident";
 
@@ -86,6 +89,8 @@ export function buildSystemPrompt({
     describeAdminRole(isAdmin, isSuperAdmin),
     isAdmin && describeCalendar(),
     formatPages(audience, userId),
+    openPage &&
+      `The user has the ${openPage} page open. "This page", "here", or a button or section they name without its page means the one there, if that page has it.`,
     isSuperAdmin && SUPER_ADMIN_PROMPT,
   ]
     .filter(Boolean)

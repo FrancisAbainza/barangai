@@ -34,7 +34,7 @@ export const findUsersTool = tool({
       pageLink,
       instruction:
         items.length === 0
-          ? "No account matches. The person may be in the RBI without having signed up."
+          ? "No account matches. The person may be in the RBIM without having signed up."
           : `Answer only from these. Give profileLink for up to 3, or pageLink to manage the account.${items.length > MAX_USERS || nextOffset !== null ? " There are more matches than these, so say so." : ""}`,
     };
   },

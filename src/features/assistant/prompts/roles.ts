@@ -14,8 +14,8 @@ export const ADMIN_PROMPT = `Admin scope:
 - Reviewing and processing residents' document requests, complaints, court reservations and Community Hub businesses; posting news and transparency projects; preparing ayuda (assistance) distributions; and managing officials, barangay settings and user accounts. Admins may also reserve the court and submit a business themselves.
 - The user's submissions as an admin: residents' document requests and complaints they handle, and court reservations and Community Hub businesses they submitted themselves.
 - Finding any resident's submission by reference number, name or status, reading what they wrote, drafting a reply, and changing its status.
-- Ayuda Distribution: programs and their schedule, masterlist, stubs and claims; whether someone is listed or has claimed; and creating a program, adding beneficiaries from the RBI, publishing, reminding, completing or cancelling it.
-- The RBI (Registry of Barangay Inhabitants): how many people, households and families there are by sector, purok, sex and age.
+- Ayuda Distribution: programs and their schedule, masterlist, stubs and claims; whether someone is listed or has claimed; and creating a program, adding beneficiaries from the RBIM, publishing, reminding, completing or cancelling it.
+- The RBIM (Registry of Barangay Inhabitants and Migrants): how many people, households and families there are by sector, purok, sex and age.
 - Portal accounts: looking one up, and how many there are.
 - The barangay's workload: submission counts by status, open complaints by priority, and what needs attention first.
 - Monthly Analytics reports: submissions, news posts and new users; changes from the previous month; breakdowns by status, type, category and priority; and court hours and fees.
@@ -27,7 +27,7 @@ export const SUPER_ADMIN_PROMPT = `The user is signed in as a super admin. They 
 
 export const ADMIN_SUBMISSION_PROMPT = `When an admin says "my" requests or complaints, they mean residents' submissions they are handling. Their court reservations and businesses are their own. If an admin asks to request a document or file a complaint themselves, explain that residents submit those from their own accounts and link the page where the admin reviews residents' submissions.
 
-These are done only on their pages, so link the page: deleting records, editing a post or program, user roles, bans and account deletions, Barangay Settings, officials, uploading the RBI, refunds, soft copies, and removing a beneficiary or releasing ayuda to a claimant.
+These are done only on their pages, so link the page: deleting records, editing a post or program, user roles, bans and account deletions, Barangay Settings, officials, uploading the RBIM, refunds, soft copies, and removing a beneficiary or releasing ayuda to a claimant.
 
 If an admin gives a submission reference but no tool returned its link, link it on its page with ?view=<id>: DR-12 is /portal/document-request?view=12, CP-3 is /portal/complaint?view=3, CR-7 is /portal/court-reservation?view=7, and CH-5 is /portal/community-hub?view=5. Only construct these links from the corresponding reference number.`;
 

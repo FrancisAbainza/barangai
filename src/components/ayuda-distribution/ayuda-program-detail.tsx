@@ -36,7 +36,7 @@ import {
 } from "@/actions/ayuda";
 import RecordAuditLogsDialog from "@/components/audit-logs/record-audit-logs-dialog";
 import BeneficiariesTable from "@/components/ayuda-distribution/beneficiaries-table";
-import AddFromRbiDialog from "@/components/ayuda-distribution/dialogs/add-from-rbi-dialog";
+import AddFromRbimDialog from "@/components/ayuda-distribution/dialogs/add-from-rbim-dialog";
 import ConfirmDialog from "@/components/ayuda-distribution/dialogs/confirm-dialog";
 import EditAyudaProgramDialog from "@/components/ayuda-distribution/dialogs/edit-ayuda-program-dialog";
 import ReasonDialog from "@/components/ayuda-distribution/dialogs/reason-dialog";
@@ -61,7 +61,7 @@ import { formatDay, formatRecipientCount, formatSchedule, getScheduleError, isOp
 import { isSuperAdminRole } from "@/lib/roles";
 
 type OpenDialog =
-  | "rbi"
+  | "rbim"
   | "clear"
   | "edit"
   | "location"
@@ -332,9 +332,9 @@ export default function AyudaProgramDetail({ programId }: { programId: number })
                   Clear
                 </Button>
               )}
-              <Button variant={isDraft ? "default" : "outline"} onClick={() => setDialog("rbi")}>
+              <Button variant={isDraft ? "default" : "outline"} onClick={() => setDialog("rbim")}>
                 <Users />
-                Add from the RBI
+                Add from the RBIM
               </Button>
             </div>
           )}
@@ -353,11 +353,11 @@ export default function AyudaProgramDetail({ programId }: { programId: number })
           </DialogContent>
         </Dialog>
       )}
-      <AddFromRbiDialog program={program} {...dialogProps("rbi")} />
+      <AddFromRbimDialog program={program} {...dialogProps("rbim")} />
       <ConfirmDialog
         {...dialogProps("clear")}
         title="Clear the masterlist?"
-        description={`This deletes ${formatRecipientCount(program.givenTo, program.listed + program.removed)} from it, including those marked as removed. The program stays, and you can add from the RBI again.`}
+        description={`This deletes ${formatRecipientCount(program.givenTo, program.listed + program.removed)} from it, including those marked as removed. The program stays, and you can add from the RBIM again.`}
         confirmLabel="Clear Masterlist"
         destructive
         isPending={isPending}

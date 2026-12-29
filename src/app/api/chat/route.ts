@@ -1,4 +1,5 @@
 import type { UIMessage } from "ai";
+import { getPortalPageLabel } from "@/features/assistant/portal-navigation";
 import { streamAssistantReply } from "@/features/assistant/server";
 import { getAuthRole } from "@/lib/auth";
 
@@ -12,7 +13,7 @@ export async function POST(req: Request) {
     return new Response("Unauthorized", { status: 401 });
   }
 
-  const { messages }: { messages: UIMessage[] } = await req.json();
+  const { messages, path }: { messages: UIMessage[]; path?: unknown } = await req.json();
 
-  return streamAssistantReply({ messages, userId, isAdmin, isSuperAdmin });
+  return streamAssistantReply({ messages, userId, isAdmin, isSuperAdmin, openPage: getPortalPageLabel(path) });
 }

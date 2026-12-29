@@ -21,11 +21,11 @@ None of these change data except the response plan, which is saved on the compla
 A floating widget on every portal page (`AiAssistantWidget`, mounted in `src/app/portal/layout.tsx`). Each message goes to `/api/chat`, which:
 
 1. checks the user is signed in, and whether they're an admin or super admin
-2. cleans the messages, then in parallel screens the last one and finds the knowledge base excerpts that match the conversation. An abusive, sexual or harmful message, or one that tries to change the assistant's rules, gets a fixed reply and stops here.
+2. cleans the messages, then in parallel screens the last one and finds the knowledge base excerpts that match the conversation. An abusive, profane, sexual or harmful message, or one that tries to change the assistant's rules or is unrelated to the barangay, gets a fixed reply and stops here.
 3. builds the role's tools (`buildResidentTools` or `buildAdminTools`) and the system prompt
 4. streams `gpt-6-luna` with up to 8 steps and one tool call per step. When the user asks for something that has a form, the first step has to be the form's link or the action that does it.
 
-The tools look up live data (barangay settings and officials, the user's submissions, court availability and fees, businesses, news, projects, the How-To Guide, and for admins any submission, ayuda, RBI totals, accounts, the workload, analytics and audit logs) and return ready-made links. Some tools are actions, such as requesting a certificate or changing a submission's status: the chat shows a card, and only the user's tap on it runs the change. The assistant sends the user somewhere by writing a markdown link to a portal page, which the chat panel shows as a button, and it can open a form with details already filled in through `?dialog=<id>&prefill=<json>`.
+The tools look up live data (barangay settings and officials, the user's submissions, court availability and fees, businesses, news, projects, the How-To Guide, and for admins any submission, ayuda, RBIM totals, accounts, the workload, analytics and audit logs) and return ready-made links. Some tools are actions, such as requesting a certificate or changing a submission's status: the chat shows a card, and only the user's tap on it runs the change. The assistant sends the user somewhere by writing a markdown link to a portal page, which the chat panel shows as a button, and it can open a form with details already filled in through `?dialog=<id>&prefill=<json>`.
 
 Read [AI assistant](ai-assistant.md) before changing it: it explains each tool, the prompt rules and why they're worded as they are.
 
@@ -54,11 +54,11 @@ addKnowledgeBaseDocument({ key }) ──►  1. read the PDF back from R2
 
 ### Search
 
-For each chat message, `getRelevantContext(messages, isAdmin)`:
+For each chat message, `getRelevantContext(messages, isAdmin, openPage)`:
 
 1. asks `gpt-6-luna` to rewrite the latest message and up to 4 before it as one short English question, since the manual is in English and follow-ups often don't say what they're about. If no question comes back, as for a greeting, the search is skipped. An admin's query gets "Admin: " in front so it matches the manual's admin sections.
 2. embeds that question
-3. ranks every chunk in Postgres by cosine similarity (`1 - cosineDistance(...)`) and keeps the top 8 above 0.2 (`KNOWLEDGE_BASE_TOP_K`), each labeled with its document's file name. The chunks right before and after the 4 best matches are added (`KNOWLEDGE_BASE_NEIGHBORS_OF`), since a section can be split between chunks. Repeated passages are dropped, and the excerpts are cut off at 20,000 characters in all.
+3. ranks every chunk in Postgres by cosine similarity (`1 - cosineDistance(...)`) and keeps the top 12 above 0.2 (`KNOWLEDGE_BASE_TOP_K`), each labeled with its document's file name. The chunks right before and after the 6 best matches are added (`KNOWLEDGE_BASE_NEIGHBORS_OF`), since a section can be split between chunks. Repeated passages are dropped, and the excerpts are cut off at 32,000 characters in all.
 
 Relevant excerpts are added to the system prompt in a clearly marked reference block. Live barangay settings and officials are retrieved with database tools, and retrieved passages are treated as reference data rather than instructions.
 
@@ -87,7 +87,7 @@ If the call fails or takes over 20 seconds, a new complaint is saved as Others w
 `saveResidentProfile` and `updateResidentId` (`src/actions/resident-profile.ts`) check the front photo of a resident's valid ID before saving it. `checkValidIdPhoto` works in two steps:
 
 1. **Read the photo.** `gpt-6-luna` reports the kind of ID, whether it's readable, whether it's clearly a sample or edited, and the full name, birthdate and expiry date printed on it. It isn't told what the resident entered, so it reports what it sees instead of agreeing with it.
-2. **Decide in code.** `checkValidIdReading` rejects, in this order: a photo that isn't an ID, an unreadable ID, a different type than the one chosen, a sample or edited ID, a name that doesn't match, a birthdate that doesn't match the RBI, and an expired ID. The birthdate is skipped when the ID or the RBI has none, and an ID without an expiry date passes.
+2. **Decide in code.** `checkValidIdReading` rejects, in this order: a photo that isn't an ID, an unreadable ID, a different type than the one chosen, a sample or edited ID, a name that doesn't match, a birthdate that doesn't match the RBIM, and an expired ID. The birthdate is skipped when the ID or the RBIM has none, and an ID without an expiry date passes.
 
 - A rejection returns `id_rejected` with a message for the resident. Nothing is saved, and the browser deletes the rejected photos.
 - If the call fails, the resident isn't verified and sees an error asking them to try again.

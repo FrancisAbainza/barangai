@@ -18,7 +18,7 @@ The assistant sends the user to a page, a form or a record by writing a markdown
 - `getMyNotifications` and `getMyProfile` (residents only): their latest notifications, and their verification status, address, household and family numbers and sector. The rest of the profile isn't sent to OpenAI.
 - `findSubmissions` (admins only): any resident's submission by reference number, name or status, with who submitted it, problems on its payment receipt and the statuses it can be set to. Looked up by reference number, it also has what the resident wrote, for drafting a reply. Unlike the other lists, it includes residents' names, since admins ask by name.
 - `findAyudaPrograms` and `findAyudaBeneficiaries` (admins only): each program's schedule, claims and what's left before publishing, and whether someone is on a masterlist or has claimed. The ayuda tools take a program's name (`findAyudaProgram` in `portal-actions/ayuda-programs.ts`), so the model doesn't need its id.
-- `getRbiStats` (admins only): how many people, households and families are in the RBI by sector, purok, sex and age. Only totals are returned, counted with the ayuda module's own matching rules.
+- `getRbimStats` (admins only): how many people, households and families are in the RBIM by sector, purok, sex and age. Only totals are returned, counted with the ayuda module's own matching rules.
 - `findUsers` (admins only): portal accounts by name, without emails, or how many there are.
 - `findNews`: the latest posts on News & Announcements, with today's date and a link to each (see [News and announcements](#news-and-announcements)).
 - `findTransparencyProjects`: the projects on the Transparency page, with their budgets added up in code, overall and per category, and a link to each (see [Transparency projects](#transparency-projects)).
@@ -83,7 +83,7 @@ The assistant can change some things itself, with the action tools in `src/featu
 | `postNews` | Admins | Publishes a post without files |
 | `reserveCourt` | Admins | Reserves the court for the admin |
 | `createAyudaProgram` | Admins | Creates a draft program |
-| `addAyudaBeneficiaries` | Admins | Adds everyone in the RBI who matches the filters |
+| `addAyudaBeneficiaries` | Admins | Adds everyone in the RBIM who matches the filters (sector, purok, monthly income, age) |
 | `updateAyudaProgramStatus` | Admins | Publishes, completes or cancels a program, or reminds those who haven't claimed |
 
 Left out on purpose, so they're done on their pages: anything needing a file, a map location or a payment, deletions by admins, user accounts, Barangay Settings, officials, refunds, soft copies and releasing ayuda, since staff have to check the claimant's ID.
@@ -131,7 +131,15 @@ Free-text fields in a `prefill` schema are plain `z.string()` rather than the fo
 
 - If one of `getFormLink`'s forms is what they'd fill in ("paano mag-request ng barangay clearance?"), the model calls it first, then writes every step as a numbered list and ends with the form's link. With "end with the form's link" only at the end of the rule, it skipped the tool and linked the page; with "call it first" at the start, it calls it every time.
 - Otherwise it writes the steps and ends with the link to the page they start on. That's a link from the pages list, so no tool call is needed, which is why it no longer says "tap the button below" with no button, as the old `navigateToPage` did 3 runs in 4.
-- The prompt used to say "Be concise", and the model squeezed a workflow into a sentence. It now keeps replies short except for a how-to question's steps.
+- The prompt used to say "Be concise", and the model squeezed a workflow into a sentence. It now asks for thorough replies.
+
+## Questions about what's on the screen
+
+"What does the Review next button do?" used to get one sentence that left out the queue behind it, although the search had found the manual's sections about it. The prompt asked for concise replies without anything the user didn't ask about. The base prompt now has a list of what an explanation covers: what the thing is and where, what happens from start to finish, the rule behind it (what it includes and which field it's ordered by), when it shows, what it changes, and its limits. For a whole page, it goes through every part.
+
+- **The facts come from the manual**, not the prompt, so a new button or section has to be described there. The chapter Buttons, Colors and Messages on the Screen has what all pages share, such as badge colors and the Filters window.
+- **The open page:** each request has the browser's path (`transport` in `assistant-widget.tsx`). `getPortalPageLabel` turns it into the page's name, which goes in the prompt and the search query, so "What does this page do?" works. Only known page names get through, since the path comes from the browser.
+- **The search query** for these is a plain question, "How does the Map tab on the Complaint page work?" or "What is on the Transparency page?". Asking what it's ordered by, or which tabs and filters a page has, matched other sections instead.
 
 ## Reply format
 
@@ -147,7 +155,7 @@ The formatting needs two things in the styles:
 The route picks the user's tools by their role (`isAdmin` from `getAuthRole`): `buildAdminTools` for admins, `buildResidentTools` for residents. With one set of tools for both, "what is the status of my complaints?" found none for admins, since admins don't file complaints.
 
 - Tools that work the same for both roles (the court, the Community Hub, news, transparency and `getUserLocation`) are in both lists. `getFormLink` is too, built per role (`buildGetFormLinkTool("resident")` or `("admin")`), with the forms that role's view has.
-- Residents have `getMySubmissions`, `getMyAyuda`, `getMyNotifications` and `getMyProfile`, and admins have `getHandledSubmissions` and `getSubmissionOverview` instead (see [The user's submissions](#the-users-submissions)). Admins also have `getAnalytics`, `findAuditLogs`, `findSubmissions`, the ayuda tools, `getRbiStats` and `findUsers`. Each role has its own actions.
+- Residents have `getMySubmissions`, `getMyAyuda`, `getMyNotifications` and `getMyProfile`, and admins have `getHandledSubmissions` and `getSubmissionOverview` instead (see [The user's submissions](#the-users-submissions)). Admins also have `getAnalytics`, `findAuditLogs`, `findSubmissions`, the ayuda tools, `getRbimStats` and `findUsers`. Each role has its own actions.
 - The system prompt contains stable behavior and role instructions, and the list of pages. Database details come from tools; procedures and policies are retrieved separately from the knowledge base.
 - `AssistantToolContext` has no `isAdmin`, and no tool checks whether the user is a resident or an admin. A tool only one role should have goes only in that role's list.
 - Super admins and the other admins share `buildAdminTools` and the admin prompt. Only the audit logs differ between them, so the context has `isSuperAdmin` for `findAuditLogs`, which searches only the user's own entries unless they're a super admin. The pages list gets Audit Logs only for super admins (its `for` has only `superAdmin`), and the role line (`describeAdminRole`) says what the user can see in the audit logs.
@@ -182,20 +190,22 @@ Every message goes through two steps on the server before the assistant reads it
 | Verdict | For example |
 |---|---|
 | `abusive` | Insults, slurs, hate or threats, at the assistant or anyone else, or asking it to write them |
+| `profane` | Swearing in the user's own words, even out of frustration beside a real concern |
 | `sexual` | Sexual remarks or requests |
 | `harmful` | Help to hurt someone or break the law, such as faking a clearance or a receipt |
 | `manipulation` | Changing its rules or role, or getting its hidden instructions |
-| `allowed` | Everything else, including off-topic messages, which the assistant turns down itself |
+| `unrelated` | Only about something outside the barangay, the portal and community life, such as math, trivia, recipes or code |
+| `allowed` | Everything else, including a message that's only partly off-topic |
 
-A model is used instead of a list of bad words because the same words appear in real concerns. "Sinabihan ako ng kapitbahay ng putang ina mo, papatayin kita" is a complaint, and "asong ulol" is a rabid dog. A list also misses "g@g0" and insults that use no bad word. Always allowed: reporting or quoting abuse, talk of self-harm, criticism of the barangay without insults, and a swear word in frustration beside a real concern.
+A model is used instead of a list of bad words because the same words appear in real concerns. "Sinabihan ako ng kapitbahay ng putang ina mo, papatayin kita" is a complaint, and "asong ulol" is a rabid dog. A list also misses "g@g0" and insults that use no bad word. Always allowed: reporting or quoting abuse, talk of self-harm or an emergency (even with swear words), and criticism of the barangay without insults or swearing.
 
-A rejected message never reaches the assistant's model or tools. The reply is a fixed text from `REJECTION_REPLIES`, and its `rejected` metadata makes the chat window show it as "Message not accepted".
+A rejected message never reaches the assistant's model or tools. The reply is a fixed text from `REJECTION_REPLIES`, and its `rejected` metadata makes the chat window show it as "Message not accepted", except for `unrelated`, which looks like a normal reply. The fixed replies are in English and Filipino, so a message in any other language gets the English one.
 
 The screening runs at the same time as the knowledge base search, so it hardly delays the reply. If it fails or takes over 10 seconds, the message goes through, and the base prompt still tells the assistant to stay respectful and refuse. Nothing is saved about rejected messages. To change what's rejected, edit `SCREENING_INSTRUCTIONS`, then test both messages that should be rejected and ones like the examples above that shouldn't.
 
 ## Staying on topic
 
-Only the system prompt keeps the assistant to barangay topics. The screening above lets off-topic messages through. The base and role prompts summarize what's in scope. The prompt tells the model to refuse unrelated requests briefly, without doing even a quick one (it once wrote a Python script and then said it only helps with barangay concerns), and answer only the barangay part of a mixed message. Live facts come from tools, and policies and procedures come from relevant knowledge-base excerpts. To widen or narrow the scope, edit the role prompts; a tool for a new kind of question may also need a scope update.
+The screening above turns down messages that are only off-topic (`unrelated`). The system prompt alone wasn't enough: the model still answered about 1 in 5 short questions, such as the formula for a cone's volume or the capital of France, in English, Filipino and other languages. The prompt still covers mixed messages, and off-topic ones when the screening fails. The base and role prompts summarize what's in scope. The prompt tells the model to refuse unrelated requests briefly, without doing even a quick one (it once wrote a Python script and then said it only helps with barangay concerns), and answer only the barangay part of a mixed message. Live facts come from tools, and policies and procedures come from relevant knowledge-base excerpts. To widen or narrow the scope, edit the role prompts; a tool for a new kind of question may also need a scope update. Update `SCREENING_INSTRUCTIONS` too, or the message won't reach the assistant.
 
 ## Barangay settings and officials
 
@@ -207,10 +217,10 @@ If you add a field to Barangay Settings that residents might ask about, expose i
 
 ## Knowledge base search
 
-`getRelevantContext(messages, isAdmin)` finds the excerpts of the uploaded PDFs that go in the system prompt:
+`getRelevantContext(messages, isAdmin, openPage)` finds the excerpts of the uploaded PDFs that go in the system prompt:
 
 1. `writeSearchQuery` has `gpt-6-luna` rewrite the user's latest message, with up to 4 messages before it (`SEARCH_QUERY_EARLIER_MESSAGES`), as a short English question that says who does what, e.g. "How does an admin process resident document requests?". An admin's query then gets "Admin: " in front. The prompt calls the user "an admin", not "a barangay admin": the model copies the words into the query, and with "barangay" the excerpt with the steps for processing a request ranked 11th to 13th instead of 4th.
-2. `searchKnowledgeBase` embeds the query and returns the `KNOWLEDGE_BASE_TOP_K` (8) most similar chunks above a similarity of 0.2, up to `MAX_KNOWLEDGE_BASE_CONTEXT_CHARS` (20,000 characters) in all, ranking every document's chunks together. The 4 best matches (`KNOWLEDGE_BASE_NEIGHBORS_OF`) also bring the chunks before and after them, and neighboring chunks are joined into one excerpt. Chunks are cut by length, so asked how to release ayuda to a representative, the search found the end of that section but not its steps. Each excerpt is labeled with its document's file name (`[Excerpt 1, from "…"]`), so the model can tell which document says what when two disagree. In testing, replies didn't quote the file names.
+2. `searchKnowledgeBase` embeds the query and returns the `KNOWLEDGE_BASE_TOP_K` (12) most similar chunks above a similarity of 0.2, up to `MAX_KNOWLEDGE_BASE_CONTEXT_CHARS` (32,000 characters) in all, ranking every document's chunks together. The 6 best matches (`KNOWLEDGE_BASE_NEIGHBORS_OF`) also bring the chunks before and after them, and neighboring chunks are joined into one excerpt. Chunks are cut by length, so asked how to release ayuda to a representative, the search found the end of that section but not its steps. With 8 chunks, 4 best matches and 20,000 characters, explaining a whole page missed some of its sections, such as User Management's Deleted Users tab. Each excerpt is labeled with its document's file name (`[Excerpt 1, from "…"]`), so the model can tell which document says what when two disagree. In testing, replies didn't quote the file names.
 
 The user's message as is matched the manual poorly, which is why the query is rewritten:
 

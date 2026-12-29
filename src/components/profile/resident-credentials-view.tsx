@@ -30,8 +30,8 @@ function ValidIdPreview({ label, item }: { label: string; item: MediaItem | unde
   );
 }
 
-// The fields of the RBI form, grouped as on the form.
-function getRbiSections(profile: ResidentProfile): { title: string; fields: [string, string | null][] }[] {
+// The fields of the RBIM form, grouped as on the form.
+function getRbimSections(profile: ResidentProfile): { title: string; fields: [string, string | null][] }[] {
   return [
     {
       title: "Personal Information",
@@ -40,17 +40,19 @@ function getRbiSections(profile: ResidentProfile): { title: string; fields: [str
         ["Middle Name", profile.middleName],
         ["Last Name", profile.lastName],
         ["Extension Name", profile.extensionName],
-        ["PhilSys Card No. / National ID No.", profile.philsysNumber],
-        ["Type of Resident", profile.residentType],
+        ["With PhilSys Card / National ID", profile.philsysCard],
         ["Email", profile.email],
         ["Mobile Number", profile.mobileNumber],
         ["Birthdate", profile.dateOfBirth],
         ["Birth Place", profile.birthPlace],
         ["Sex", profile.sex],
         ["Civil Status", profile.civilStatus],
-        ["Citizenship", profile.citizenship],
+        ["Registered Voter in Carmona", profile.registeredVoter],
+        ["Nationality", profile.nationality],
+        ["Religion", profile.religion],
+        ["Ethnicity", profile.ethnicity],
         ["Sector Code", profile.sectorCode],
-        ["Memberships", profile.memberships],
+        ["Date RBIM Form Accomplished", profile.dateAccomplished],
       ],
     },
     {
@@ -58,8 +60,8 @@ function getRbiSections(profile: ResidentProfile): { title: string; fields: [str
       fields: [
         ["Household Number", profile.householdNumber],
         ["Family Number", profile.familyNumber],
+        ["Number of Household Members", profile.householdMemberCount],
         ["Relationship to Household Head", profile.relationshipToHouseholdHead],
-        ["Length of Stay", profile.lengthOfStay],
         ["House No.", profile.houseNumber],
         ["Street Name / Kalye", profile.streetName],
         ["Subdivision / Zone / Sitio / Purok", profile.subdivisionOrPurok],
@@ -70,14 +72,55 @@ function getRbiSections(profile: ResidentProfile): { title: string; fields: [str
       ],
     },
     {
-      title: "Education and Employment",
+      title: "Education and Skills Development",
       fields: [
         ["Currently Studying", profile.currentlyStudying],
+        ["School Type", profile.schoolType],
+        ["Place of School", profile.placeOfSchool],
+        ["Current School Level", profile.currentSchoolLevel],
         ["Highest Educational Attainment", profile.highestEducationalAttainment],
-        ["Graduate / Under Graduate", profile.educationStatus],
+        ["Skills Training Interested In", profile.skillsTrainingInterest],
+        ["Skills", profile.skills],
+      ],
+    },
+    {
+      title: "Employment and Income",
+      fields: [
         ["Occupation", profile.occupation],
-        ["Company / Employer Name", profile.employerName],
-        ["Date RBI Form Accomplished", profile.dateAccomplished],
+        ["Place of Work", profile.placeOfWork],
+        ["Work Schedule", profile.workSchedule],
+        ["Monthly Income", profile.monthlyIncome],
+        ["Source of Income", profile.incomeSource],
+        ["Status of Work", profile.workStatus],
+        ["Memberships", profile.memberships],
+      ],
+    },
+    {
+      title: "Migration Information",
+      fields: [
+        ["Length of Stay", profile.lengthOfStay],
+        ["Type of Resident", profile.residentType],
+        ["Residence 5 Years Ago", profile.residenceFiveYearsAgo],
+        ["Residence 6 Months Ago", profile.residenceSixMonthsAgo],
+        ["Date of Transfer", profile.dateOfTransfer],
+        ["Reason for Leaving Previous Residence", profile.reasonForLeaving],
+        ["Reason for Transferring to This Barangay", profile.reasonForTransferring],
+        ["Plans to Return to Previous Residence", profile.planToReturn],
+        ["Intended Residence 5 Years From Now", profile.residenceInFiveYears],
+      ],
+    },
+    {
+      title: "Health and Family Planning",
+      fields: [
+        ["Health Facility Visited (Past 12 Months)", profile.healthFacilityVisited],
+        ["Reason for Visit", profile.healthVisitReason],
+        ["Type of Disability", profile.disabilityType],
+        ["With PWD ID", profile.withPwdId],
+        ["Number of Pregnancies", profile.pregnancyCount],
+        ["Children Still Living", profile.livingChildrenCount],
+        ["Family Planning Method", profile.familyPlanningMethod],
+        ["Source of Family Planning Method", profile.familyPlanningSource],
+        ["Intention to Use Family Planning", profile.familyPlanningIntention],
       ],
     },
   ];
@@ -104,7 +147,7 @@ export default function ResidentCredentialsView({
           <p className="text-sm">{profile.status}</p>
         </Field>
 
-        {getRbiSections(profile).map(({ title, fields }) => (
+        {getRbimSections(profile).map(({ title, fields }) => (
           <section key={title} className="space-y-4 border-t pt-6">
             <h3 className="font-medium">{title}</h3>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db/config";
 import { residentProfilesTable } from "@/db/schema";
 import { getPrimaryEmail } from "@/lib/clerk-users";
-import { verifyResidentIdentityAgainstRBI } from "@/lib/rbi-identity";
+import { verifyResidentIdentityAgainstRBIM } from "@/lib/rbim-identity";
 import { isAdminRole, isSuperAdminRole } from "@/lib/roles";
 
 export async function getAuthRole() {
@@ -28,7 +28,7 @@ export async function requireSuperAdmin() {
 }
 
 // For what a resident can do once their profile is Verified, such as commenting. It doesn't recheck the
-// RBI like requireSubmitter does.
+// RBIM like requireSubmitter does.
 export async function requireVerified() {
   const { userId, isAdmin } = await getAuthRole();
   if (!userId) throw new Error("Unauthorized");
@@ -58,17 +58,17 @@ export async function requireSubmitter() {
     if (!profile) throw new Error("Resident Credentials required");
 
     const email = await getPrimaryEmail(userId);
-    const verification = await verifyResidentIdentityAgainstRBI({
+    const verification = await verifyResidentIdentityAgainstRBIM({
       email,
       firstName: profile.firstName ?? "",
       lastName: profile.lastName ?? "",
     });
 
     if (verification.status === "email_not_found") {
-      throw new Error("Your primary email was not found in the RBI.");
+      throw new Error("Your primary email was not found in the RBIM.");
     }
     if (verification.status === "name_mismatch") {
-      throw new Error("Your credentials do not match the RBI record.");
+      throw new Error("Your credentials do not match the RBIM record.");
     }
   }
   return { userId, isAdmin };

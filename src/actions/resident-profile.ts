@@ -22,9 +22,9 @@ import {
 import type { MediaItem } from "@/components/file-uploader";
 import { getPrimaryEmail } from "@/lib/clerk-users";
 import {
-  verifyResidentIdentityAgainstRBI,
+  verifyResidentIdentityAgainstRBIM,
   type ResidentIdentityCheckResult,
-} from "@/lib/rbi-identity";
+} from "@/lib/rbim-identity";
 import { assertOwnUploads } from "@/lib/submission-files";
 import { checkValidIdPhoto, type ValidIdRejection } from "@/lib/valid-id-check";
 
@@ -38,7 +38,7 @@ type UpdateResidentIdInput = Omit<ResidentIdUpdateFormValues, "validIdFront" | "
   validIdBack: Omit<MediaItem, "file">[];
 };
 
-export async function checkResidentCredentialsInRBI(
+export async function checkResidentCredentialsInRBIM(
   data: Pick<ResidentProfileFormValues, "firstName" | "lastName">,
 ): Promise<ResidentIdentityCheckResult> {
   const { userId } = await auth();
@@ -47,7 +47,7 @@ export async function checkResidentCredentialsInRBI(
   const names = residentNameSchema.parse(data);
   const email = await getPrimaryEmail(userId);
 
-  const verification = await verifyResidentIdentityAgainstRBI({
+  const verification = await verifyResidentIdentityAgainstRBIM({
     email,
     firstName: names.firstName,
     lastName: names.lastName,
@@ -55,7 +55,7 @@ export async function checkResidentCredentialsInRBI(
   return { status: verification.status };
 }
 
-// A profile holds the resident's RBI data and valid ID, so only they and admins can read it.
+// A profile holds the resident's RBIM data and valid ID, so only they and admins can read it.
 export async function getResidentProfile(userId: string): Promise<ResidentProfile | null> {
   const { userId: authUserId, isAdmin } = await getAuthRole();
   if (!authUserId) throw new Error("Unauthorized");
@@ -96,7 +96,7 @@ export async function saveResidentProfile(data: SaveResidentProfileInput) {
   assertOwnUploads(validatedData.validIdBack ?? [], "profile/valid-id", userId, saved?.validIdBack);
 
   const email = await getPrimaryEmail(userId);
-  const verification = await verifyResidentIdentityAgainstRBI({
+  const verification = await verifyResidentIdentityAgainstRBIM({
     email,
     firstName: validatedData.firstName,
     lastName: validatedData.lastName,

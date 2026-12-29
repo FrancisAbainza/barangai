@@ -235,7 +235,7 @@ Sends the start as minutes (990). The fee isn't sent: the server works it out it
 const { userId, isAdmin } = await requireSubmitter();
 ```
 
-Stops a signed-out caller, or a resident whose name and email no longer match the RBI ([auth.ts:47-75](../../src/lib/auth.ts#L47-L75)). Admins are let through.
+Stops a signed-out caller, or a resident whose name and email no longer match the RBIM ([auth.ts:47-75](../../src/lib/auth.ts#L47-L75)). Admins are let through.
 
 **16.** [court-reservations.ts:159-160](../../src/actions/court-reservations.ts#L159-L160)
 

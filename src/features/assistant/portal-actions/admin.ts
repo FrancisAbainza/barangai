@@ -5,12 +5,12 @@
 // roles, Barangay Settings, releasing ayuda (staff check the claimant's ID) and refunds.
 import z from "zod";
 import {
-  addAyudaFromRbi,
+  addAyudaFromRbim,
   cancelAyudaProgram,
   completeAyudaProgram,
   createAyudaProgram as saveAyudaProgram,
   getAyudaCriteriaOptions,
-  previewAyudaFromRbi,
+  previewAyudaFromRbim,
   publishAyudaProgram,
   remindUnclaimedAyuda,
 } from "@/actions/ayuda";
@@ -35,7 +35,14 @@ import {
 import { findAyudaProgram, PROGRAM_DESCRIPTION } from "@/features/assistant/portal-actions/ayuda-programs";
 import { markdownLink } from "@/features/assistant/tools/shared/links";
 import { normalizeName } from "@/lib/normalization";
-import { formatDay, formatRecipientCount, formatSchedule, getScheduleError, isOpenProgram } from "@/lib/pages/ayuda";
+import {
+  formatDay,
+  formatRecipientCount,
+  formatSchedule,
+  getScheduleError,
+  INCOME_OPTIONS,
+  isOpenProgram,
+} from "@/lib/pages/ayuda";
 import {
   formatReservationDate,
   formatReservationTime,
@@ -366,7 +373,7 @@ const createAyudaProgram = defineAction({
   },
 });
 
-// Matches what the model sent with the RBI's own spelling, e.g. "purok 3" with "Purok 3".
+// Matches what the model sent with the RBIM's own spelling, e.g. "purok 3" with "Purok 3".
 function matchOptions(values: string[], options: string[]) {
   const matched = values.map((value) => options.find((option) => normalizeName(option) === normalizeName(value)));
   return matched.every((value) => value !== undefined) ? matched : null;
@@ -374,17 +381,23 @@ function matchOptions(values: string[], options: string[]) {
 
 const addAyudaBeneficiaries = defineAction({
   description:
-    "Add everyone in the RBI (the barangay's resident registry) who matches the filters to an ayuda program's masterlist. " +
-    "Without filters, it adds everyone in the RBI, so only do that when the user says so. The RBI has no income, so staff still " +
-    "remove those who don't qualify. To add specific people by name, link the program instead.",
+    "Add everyone in the RBIM (the barangay's resident registry) who matches the filters to an ayuda program's masterlist. " +
+    "Without filters, it adds everyone in the RBIM, so only do that when the user says so. The RBIM may be outdated, so staff still " +
+    "check who qualifies. To add specific people by name, link the program instead.",
   inputSchema: z.object({
     program: z.string().describe(PROGRAM_DESCRIPTION),
-    sectors: z.array(z.string()).describe('Sectors as the RBI has them, e.g. "Senior", "PWD", "Solo Parent". Empty for all.'),
-    puroks: z.array(z.string()).describe("Puroks or subdivisions as the RBI has them. Empty for all."),
+    sectors: z.array(z.string()).describe('Sectors as the RBIM has them, e.g. "Senior", "PWD", "Solo Parent". Empty for all.'),
+    puroks: z.array(z.string()).describe("Puroks or subdivisions as the RBIM has them. Empty for all."),
+    incomes: z
+      .array(z.enum(INCOME_OPTIONS))
+      .describe(
+        "Monthly income ranges. For a household or family, it's the combined income of its members. For a limit, give every range " +
+          'within it. Add "No income recorded" only if the user wants those whose income is blank. Empty for all.'
+      ),
     minAge: z.number().int().optional().describe("Only for a program given to each person."),
     maxAge: z.number().int().optional().describe("Only for a program given to each person."),
   }),
-  prepare: async ({ program: nameOrId, sectors, puroks, minAge, maxAge }) => {
+  prepare: async ({ program: nameOrId, sectors, puroks, incomes, minAge, maxAge }) => {
     const [program, options] = await Promise.all([findAyudaProgram(nameOrId), getAyudaCriteriaOptions()]);
     if ("error" in program) return program;
     const programId = program.id;
@@ -397,23 +410,24 @@ const addAyudaBeneficiaries = defineAction({
     }
 
     const matchedSectors = matchOptions(sectors, options.sectors);
-    if (!matchedSectors) return { error: `The RBI's sectors are: ${options.sectors.join(", ") || "none"}.` };
+    if (!matchedSectors) return { error: `The RBIM's sectors are: ${options.sectors.join(", ") || "none"}.` };
     const matchedPuroks = matchOptions(puroks, options.puroks);
-    if (!matchedPuroks) return { error: `The RBI's puroks and subdivisions are: ${options.puroks.join(", ") || "none"}.` };
+    if (!matchedPuroks) return { error: `The RBIM's puroks and subdivisions are: ${options.puroks.join(", ") || "none"}.` };
 
     const criteria = {
       sectors: matchedSectors,
       puroks: matchedPuroks,
+      incomes,
       ...ages,
     };
-    const preview = await previewAyudaFromRbi(programId, criteria);
+    const preview = await previewAyudaFromRbim(programId, criteria);
     if ("error" in preview) return preview;
     if (preview.toAdd === 0) {
       return {
         error:
           preview.matched > 0
             ? "Everyone who matches is already on the masterlist or was removed from it."
-            : "No one in the RBI matches these filters.",
+            : "No one in the RBIM matches these filters.",
       };
     }
 
@@ -425,6 +439,7 @@ const addAyudaBeneficiaries = defineAction({
           { label: "Program", value: program.name },
           { label: "Sectors", value: criteria.sectors.join(", ") || "All" },
           { label: "Puroks", value: criteria.puroks.join(", ") || "All" },
+          { label: "Monthly incomes", value: criteria.incomes.join("; ") || "All" },
           ...(program.givenTo === "Person"
             ? [{ label: "Ages", value: formatAges(ages) }]
             : []),
@@ -432,15 +447,15 @@ const addAyudaBeneficiaries = defineAction({
         ],
         warning:
           preview.withoutNumber > 0
-            ? `${preview.withoutNumber} of them have no ${program.givenTo.toLowerCase()} number in the RBI, so each will be listed alone.`
+            ? `${preview.withoutNumber} of them have no ${program.givenTo.toLowerCase()} number in the RBIM, so each will be listed alone.`
             : undefined,
         note: isPublished
           ? "The program is published, so they get stub numbers and are notified right away."
-          : "The RBI has no income, so check who qualifies afterwards.",
+          : "The RBIM may be outdated, so check who qualifies afterwards.",
         confirmLabel: "Add to Masterlist",
       },
       run: async () => {
-        const result = await addAyudaFromRbi(programId, criteria);
+        const result = await addAyudaFromRbim(programId, criteria);
         if ("error" in result) return result;
         return {
           message: `${formatRecipientCount(program.givenTo, result.added)} added to "${program.name}" (id ${programId}). ${programLink(programId, program.name)}`,

@@ -26,7 +26,7 @@ const SEARCH_QUERY_EARLIER_MESSAGES = 4;
 // "Barangay Maduya" and "portal": every excerpt has them, so with them in, "How to process resident
 // requests as an admin in the Barangay Maduya Portal?" matched the manual's introduction instead.
 // The prompt says "an admin" for the same reason: "a barangay admin" got copied into the query.
-async function writeSearchQuery(conversation: UIMessage[], isAdmin: boolean): Promise<string> {
+async function writeSearchQuery(conversation: UIMessage[], isAdmin: boolean, openPage?: string): Promise<string> {
   const transcript = conversation
     .map((message) => `${message.role === "user" ? "User" : "Assistant"}: ${getMessageText(message)}`)
     .join("\n\n");
@@ -40,10 +40,15 @@ async function writeSearchQuery(conversation: UIMessage[], isAdmin: boolean): Pr
 - Use the earlier messages only to work out what the last one refers to.
 - Return an empty string for greetings, thanks, unrelated requests, or questions answered by live database tools (current officials, settings, fees, businesses, announcements, submissions, ayuda programs, notifications, accounts, resident counts or availability), and when the user only wants something done now or a text written (approve DR-12, post this announcement, cancel my request, "yes", "write a reply"). For mixed requests, search only for the policy or procedure part.
 - When the user asks why something was refused, rejected or changed, didn't work or can't be found, always write a query for the possible reasons, e.g. "Why does the form refuse a resident's GCash receipt?".
-- Name the specific feature and what the user wants to do with it, in the portal's terms where they apply: Document Request, Barangay Clearance, Certificate of Residency, Certificate of No Objection, Certificate of Indigency, Solo Parent Certification, Medical / Lab Assistance, Additional Transactions, Tel Net Tower, Fiber Optic Cable, Pickup at Barangay Hall, Online Soft Copy, Complaint, blotter, Court Reservation, refund, Community Hub business, Ayuda Distribution, ayuda program, masterlist, stub, beneficiary, RBI (Registry of Barangay Inhabitants), resident verification, News & Announcements, Transparency project, Resident Credentials, Notifications, Submission Info, review queue, Analytics, How-To Guide, Barangay Settings, User Management, Audit Logs, AI Assistant, Knowledge Base. When the user says "request" without saying what kind, write "document request".
+- When the user asks what something on the screen is or does, such as a button, card, tab, badge or section, ask how it works, with the name of its page if they gave it, e.g. "How does the Map tab on the Complaint page work?". For a whole page, just ask what's on it, e.g. "What is on the Transparency page?".
+- Name the specific feature and what the user wants to do with it, in the portal's terms where they apply: Document Request, Barangay Clearance, Certificate of Residency, Certificate of No Objection, Certificate of Indigency, Solo Parent Certification, Medical / Lab Assistance, Additional Transactions, Tel Net Tower, Fiber Optic Cable, Pickup at Barangay Hall, Online Soft Copy, Complaint, blotter, Court Reservation, refund, Community Hub business, Ayuda Distribution, ayuda program, masterlist, stub, beneficiary, RBIM (Registry of Barangay Inhabitants and Migrants), resident verification, News & Announcements, Transparency project, Resident Credentials, Notifications, Submission Info, review queue, Analytics, How-To Guide, Barangay Settings, User Management, Audit Logs, AI Assistant, Knowledge Base. When the user says "request" without saying what kind, write "document request".
 - Don't turn a question about the barangay itself, such as its rules, fees, requirements, programs or services, into one about using the portal.
 - Leave out "Barangay Maduya" and "portal": every part of the manual mentions them.
-The user is signed in as ${isAdmin ? "an admin, so a question about requests, complaints, reservations or businesses is about reviewing and processing residents' submissions, not submitting one" : "a resident"}. Reply with the query only.`,
+The user is signed in as ${isAdmin ? "an admin, so a question about requests, complaints, reservations or businesses is about reviewing and processing residents' submissions, not submitting one" : "a resident"}. ${
+      openPage
+        ? `They have the ${openPage} page open. Name it in the query when they say "this page" or "here", or ask about a button or section that could be on it without naming a page. Otherwise ignore it. `
+        : ""
+    }Reply with the query only.`,
     prompt: transcript,
   });
 
@@ -130,7 +135,7 @@ async function searchKnowledgeBase(query: string): Promise<string | null> {
   return excerpts.length ? excerpts.join("\n\n") : null;
 }
 
-export async function getRelevantContext(messages: UIMessage[], isAdmin: boolean): Promise<string | null> {
+export async function getRelevantContext(messages: UIMessage[], isAdmin: boolean, openPage?: string): Promise<string | null> {
   const lastUserIndex = messages.findLastIndex((message) => message.role === "user");
   if (lastUserIndex === -1 || !getMessageText(messages[lastUserIndex])) return null;
 
@@ -141,7 +146,7 @@ export async function getRelevantContext(messages: UIMessage[], isAdmin: boolean
   // The manual has an admin section for each service, so an admin's query says so even when the model
   // leaves it out: "eh pag online soft copy, paano ko ibibigay sa kanila?" came back as "Online Soft
   // Copy distribution process" and matched how residents receive one.
-  const query = await writeSearchQuery(conversation, isAdmin);
+  const query = await writeSearchQuery(conversation, isAdmin, openPage);
   if (!query) return null;
   return searchKnowledgeBase(isAdmin ? `Admin: ${query}` : query);
 }

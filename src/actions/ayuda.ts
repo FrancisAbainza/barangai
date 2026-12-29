@@ -6,7 +6,7 @@ import { db } from "@/db/config";
 import {
   ayudaBeneficiariesTable,
   ayudaProgramsTable,
-  rbiRecordsTable,
+  rbimRecordsTable,
   type AyudaBeneficiary,
   type AyudaMember,
   type AyudaProgram,
@@ -31,7 +31,9 @@ import {
   getSeparateHouseholds,
   groupPeople,
   isOpenProgram,
+  getCombinedIncome,
   matchesCriteria,
+  matchesIncomes,
   parseStubSearch,
   splitSectors,
   type PersonGroup,
@@ -443,10 +445,32 @@ export async function remindUnclaimedAyuda(id: number): Promise<ActionResult> {
 
 /* -------------------------------------------------------------- Masterlist */
 
-type RbiMatch = Awaited<ReturnType<typeof getRbiPeople>>[number];
+type RbimMatch = Awaited<ReturnType<typeof getRbimPeople>>[number];
 
-async function getRbiPeople() {
-  const records = await db.select().from(rbiRecordsTable);
+async function getRbimPeople() {
+  // Not the whole record, which also has details such as their health.
+  const records = await db
+    .select({
+      firstName: rbimRecordsTable.firstName,
+      middleName: rbimRecordsTable.middleName,
+      lastName: rbimRecordsTable.lastName,
+      extensionName: rbimRecordsTable.extensionName,
+      email: rbimRecordsTable.email,
+      mobileNumber: rbimRecordsTable.mobileNumber,
+      dateOfBirth: rbimRecordsTable.dateOfBirth,
+      relationshipToHouseholdHead: rbimRecordsTable.relationshipToHouseholdHead,
+      householdNumber: rbimRecordsTable.householdNumber,
+      familyNumber: rbimRecordsTable.familyNumber,
+      sectorCode: rbimRecordsTable.sectorCode,
+      monthlyIncome: rbimRecordsTable.monthlyIncome,
+      houseNumber: rbimRecordsTable.houseNumber,
+      streetName: rbimRecordsTable.streetName,
+      subdivisionOrPurok: rbimRecordsTable.subdivisionOrPurok,
+      barangay: rbimRecordsTable.barangay,
+      cityMunicipality: rbimRecordsTable.cityMunicipality,
+      province: rbimRecordsTable.province,
+    })
+    .from(rbimRecordsTable);
   return records
     .filter((record) => record.firstName && record.lastName)
     .map((record) => {
@@ -468,42 +492,43 @@ export async function getAyudaCriteriaOptions(): Promise<AyudaCriteriaOptions> {
   await requireAdmin();
 
   const records = await db
-    .select({ sectorCode: rbiRecordsTable.sectorCode, purok: rbiRecordsTable.subdivisionOrPurok })
-    .from(rbiRecordsTable);
+    .select({ sectorCode: rbimRecordsTable.sectorCode, purok: rbimRecordsTable.subdivisionOrPurok })
+    .from(rbimRecordsTable);
   const sectors = records.flatMap(({ sectorCode }) => splitSectors(sectorCode));
   // Seniors are also found by age, so it's offered even if no record has the sector.
   if (!sectors.some((sector) => normalizeName(sector).startsWith("senior"))) sectors.push("Senior");
   return { sectors: uniqueSorted(sectors), puroks: uniqueSorted(records.map(({ purok }) => purok ?? "")) };
 }
 
-type RbiGroup = PersonGroup<RbiMatch>;
+type RbimGroup = PersonGroup<RbimMatch>;
 
-async function getRbiGroups({ givenTo }: AyudaProgram) {
-  const people = await getRbiPeople();
+async function getRbimGroups({ givenTo }: AyudaProgram) {
+  const people = await getRbimPeople();
   return groupPeople([...new Map(people.map((person) => [person.key, person])).values()], givenTo);
 }
 
 // Tells whether the masterlist already covers someone in the group, including in a removed entry. The
-// people are compared too, since an RBI upload can change the household and family numbers.
+// people are compared too, since an RBIM upload can change the household and family numbers.
 async function getListedGroupChecker(programId: number) {
   const rows = await db.select().from(ayudaBeneficiariesTable).where(eq(ayudaBeneficiariesTable.programId, programId));
   const groupKeys = new Set(rows.map(({ groupKey }) => groupKey));
   const personKeys = new Set(
     rows.flatMap(({ personKey, members }) => [personKey, ...members.map((member) => member.personKey)])
   );
-  return ({ key, listed, members }: RbiGroup) =>
+  return ({ key, listed, members }: RbimGroup) =>
     (key !== null && groupKeys.has(key)) || [listed, ...members].some((person) => personKeys.has(person.key));
 }
 
 // The people, households or families the criteria would add, without those already on the masterlist
-// or removed from it. A household or family matches if anyone in it does.
-async function findRbiMatches(program: AyudaProgram, criteria: AyudaCriteria) {
-  const [groups, isListed] = await Promise.all([getRbiGroups(program), getListedGroupChecker(program.id)]);
+// or removed from it. A household or family matches if anyone in it does, and their combined income does.
+async function findRbimMatches(program: AyudaProgram, criteria: AyudaCriteria) {
+  const [groups, isListed] = await Promise.all([getRbimGroups(program), getListedGroupChecker(program.id)]);
 
   const { date: today } = getPhilippineTime();
-  const matches = groups.filter(({ listed, members }) =>
-    [listed, ...members].some((person) => matchesCriteria(person, criteria, today))
-  );
+  const matches = groups.filter(({ listed, members }) => {
+    const people = [listed, ...members];
+    return people.some((person) => matchesCriteria(person, criteria, today)) && matchesIncomes(people, criteria.incomes);
+  });
   const toAdd = matches.filter((group) => !isListed(group));
   toAdd.sort(
     ({ listed: a }, { listed: b }) => a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName)
@@ -511,21 +536,30 @@ async function findRbiMatches(program: AyudaProgram, criteria: AyudaCriteria) {
   return { matched: matches.length, toAdd };
 }
 
-export type AyudaRbiPreview = {
+export type AyudaRbimPreview = {
   matched: number;
   toAdd: number;
-  // In a program for households or families, those the RBI has no number for.
+  // In a program for households or families, those the RBIM has no number for.
   withoutNumber: number;
   // How many of those to add have the searched name, and the first ones to choose from.
   found: number;
-  groups: { key: string; name: string; address: string; sectorCode: string | null; memberNames: string; households: string[] }[];
+  groups: {
+    key: string;
+    name: string;
+    address: string;
+    sectorCode: string | null;
+    memberNames: string;
+    // An estimate, only for a household or family.
+    combinedIncome: number | null;
+    households: string[];
+  }[];
 };
 
-export async function previewAyudaFromRbi(
+export async function previewAyudaFromRbim(
   programId: number,
   criteria: AyudaCriteria,
   search = ""
-): Promise<{ error: string } | AyudaRbiPreview> {
+): Promise<{ error: string } | AyudaRbimPreview> {
   await requireAdmin();
 
   const parsed = ayudaCriteriaSchema.safeParse(criteria);
@@ -533,7 +567,7 @@ export async function previewAyudaFromRbi(
   const program = await getProgram(programId);
   if (!program) return { error: PROGRAM_NOT_FOUND };
 
-  const { matched, toAdd } = await findRbiMatches(program, parsed.data);
+  const { matched, toAdd } = await findRbimMatches(program, parsed.data);
   const words = normalizeName(search).split(/[\s,]+/).filter(Boolean);
   const found = toAdd.filter(({ listed, members }) => {
     const names = [formatRecipientName(program.givenTo, listed), ...[listed, ...members].map(formatBeneficiaryName)];
@@ -550,12 +584,13 @@ export async function previewAyudaFromRbi(
       address: group.listed.address,
       sectorCode: group.listed.sectorCode,
       memberNames: program.givenTo === "Person" ? "" : formatMemberNames([group.listed, ...group.members].map(toMember)),
+      combinedIncome: program.givenTo === "Person" ? null : getCombinedIncome([group.listed, ...group.members]),
       households: program.givenTo === "Family" ? getSeparateHouseholds([group.listed, ...group.members]) : [],
     })),
   };
 }
 
-function toMember(person: RbiMatch): AyudaMember {
+function toMember(person: RbimMatch): AyudaMember {
   return {
     name: formatBeneficiaryName(person),
     personKey: person.key,
@@ -571,7 +606,7 @@ function toMember(person: RbiMatch): AyudaMember {
 
 type NewBeneficiary = Omit<typeof ayudaBeneficiariesTable.$inferInsert, "programId" | "stubNumber">;
 
-function toBeneficiary({ key, listed: person, members }: RbiGroup): NewBeneficiary {
+function toBeneficiary({ key, listed: person, members }: RbimGroup): NewBeneficiary {
   return {
     personKey: person.key,
     lastName: person.lastName,
@@ -634,18 +669,19 @@ async function insertBeneficiaries(program: AyudaProgram, people: NewBeneficiary
   return inserted;
 }
 
-function describeCriteria({ sectors, puroks, minAge, maxAge }: AyudaCriteria) {
+function describeCriteria({ sectors, puroks, incomes, minAge, maxAge }: AyudaCriteria) {
   const ages =
     minAge !== null && maxAge !== null ? `${minAge} to ${maxAge}` : minAge !== null ? `${minAge} and up` : maxAge !== null ? `up to ${maxAge}` : null;
   return [
     { label: "Sectors", from: null, to: sectors.join(", ") || "All" },
     { label: "Puroks", from: null, to: puroks.join(", ") || "All" },
+    { label: "Monthly Incomes", from: null, to: incomes.join("; ") || "All" },
     { label: "Ages", from: null, to: ages ?? "All" },
   ];
 }
 
 // Adds everyone the criteria match, or only the chosen ones among them (their `key` in the preview).
-export async function addAyudaFromRbi(
+export async function addAyudaFromRbim(
   programId: number,
   criteria: AyudaCriteria,
   chosenKeys: string[] | null = null
@@ -659,7 +695,7 @@ export async function addAyudaFromRbi(
   if (!isOpenProgram(program.status)) return { error: PROGRAM_CLOSED };
 
   // Matched again here instead of taking the list from the browser.
-  const matches = await findRbiMatches(program, parsed.data);
+  const matches = await findRbimMatches(program, parsed.data);
   const toAdd = chosenKeys ? matches.toAdd.filter(({ listed }) => chosenKeys.includes(listed.key)) : matches.toAdd;
   if (toAdd.length === 0) {
     return { error: chosenKeys ? "They're already on the masterlist." : "No one new matches these filters." };
@@ -672,7 +708,7 @@ export async function addAyudaFromRbi(
     action: "updated",
     entityType: "ayuda-program",
     entityId: programId,
-    summary: `Added ${inserted.length} from the RBI to the masterlist of "${program.name}"`,
+    summary: `Added ${inserted.length} from the RBIM to the masterlist of "${program.name}"`,
     changes: chosenKeys
       ? [{ label: "Added", from: null, to: inserted.map((row) => auditName(program, row)).join("; ") }]
       : describeCriteria(parsed.data),

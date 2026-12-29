@@ -12,9 +12,9 @@ import { isResidentFileInUse } from "@/lib/submission-files";
 
 const UPLOAD_PREFIXES: readonly string[] = [...PUBLIC_UPLOAD_PREFIXES, ...PRIVATE_UPLOAD_PREFIXES];
 
-// Files only admins can open. "rbim-registry/" is where the workbook was stored before RBIM was renamed to RBI. A workbook
+// Files only admins can open. "rbi-registry/" is where the workbook was stored before RBI was renamed to RBIM. A workbook
 // uploaded then stays there until the next upload replaces it, so it has to stay admin-only too.
-const ADMIN_ONLY_PREFIXES = ["rbi-registry", "rbim-registry", "ayuda/authorizations"];
+const ADMIN_ONLY_PREFIXES = ["rbim-registry", "rbi-registry", "ayuda/authorizations"];
 
 function isAdminOnlyKey(key: string) {
   return ADMIN_ONLY_PREFIXES.some((prefix) => key.startsWith(`${prefix}/`));

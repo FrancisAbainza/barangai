@@ -6,7 +6,7 @@ import { findSubmissionsTool } from "@/features/assistant/tools/admin/find-submi
 import { findUsersTool } from "@/features/assistant/tools/admin/find-users";
 import { buildGetAnalyticsTool } from "@/features/assistant/tools/admin/get-analytics";
 import { buildGetHandledSubmissionsTool } from "@/features/assistant/tools/admin/get-handled-submissions";
-import { getRbiStatsTool } from "@/features/assistant/tools/admin/get-rbi-stats";
+import { getRbimStatsTool } from "@/features/assistant/tools/admin/get-rbim-stats";
 import { getSubmissionOverviewTool } from "@/features/assistant/tools/admin/get-submission-overview";
 import { buildSharedTools } from "@/features/assistant/tools/shared";
 import { buildAdminActionTools } from "@/features/assistant/tools/shared/portal-actions";
@@ -24,7 +24,7 @@ export function buildAdminTools(context: AssistantToolContext) {
     findSubmissions: findSubmissionsTool,
     findAyudaPrograms: findAyudaProgramsTool,
     findAyudaBeneficiaries: findAyudaBeneficiariesTool,
-    getRbiStats: getRbiStatsTool,
+    getRbimStats: getRbimStatsTool,
     findUsers: findUsersTool,
     ...buildAdminActionTools(),
   };

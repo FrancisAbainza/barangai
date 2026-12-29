@@ -103,18 +103,20 @@ export const residentProfileStatusEnum = pgEnum("resident_profile_status", [
   "Deleted",
 ]);
 
-// The fields of RBI Form B, "Individual Record of Barangay Inhabitants" (revised 2024), in the
-// form's order. A verified resident's RBI record is copied into their profile, so both tables
-// share these columns. Checkbox fields that allow several answers hold a comma-separated list.
-const rbiFormColumns = {
+// The fields of the "Registry of Barangay Inhabitants & Migrants (RBIM)" form, in the form's order. The
+// email and mobile number aren't on it: residents are verified by their email, and ayuda and court
+// reservations use the number. A verified resident's RBIM record is copied into their profile, so both
+// tables share these columns. Checkbox fields that allow several answers hold a comma-separated list.
+const rbimFormColumns = {
   region: text("region"),
   province: text("province"),
   householdNumber: text("household_number"),
+  familyNumber: text("family_number"),
   cityMunicipality: text("city_municipality"),
   barangay: text("barangay"),
-  familyNumber: text("family_number"),
-  philsysNumber: text("philsys_number"),
-  residentType: text("resident_type"),
+  householdMemberCount: text("number_of_household_members"),
+  // Personal information
+  philsysCard: text("with_philsys_card"),
   lastName: text("last_name"),
   firstName: text("first_name"),
   middleName: text("middle_name"),
@@ -122,28 +124,62 @@ const rbiFormColumns = {
   email: text("email").notNull(),
   mobileNumber: text("mobile_number"),
   relationshipToHouseholdHead: text("relationship_to_household_head"),
-  citizenship: text("citizenship"),
-  lengthOfStay: text("length_of_stay"),
   houseNumber: text("house_number"),
   streetName: text("street_name"),
   subdivisionOrPurok: text("subdivision_or_purok"),
   dateOfBirth: date("date_of_birth"),
   birthPlace: text("birth_place"),
   sex: text("sex"),
+  registeredVoter: text("registered_voter"),
   civilStatus: text("civil_status"),
+  nationality: text("nationality"),
+  religion: text("religion"),
+  ethnicity: text("ethnicity"),
   sectorCode: text("sector_code"),
-  memberships: text("memberships"),
+  // Education and skills development
   currentlyStudying: text("currently_studying"),
+  schoolType: text("school_type"),
+  placeOfSchool: text("place_of_school"),
+  currentSchoolLevel: text("current_school_level"),
   highestEducationalAttainment: text("highest_educational_attainment"),
-  educationStatus: text("education_status"),
+  skillsTrainingInterest: text("skills_training_interest"),
+  skills: text("skills"),
+  // Employment and income
   occupation: text("occupation"),
-  employerName: text("employer_name"),
+  placeOfWork: text("place_of_work"),
+  workSchedule: text("work_schedule"),
+  monthlyIncome: text("monthly_income"),
+  incomeSource: text("income_source"),
+  workStatus: text("work_status"),
+  memberships: text("memberships"),
+  // Migration information
+  lengthOfStay: text("length_of_stay"),
+  residentType: text("resident_type"),
+  residenceFiveYearsAgo: text("residence_5_years_ago"),
+  residenceSixMonthsAgo: text("residence_6_months_ago"),
+  // Only the month and year, e.g. "June 2020".
+  dateOfTransfer: text("date_of_transfer"),
+  reasonForLeaving: text("reason_for_leaving"),
+  reasonForTransferring: text("reason_for_transferring"),
+  planToReturn: text("plan_to_return"),
+  residenceInFiveYears: text("residence_in_5_years"),
+  // Health and family planning
+  healthFacilityVisited: text("health_facility_visited"),
+  healthVisitReason: text("health_visit_reason"),
+  disabilityType: text("disability_type"),
+  withPwdId: text("with_pwd_id"),
+  pregnancyCount: text("number_of_pregnancies"),
+  livingChildrenCount: text("number_of_living_children"),
+  familyPlanningMethod: text("family_planning_method"),
+  familyPlanningSource: text("family_planning_source"),
+  familyPlanningIntention: text("family_planning_intention"),
+  // Certification
   dateAccomplished: date("date_accomplished"),
 };
 
 export const residentProfilesTable = pgTable("resident_profiles", {
   userId: varchar({ length: 255 }).primaryKey(),
-  ...rbiFormColumns,
+  ...rbimFormColumns,
   validIdType: residentValidIdTypeEnum().notNull(),
   status: residentProfileStatusEnum().notNull().default("Unverified"),
   validIdFront: json().$type<Omit<MediaItem, "file">[]>().notNull().default([]),
@@ -411,7 +447,7 @@ export const ayudaProgramsTable = pgTable("ayuda_programs", {
   // What each stub is for, e.g. "5 kg of rice".
   assistance: varchar({ length: 255 }).notNull(),
   description: text().notNull().default(""),
-  // The filters last used to list people from the RBI.
+  // The filters last used to list people from the RBIM.
   criteria: json().$type<AyudaCriteria>(),
   givenTo: ayudaRecipientEnum().notNull().default("Person"),
   distributionDate: date(),
@@ -446,8 +482,8 @@ export type AyudaMember = {
 };
 
 // A program's masterlist, with one row for each stub. For a household or family, the row is its head
-// and the rest are in `members`. The details are copied from the RBI when the person is listed, since
-// every RBI upload replaces its records, and this has to stay as it was for auditing. A resident's
+// and the rest are in `members`. The details are copied from the RBIM when the person is listed, since
+// every RBIM upload replaces its records, and this has to stay as it was for auditing. A resident's
 // account is found by email and name (see src/lib/ayuda.ts), so there's no userId here.
 export const ayudaBeneficiariesTable = pgTable(
   "ayuda_beneficiaries",
@@ -468,7 +504,7 @@ export const ayudaBeneficiariesTable = pgTable(
     householdNumber: text(),
     familyNumber: text(),
     // Keeps a household or family from being listed twice (see getGroupKey). Null for a person, or
-    // without the numbers in the RBI.
+    // without the numbers in the RBIM.
     groupKey: text(),
     members: json().$type<AyudaMember[]>().notNull().default([]),
     sectorCode: text(),
@@ -624,8 +660,8 @@ export const barangaySettingsTable = pgTable("barangay_settings", {
 
 export type BarangaySettings = typeof barangaySettingsTable.$inferSelect;
 
-// Singleton row (id is always 1) holding the current RBI registry and its upload metadata.
-export const rbiRegistryTable = pgTable("rbi_registry", {
+// Singleton row (id is always 1) holding the current RBIM registry and its upload metadata.
+export const rbimRegistryTable = pgTable("rbim_registry", {
   id: integer().primaryKey().default(1),
   fileKey: varchar({ length: 512 }).notNull(),
   fileName: varchar({ length: 255 }).notNull(),
@@ -633,9 +669,9 @@ export const rbiRegistryTable = pgTable("rbi_registry", {
   uploadedAt: timestamp().notNull().defaultNow(),
 });
 
-export const rbiRecordsTable = pgTable("rbi_records", rbiFormColumns);
+export const rbimRecordsTable = pgTable("rbim_records", rbimFormColumns);
 
-export type NewRBIRecord = typeof rbiRecordsTable.$inferInsert;
+export type NewRBIMRecord = typeof rbimRecordsTable.$inferInsert;
 
 export const themePreferenceEnum = pgEnum("theme_preference", ["light", "dark"]);
 

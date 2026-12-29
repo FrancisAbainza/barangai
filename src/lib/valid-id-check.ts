@@ -100,7 +100,7 @@ export async function readValidIdImage(image: Uint8Array): Promise<ValidIdReadin
   return output;
 }
 
-// Evens out the ways IDs and the RBI write the same name: "MUÑOZ" and "Munoz", "De La Cruz" and
+// Evens out the ways IDs and the RBIM write the same name: "MUÑOZ" and "Munoz", "De La Cruz" and
 // "Dela Cruz", "Ma." and "Maria".
 function normalizeIdName(name: string): string {
   const letters = name
@@ -135,10 +135,10 @@ export function checkValidIdReading(reading: ValidIdReading, expected: ExpectedV
     return reject("This looks like a sample or edited ID. Upload a photo of your own ID.");
   }
   if (!includesName(reading.fullName, expected.firstName) || !includesName(reading.fullName, expected.lastName)) {
-    return reject("The name on your ID doesn't match your first and last name in the RBI.");
+    return reject("The name on your ID doesn't match your first and last name in the RBIM.");
   }
   if (reading.birthdate && expected.dateOfBirth && reading.birthdate !== expected.dateOfBirth) {
-    return reject("The birthdate on your ID doesn't match your RBI record.");
+    return reject("The birthdate on your ID doesn't match your RBIM record.");
   }
   if (reading.expiryDate && reading.expiryDate < getPhilippineTime().date) {
     const expiredOn = formatPhilippineDate(new Date(`${reading.expiryDate}T00:00:00+08:00`));
@@ -148,7 +148,7 @@ export function checkValidIdReading(reading: ValidIdReading, expected: ExpectedV
   return { status: "valid" };
 }
 
-// Checks the front photo of a valid ID against the resident's RBI details. This can't prove that
+// Checks the front photo of a valid ID against the resident's RBIM details. This can't prove that
 // an ID is genuine, which only the agency that issued it can confirm.
 export async function checkValidIdPhoto({
   photo,

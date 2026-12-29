@@ -45,11 +45,13 @@ export type AyudaProgramFormValues = z.infer<typeof ayudaProgramFormSchema>;
 
 const age = z.number().int().min(0).max(150).nullable();
 
-// Which RBI records to list. An empty filter matches everyone.
+// Which RBIM records to list. An empty filter matches everyone.
 export const ayudaCriteriaSchema = z
   .object({
     sectors: z.array(z.string()),
     puroks: z.array(z.string()),
+    // From INCOME_OPTIONS (src/lib/pages/ayuda.ts). Older programs saved none.
+    incomes: z.array(z.string()).default([]),
     minAge: age,
     maxAge: age,
   })
