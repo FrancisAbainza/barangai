@@ -7,10 +7,16 @@ This directory owns the assistant's server flow, prompts, tools, context retriev
 - `config/model.ts`: model and generation settings.
 - `prompts/`: role-aware scope and response instructions, allowed portal links, and a separate wrapper for retrieved reference context.
 - `tools/`: grouped by role. Resident-only tools live in `resident/`, admin-only tools in `admin/`, and tools available to both in `shared/`. The shared registry builds the common set for each role.
-- `context/`: language-aware knowledge-base retrieval, deterministic form-intent routing, deduplication, and context-size limits.
-- `server.ts`: assembles retrieved context, tools, prompt, and streaming response.
-- `actions/`: assistant-specific server actions such as voice transcription.
-- `ui/`: assistant widget, conversation panel, and input controls.
+- `portal-actions/`: what the assistant can change for the user. `catalog.ts` lists the actions, and `resident.ts` and `admin.ts` define what each one's card shows and what confirming it runs.
+- `rejections.ts`: why a message can be rejected, with the fixed replies.
+- `context/`: message sanitizing and screening, language-aware knowledge-base retrieval, deterministic form-intent routing, deduplication, and context-size limits.
+- `server.ts`: cleans and screens the message, then assembles retrieved context, tools, prompt, and streaming response.
+- `actions/`: assistant-specific server actions: voice transcription, and previewing and confirming a portal action.
+- `ui/`: assistant widget, conversation panel, confirmation card, and input controls.
+
+## Changing data
+
+A tool's `execute` must never change anything. Changes go through `portal-actions/`, whose tools have no `execute`: the chat shows a card, and the user's tap runs the domain's own server action, which checks permissions and sends notifications as usual. `prepare` runs before the user confirms, so it may only read. Steps for adding one are in `docs/ai-assistant.md`.
 
 ## Adding a tool
 

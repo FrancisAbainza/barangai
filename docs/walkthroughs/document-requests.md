@@ -1,14 +1,14 @@
 # Document requests, line by line
 
-This traces the code behind [document requests](../features/document-requests.md) in the order it runs, jumping between files when the code does. It follows one Barangay Clearance from the resident's form to the soft copy they download: the resident submitting it, an admin marking it Processing and then Ready for Pickup with the soft copy attached, and the resident opening it, which marks it Claimed.
+This traces the code behind document requests in the order it runs, jumping between files when the code does. It follows one Barangay Clearance from the resident's form to the soft copy they download: the resident submitting it, an admin marking it Processing and then Ready for Pickup with the soft copy attached, and the resident opening it, which marks it Claimed.
 
-The other five document types follow the same path with their own dialog and form. They have no payment receipt, and three of them upload supporting documents the same way the receipt is uploaded here.
+The other six document types follow the same path with their own dialog and form. Each can take supporting documents, which are uploaded the same way as the receipt here. Only Additional Transactions (Tel Net Tower and Fiber Optic Cable) is also paid for with a receipt.
 
-Line numbers are as of November 4, 2026, except in the two admin sections (steps 13-28) and "Other paths", which are as of December 28, 2026. If they've shifted, search for the quoted code.
+Line numbers are as of December 29, 2026. If they've shifted, search for the quoted code.
 
 ## Submitting a request
 
-The resident has saved their Resident Credentials. On `/portal/document-request`, they tap the **Barangay Clearance** tile, pick "Clearance for Local Employment", choose **Online Soft Copy**, upload a screenshot of their GCash payment and submit.
+The resident is verified. On `/portal/document-request`, they tap the **Barangay Clearance** tile, pick "Clearance for Local Employment", choose **Online Soft Copy**, upload a screenshot of their GCash payment and submit.
 
 ### In the browser
 
@@ -19,34 +19,34 @@ onClick={() => {
   if (name === CLEARANCE_DOCUMENT_NAME) setIsClearanceDialogOpen(true);
 ```
 
-`setIsClearanceDialogOpen` comes from `useDialogParam("clearance-request")` (line 97), so it adds `?dialog=clearance-request` to the URL ([use-dialog-param.ts:26-35](../../src/hooks/use-dialog-param.ts#L26-L35)), and the dialog reads its open state from there. That's also how the AI assistant's form links open it.
+`setIsClearanceDialogOpen` comes from `useDialogParam("clearance-request")` (line 102), so it adds `?dialog=clearance-request` to the URL ([use-dialog-param.ts:26-35](../../src/hooks/use-dialog-param.ts#L26-L35)), and the dialog reads its open state from there. That's also how the AI assistant's form links open it.
 
-A resident without Resident Credentials never sees the tiles: lines 144-148 show a banner linking to their profile instead.
+A resident who isn't verified never sees the tiles: the portal layout sends them to `/verification` ([layout.tsx:28](../../src/app/portal/layout.tsx#L28)).
 
-**2.** [resident-document-request.tsx:249-253](../../src/components/document-request/resident-document-request.tsx#L249-L253)
+**2.** [resident-document-request.tsx:255-259](../../src/components/document-request/resident-document-request.tsx#L255-L259)
 
 ```tsx
 <ClearanceDocumentRequestDialog
   documentName={CLEARANCE_DOCUMENT_NAME}
-  open={isClearanceDialogOpen && hasResidentProfile}
+  open={isClearanceDialogOpen}
   onOpenChange={setIsClearanceDialogOpen}
 />
 ```
 
-The dialog opens. `&& hasResidentProfile` keeps it shut for a resident without credentials who arrives on a `?dialog=` link.
+The dialog opens.
 
-**3.** [clearance-document-request-form.tsx:60-63](../../src/components/document-request/forms/clearance-document-request-form.tsx#L60-L63)
+**3.** [clearance-document-request-form.tsx:71-74](../../src/components/document-request/forms/clearance-document-request-form.tsx#L71-L74)
 
 ```tsx
 } = useForm<ClearanceDocumentRequestFormValues>({
   resolver: zodResolver(clearanceDocumentRequestFormSchema),
-  defaultValues: { ...baseDefaults, ...defaultValues },
+  defaultValues: normalizeClearanceRequestValues({ ...baseDefaults, ...defaultValues }),
 });
 ```
 
-The form starts with the first purpose and **Pickup at Barangay Hall** (`baseDefaults`, lines 43-48). `defaultValues` is what the AI assistant filled in, from `useDialogPrefill` ([clearance-document-request-dialog.tsx:24](../../src/components/document-request/dialogs/clearance-document-request-dialog.tsx#L24)), and is empty when the tile opened it.
+The form starts with the first purpose and **Pickup at Barangay Hall** (`baseDefaults`, lines 48-55). `defaultValues` is what the AI assistant filled in, from `useDialogPrefill` ([clearance-document-request-dialog.tsx:24](../../src/components/document-request/dialogs/clearance-document-request-dialog.tsx#L24)), and is empty when the tile opened it.
 
-**4.** [clearance-document-request-form.tsx:69-74](../../src/components/document-request/forms/clearance-document-request-form.tsx#L69-L74)
+**4.** [clearance-document-request-form.tsx:83-92](../../src/components/document-request/forms/clearance-document-request-form.tsx#L83-L92)
 
 ```tsx
 const { data: settings } = useQuery({
@@ -54,22 +54,29 @@ const { data: settings } = useQuery({
   queryFn: () => getBarangaySettings(),
 });
 const gcashNumber = settings?.gcashNumber ?? DEFAULT_GCASH_NUMBER;
-const purposeFees = settings?.clearancePurposeFees ?? DEFAULT_CLEARANCE_PURPOSE_FEES;
+const gcashAccountName = settings?.gcashAccountName ?? DEFAULT_GCASH_ACCOUNT_NAME;
+const purposeFees = {
+  ...DEFAULT_CLEARANCE_PURPOSE_FEES,
+  ...settings?.clearancePurposeFees,
+};
 ```
 
-Loads the fees and the GCash number admins set in Barangay Settings, falling back to the defaults until they arrive. `feeLabel` (lines 76-79) puts each purpose's fee in the dropdown, or "Free" for a free purpose, and line 108 shows the amount due for the one picked.
+Loads the fees and the GCash account admins set in Barangay Settings, falling back to the defaults until they arrive. `feeLabel` (lines 98-102) puts each purpose's fee in the dropdown, or "Free" for a free purpose, and lines 140-142 show the amount due for the one picked.
 
-**5.** [clearance-document-request-form.tsx:65-67](../../src/components/document-request/forms/clearance-document-request-form.tsx#L65-L67)
+**5.** [clearance-document-request-form.tsx:76-81](../../src/components/document-request/forms/clearance-document-request-form.tsx#L76-L81)
 
 ```tsx
 const purpose = watch("purpose");
-const isFree = isFreeClearancePurpose(purpose);
+const canClaimFreeCertification = isPaidClearancePurpose(purpose);
+const eligibleForFreeCertification =
+  canClaimFreeCertification && watch("eligibleForFreeCertification");
+const feeIsWaived = isClearanceFeeWaived(purpose, eligibleForFreeCertification);
 const isPickup = watch("receiveVia") === PICKUP_DELIVERY_METHOD;
 ```
 
-These re-run whenever the resident changes the purpose or delivery method. With "Clearance for Local Employment" and Online Soft Copy, `isFree` and `isPickup` are both false:
+These re-run whenever the resident changes the purpose or delivery method. The purpose is a paid one, so the form asks whether the resident is eligible for a free certification, such as a PWD or senior citizen (lines 148-191). They aren't. With "Clearance for Local Employment" and Online Soft Copy, `feeIsWaived` and `isPickup` are both false:
 
-- Line 137 shows the receipt field, since the purpose isn't free. Line 145 leaves out "(optional)", since it isn't a pickup.
+- Line 243 shows the receipt field, since there's a fee. Lines 252-254 leave out "(optional)", since it isn't a pickup.
 
 **6.** [file-uploader.tsx:166-175](../../src/components/file-uploader.tsx#L166-L175)
 
@@ -90,20 +97,20 @@ The resident drops their screenshot on the uploader. It becomes a `MediaItem` ho
 
 Adding it also calls `readAddedReceipt` ([use-receipt-reading.ts](../../src/hooks/use-receipt-reading.ts)), which has the AI read a smaller copy of the image. `ReceiptReadingNotice` shows the amount and reference number it found. If the receipt can't be accepted, such as one for less than the fee or one that was already used, the field shows why (`getReceiptError` in [payment-receipt.ts](../../src/lib/payment-receipt.ts)) and the form doesn't submit until the resident uploads another.
 
-**7.** [clearance-document-request-form.tsx:84-87](../../src/components/document-request/forms/clearance-document-request-form.tsx#L84-L87)
+**7.** [clearance-document-request-form.tsx:107-110](../../src/components/document-request/forms/clearance-document-request-form.tsx#L107-L110)
 
 ```tsx
-onSubmit={handleSubmit((data) =>
-  // Drop a receipt uploaded before switching to a free purpose.
-  onSubmit(isFree ? { ...data, paymentReceipt: [] } : data)
-)}
+onSubmit={handleSubmit(async (data) => {
+  if (!feeIsWaived && receipt.error) return;
+  await onSubmit(normalizeClearanceRequestValues(data));
+})}
 ```
 
 **Submit Request** runs `handleSubmit`, which checks the values against `clearanceDocumentRequestFormSchema` first:
 
-- [clearance-document-request-schema.ts:18-24](../../src/schemas/clearance-document-request-schema.ts#L18-L24) A paid purpose delivered as a soft copy needs a receipt. Without one, the field shows "Upload your GCash payment receipt" and nothing is sent.
+- [clearance-document-request-schema.ts:58-68](../../src/schemas/clearance-document-request-schema.ts#L58-L68) A paid purpose delivered as a soft copy needs a receipt. Without one, the field shows "Upload your GCash payment receipt" and nothing is sent. The rest of `superRefine` (lines 70-92) requires supporting documents for a business clearance, and proof for a free certification.
 
-The values pass, so `onSubmit` runs. Line 89's `fieldset disabled={isSubmitting}` locks the form until it finishes.
+The values pass and the receipt has no problem, so `onSubmit` runs. `normalizeClearanceRequestValues` (lines 99-114 of the schema file) drops a receipt or proof added before switching to a purpose that doesn't need it. Line 112's `fieldset disabled={isSubmitting}` locks the form until it finishes.
 
 **8.** [clearance-document-request-dialog.tsx:28-34](../../src/components/document-request/dialogs/clearance-document-request-dialog.tsx#L28-L34)
 
@@ -117,30 +124,33 @@ const paymentReceipt = await Promise.all(
 );
 ```
 
-`onSubmit` is the dialog's `submitRequest` mutation (lines 26-27). It uploads each file still in the browser and swaps the `File` for the key it was stored under. `uploadFile` runs:
+`onSubmit` is the dialog's `submitRequest` mutation (lines 26-27). It uploads each file still in the browser and swaps the `File` for the key it was stored under. Lines 35-48 do the same for supporting documents and proof of eligibility, which this request has none of. `uploadFile` runs:
 
-- [storage.ts:32-36](../../src/lib/storage.ts#L32-L36) POSTs `{ prefix, name, type }` to `/api/r2`, asking where to put the file.
-- [r2/route.ts:25-26](../../src/app/api/r2/route.ts#L25-L26) On the server: a signed-out request gets 401.
-- [r2/route.ts:29-31](../../src/app/api/r2/route.ts#L29-L31) The prefix must be one listed in `storage.ts` (lines 3-26), or it gets 400.
-- [r2/route.ts:35](../../src/app/api/r2/route.ts#L35) The server makes the key: `document-requests/payment-receipts/<userId>/<random id>-<file name>`. The browser doesn't choose it, so an upload can't overwrite another file, and the user id in it shows whose file it is.
-- [r2/route.ts:36](../../src/app/api/r2/route.ts#L36) Only admins may upload under the public prefixes. This one is private.
-- [r2/route.ts:38-50](../../src/app/api/r2/route.ts#L38-L50) signs a URL that lets its holder `PUT` that one key in R2 for 60 seconds, and returns it with the key.
-- [storage.ts:39-40](../../src/lib/storage.ts#L39-L40) Back in the browser, it `PUT`s the file straight to R2 with that URL, so the file never passes through the app's server. The `PUT`'s response isn't checked, so if R2 refused it, the request is still saved with a key that points to nothing.
-- [storage.ts:41](../../src/lib/storage.ts#L41) returns the key.
+- [storage.ts:37-41](../../src/lib/storage.ts#L37-L41) POSTs `{ prefix, name, type }` to `/api/r2`, asking where to put the file.
+- [r2/route.ts:33-34](../../src/app/api/r2/route.ts#L33-L34) On the server: a signed-out request gets 401.
+- [r2/route.ts:37-39](../../src/app/api/r2/route.ts#L37-L39) The prefix must be one listed in `storage.ts` (lines 5-32), or it gets 400.
+- [r2/route.ts:43](../../src/app/api/r2/route.ts#L43) The server makes the key: `document-requests/payment-receipts/<userId>/<random id>-<file name>`. The browser doesn't choose it, so an upload can't overwrite another file, and the user id in it shows whose file it is.
+- [r2/route.ts:44-46](../../src/app/api/r2/route.ts#L44-L46) Only admins may upload under the public prefixes and the admin-only ones, such as the RBI workbook's. This one is neither.
+- [r2/route.ts:48-60](../../src/app/api/r2/route.ts#L48-L60) signs a URL that lets its holder `PUT` that one key in R2 for 60 seconds, and returns it with the key.
+- [storage.ts:45-46](../../src/lib/storage.ts#L45-L46) Back in the browser, it `PUT`s the file straight to R2 with that URL, so the file never passes through the app's server. If R2 refuses it, this throws and the request isn't saved.
+- [storage.ts:47](../../src/lib/storage.ts#L47) returns the key.
 
-**9.** [clearance-document-request-dialog.tsx:36-42](../../src/components/document-request/dialogs/clearance-document-request-dialog.tsx#L36-L42)
+**9.** [clearance-document-request-dialog.tsx:50-59](../../src/components/document-request/dialogs/clearance-document-request-dialog.tsx#L50-L59)
 
 ```tsx
-await createDocumentRequest({
+const result = await createDocumentRequest({
   documentType: "Barangay Clearance",
   purpose: data.purpose,
   paymentReceipt,
-  paymentReferenceNumber: data.paymentReferenceNumber,
+  supportingDocuments,
+  proofOfEligibility,
+  eligibleForFreeCertification: data.eligibleForFreeCertification,
   receiveVia: data.receiveVia,
 });
+return result?.error;
 ```
 
-`createDocumentRequest` is a server action, so this sends a request to the server and waits for it.
+`createDocumentRequest` is a server action, so this sends a request to the server and waits for it. The reference number isn't sent: the server reads it from the receipt itself.
 
 ### On the server
 
@@ -152,42 +162,59 @@ const { userId } = await requireSubmitter();
 
 Runs `requireSubmitter()`:
 
-- [auth.ts:31-32](../../src/lib/auth.ts#L31-L32) reads the Clerk session, and stops a signed-out request.
-- [auth.ts:33-39](../../src/lib/auth.ts#L33-L39) A resident must have a `resident_profiles` row, or it throws "Resident Credentials required". The page already checked this, but anyone can call a server action directly.
-- [auth.ts:40](../../src/lib/auth.ts#L40) returns the user id.
+- [auth.ts:33-34](../../src/lib/auth.ts#L33-L34) reads the Clerk session, and stops a signed-out request.
+- [auth.ts:35-58](../../src/lib/auth.ts#L35-L58) A resident must have a `resident_profiles` row, or it throws "Resident Credentials required". Their primary email and name must also still match a record in the RBI (`verifyResidentIdentityAgainstRBI`). The portal layout already checked that they're verified, but anyone can call a server action directly.
+- [auth.ts:59](../../src/lib/auth.ts#L59) returns the user id.
 
-**11.** [document-requests.ts:35-46](../../src/actions/document-requests.ts#L35-L46)
+**11.** [document-requests.ts:111-134](../../src/actions/document-requests.ts#L111-L134)
 
 ```ts
-await db.insert(documentRequestsTable).values({
-  documentType: data.documentType,
-  requesterId: userId,
-  // …
-  receiveVia: data.receiveVia,
-});
+validateDocumentRequestAttachments(data);
+
+const payment = await checkPayment(data);
+if ("error" in payment) return { error: payment.error };
+
+const [created] = await db
+  .insert(documentRequestsTable)
+  .values({
+    documentType: data.documentType,
+    requesterId: userId,
+    // …
+    ...payment,
+    // …
+    receiveVia: data.receiveVia,
+  })
+  // Another request used the same receipt after the check above.
+  .onConflictDoNothing()
+  .returning({ id: documentRequestsTable.id });
+if (!created) return { error: PAYMENT_REFERENCE_NUMBER_USED_ERROR };
 ```
 
-Saves the request. The requester is the session's user, not anything the browser sent. `status` defaults to Pending ([schema.ts:205](../../src/db/schema.ts#L205)), with no handler. The fee isn't stored. Submitting sends no notification and isn't audit logged.
+`validateDocumentRequestAttachments` (lines 46-86) checks the required files again. After the payment check, it saves the request. The requester is the session's user, not anything the browser sent. `status` defaults to Pending ([schema.ts:212](../../src/db/schema.ts#L212)), with no handler. The fee isn't stored. Submitting sends no notification and isn't audit logged.
 
-With a receipt, `checkPayment` runs first. It works out the purpose's fee from the settings, and `checkReceipt` ([receipt-check.ts](../../src/lib/receipt-check.ts)) has the AI read the uploaded file and applies the same rules as the form. Both look for the reference number with `findPaymentReferenceUse` ([payment-reference-check.ts](../../src/lib/payment-reference-check.ts)). A receipt that breaks a rule, or was already used for another document request or court reservation by anyone, is returned as `{ error }`, and the dialog shows it. Rejected submissions don't count, since their resident submits again with the same payment. Each table also has a unique index on the number, so of two requests sent at the same moment, only one is saved (`onConflictDoNothing`).
+`checkPayment` (lines 88-106) works out the purpose's fee from the settings, and `checkReceipt` ([receipt-check.ts](../../src/lib/receipt-check.ts)) has the AI read the uploaded file and applies the same rules as the form. Both look for the reference number with `findPaymentReferenceUse` ([payment-reference-check.ts](../../src/lib/payment-reference-check.ts)). A receipt that breaks a rule, or was already used for another document request or court reservation by anyone, is returned as `{ error }`, and the dialog shows it. Rejected submissions don't count, since their resident submits again with the same payment. Each table also has a unique index on the number, so of two requests sent at the same moment, only one is saved (`onConflictDoNothing`).
 
 The reference number is saved with the request. So are the problems the AI is less sure of, such as a recipient name that doesn't match the barangay's GCash account, in `receiptIssues`, which only admins see in the Submission Info. If the AI is unavailable, the resident is asked to try again.
 
 ### Back in the browser
 
-**12.** [clearance-document-request-dialog.tsx:44-47](../../src/components/document-request/dialogs/clearance-document-request-dialog.tsx#L44-L47)
+**12.** [clearance-document-request-dialog.tsx:61-69](../../src/components/document-request/dialogs/clearance-document-request-dialog.tsx#L61-L69)
 
 ```tsx
-onSuccess: () => {
+onSuccess: (error) => {
+  if (error) {
+    toast.error(error);
+    return;
+  }
   queryClient.invalidateQueries({ queryKey: ["document-requests"] });
   toast.success("Request submitted successfully.");
   onOpenChange(false);
 },
 ```
 
-Marks every `["document-requests"]` query stale, so **My Requests** fetches again (`getMyDocumentRequests`, [resident-document-request.tsx:120-125](../../src/components/document-request/resident-document-request.tsx#L120-L125)) and the new request shows at the top as Pending. `onOpenChange(false)` removes `?dialog=` from the URL, which closes the dialog.
+If step 11 returned an error, such as a refused receipt, the toast shows it and the dialog stays open. It didn't, so this marks every `["document-requests"]` query stale, so **My Requests** fetches again (`getMyDocumentRequests`, [resident-document-request.tsx:127-132](../../src/components/document-request/resident-document-request.tsx#L127-L132)) and the new request shows at the top as Pending. `onOpenChange(false)` removes `?dialog=` from the URL, which closes the dialog.
 
-If anything in steps 8-11 threw, lines 49-51 show "Failed to submit request. Please try again." and the dialog stays open with the resident's entries. A receipt already uploaded in step 8 stays in R2 with nothing pointing to it, which is harmless (see [File storage](../file-storage.md)).
+If anything in steps 8-11 threw, lines 70-72 show "Failed to submit request. Please try again." and the dialog stays open with the resident's entries. A receipt already uploaded in step 8 stays in R2 with nothing pointing to it, which is harmless.
 
 ## Marking it Processing
 
@@ -243,7 +270,7 @@ async function reviewNext() {
       request={request}
 ```
 
-The first two tabs show the request and the requester. Admins also get **Set Status** while the request is Pending or Processing (`canSetStatus`, line 93). With `forceMount`, a half-typed reason is still there after going back to check the receipt. If the request itself changes, the `key` on line 130 starts the tabs over with empty forms.
+The first two tabs show the request and the requester. Admins also get **Set Status** while the request is Pending or Processing (`canSetStatus`, line 94). With `forceMount`, a half-typed reason is still there after going back to check the receipt. If the request itself changes, the `key` on line 127 starts the tabs over with empty forms.
 
 The tab also has **Skip for now** if the request was opened from the banner and isn't the only one left. `onSkip` ([use-review-queue.ts:97-103](../../src/hooks/use-review-queue.ts#L97-L103)) adds it to `seenIds` and opens the next one, without saving anything.
 
@@ -397,9 +424,9 @@ The form's message is already filled in with "Your Barangay Clearance request is
 const uploaded = await uploadAddedFiles(attachments, uploadPrefix(status));
 ```
 
-Uploads the PDF under `document-requests/pickup-attachments`. `uploadAddedFiles` ([storage.ts:49-60](../../src/lib/storage.ts#L49-L60)) uploads each new file the same way as the receipt in step 8.
+Uploads the PDF under `document-requests/pickup-attachments`. `uploadAddedFiles` ([storage.ts:50-61](../../src/lib/storage.ts#L50-L61)) uploads each new file the same way as the receipt in step 8.
 
-**25.** The hook calls the same server action as in step 16, this time with `details`: the message and the uploaded file. If the server returns an error, line 48 deletes the file it just uploaded, because trying again uploads it again.
+**25.** The hook calls the same server action as in step 16, this time with `details`: the message and the uploaded file. If the server returns an error, line 51 deletes the file it just uploaded, because trying again uploads it again.
 
 ### On the server
 
@@ -443,7 +470,7 @@ const { data: fetchedRequest } = useQuery({
 
 `useViewParam` reads `12` from `?view=` ([use-view-param.ts:24-26](../../src/hooks/use-view-param.ts#L24-L26)), and the query fetches that request. On the server, `getDocumentRequestById` ([document-requests.ts:283-292](../../src/actions/document-requests.ts#L283-L292)) adds `requesterId = <the user>` for residents (line 288), so a resident can't open someone else's request by changing the number.
 
-**30.** [resident-document-request.tsx:129](../../src/components/document-request/resident-document-request.tsx#L129) and [lines 270-272](../../src/components/document-request/resident-document-request.tsx#L270-L272)
+**30.** [resident-document-request.tsx:136](../../src/components/document-request/resident-document-request.tsx#L136) and [lines 281-283](../../src/components/document-request/resident-document-request.tsx#L281-L283)
 
 ```tsx
 const viewedRequest = myRequests.find((request) => request.id === viewId) ?? fetchedRequest;
@@ -453,7 +480,7 @@ const viewedRequest = myRequests.find((request) => request.id === viewId) ?? fet
 )}
 ```
 
-Uses the request from **My Requests** if it's already loaded, or the fetched one, and opens its Submission Info dialog. Clicking the row in **My Requests** sets `?view=12` too (line 202), and lands here the same way.
+Uses the request from **My Requests** if it's already loaded, or the fetched one, and opens its Submission Info dialog. Clicking the row in **My Requests** sets `?view=12` too (line 208), and lands here the same way.
 
 **31.** [view-document-request-dialog.tsx:100-108](../../src/components/document-request/dialogs/view-document-request-dialog.tsx#L100-L108)
 
@@ -469,16 +496,16 @@ useEffect(() => {
 }, [shouldClaimSoftCopy, claimSoftCopy]);
 ```
 
-The dialog is open, the viewer is the requester, and it's a Ready for Pickup soft copy, so opening it counts as receiving it. Once the dialog has rendered, the effect calls `claimSoftCopy`, which calls the server action (line 72). An admin opening the same dialog doesn't claim it.
+The dialog is open, the viewer is the requester, and it's a Ready for Pickup soft copy, so opening it counts as receiving it. Once the dialog has rendered, the effect calls `claimSoftCopy`, which calls the server action (line 97). An admin opening the same dialog doesn't claim it.
 
 ### On the server
 
-**32.** [document-requests.ts:343-353](../../src/actions/document-requests.ts#L343-L353)
+**32.** [document-requests.ts:528-538](../../src/actions/document-requests.ts#L528-L538)
 
 ```ts
 await db
   .update(documentRequestsTable)
-  .set({ status: "Claimed", claimedAt: new Date(), updatedAt: new Date() })
+  .set({ status: "Claimed", readyForPickupAt: null, claimedAt: new Date(), updatedAt: new Date() })
   .where(
     and(
       eq(documentRequestsTable.id, id),
@@ -493,9 +520,9 @@ Marks it Claimed, but only if it's still the caller's own Ready for Pickup soft 
 
 ### Back in the browser
 
-**33.** [view-document-request-dialog.tsx:73](../../src/components/document-request/dialogs/view-document-request-dialog.tsx#L73) `onSuccess` marks `["document-requests"]` stale. Both queries in step 29 fetch again, so the dialog and **My Requests** show Claimed, and `shouldClaimSoftCopy` is now false, so the effect doesn't run again.
+**33.** [view-document-request-dialog.tsx:98](../../src/components/document-request/dialogs/view-document-request-dialog.tsx#L98) `onSuccess` marks `["document-requests"]` stale. Both queries in step 29 fetch again, so the dialog and **My Requests** show Claimed, and `shouldClaimSoftCopy` is now false, so the effect doesn't run again.
 
-**34.** [view-document-request-dialog.tsx:242-256](../../src/components/document-request/dialogs/view-document-request-dialog.tsx#L242-L256)
+**34.** [view-document-request-dialog.tsx:242-260](../../src/components/document-request/dialogs/view-document-request-dialog.tsx#L242-L260)
 
 ```tsx
 {(request.pickupMessage || pickupAttachments.length > 0) && (
@@ -507,12 +534,13 @@ Marks it Claimed, but only if it's still the caller's own Ready for Pickup soft 
         <MediaPreviewList items={pickupAttachments} />
 ```
 
-The **Ready for Pickup** box shows the admin's message and the PDF. Its link is `fetchFile(key)` ([storage.ts:44-46](../../src/lib/storage.ts#L44-L46)), `/api/r2?key=…`. Opening it runs [r2/route.ts:53-73](../../src/app/api/r2/route.ts#L53-L73): a private key needs a signed-in user, and the route redirects to an R2 link signed for an hour.
+The **Ready for Pickup** box shows the admin's message and the PDF. Its link is `fetchFile(key)` ([storage.ts:63-65](../../src/lib/storage.ts#L63-L65)), `/api/r2?key=…`. Opening it runs [r2/route.ts:63-85](../../src/app/api/r2/route.ts#L63-L85): a private key needs a signed-in user, and the route redirects to an R2 link signed for an hour.
 
 ## Other paths
 
 - **Pickup instead of a soft copy.** At step 5, `isPickup` is true. The receipt is optional, since the resident can pay at the hall. Opening Submission Info doesn't claim a pickup. Instead, when the resident collects it, the admin picks **Set status → Claimed** in the actions menu: step 18 sets `claimedAt` (line 484) and, with no `details`, keeps the pickup message and attachments (line 491).
+- **Expiring.** Step 18 sets `readyForPickupAt` for a pickup (lines 482-483). Once a day, a Vercel cron calls [expire-document-requests/route.ts](../../src/app/api/cron/expire-document-requests/route.ts), which sets every pickup that has been Ready for Pickup for 7 days to Expired. Soft copies don't expire. The resident isn't notified.
 - **Rejecting.** In the **Set Status** tab, Rejected works like steps 23-25 with a required reason, optional attachments and the `document-requests/rejection-attachments` prefix. Step 18 saves them as `rejectionReason` and `rejectionAttachments` (lines 493-497).
 - **From the actions menu.** The ⋯ menu of each row in the table also has **Set status**, even for finished requests, which have no **Set Status** tab. It lists every status but Expired, and Claimed only for a pickup that's Ready for Pickup, since a soft copy is claimed when the resident opens it (step 31). Ready for Pickup and Rejected open their own dialogs, with the same forms. Everything saves through `useSetDocumentRequestStatus`, so step 17 also refuses a change made from an outdated table.
-- **Leaving Ready for Pickup, Claimed or Rejected.** `useSaveStatus` deletes that status's attachments from R2 once the status has changed (`replacedFiles` in `useSetDocumentRequestStatus`), through `DELETE /api/r2` ([r2/route.ts:85-106](../../src/app/api/r2/route.ts#L85-L106)), which lets admins delete any key. Step 18 clears the message. A rejected request can't leave Rejected if its payment reference number was used for another submission since ([document-requests.ts:469-475](../../src/actions/document-requests.ts#L469-L475)).
+- **Leaving Ready for Pickup, Claimed or Rejected.** `useSaveStatus` deletes that status's attachments from R2 once the status has changed (`replacedFiles` in `useSetDocumentRequestStatus`), through `DELETE /api/r2` ([r2/route.ts:87-108](../../src/app/api/r2/route.ts#L87-L108)), which lets admins delete any key. Step 18 clears the message. A rejected request can't leave Rejected if its payment reference number was used for another submission since ([document-requests.ts:469-475](../../src/actions/document-requests.ts#L469-L475)).
 - **Deleting.** `deleteDocumentRequest` ([document-requests.ts:397-427](../../src/actions/document-requests.ts#L397-L427)) lets the requester delete their own Pending request and admins delete any. Only an admin's delete notifies the requester (`notifyDeletion` skips the person deleting) and is audit logged.

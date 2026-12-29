@@ -3,19 +3,22 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import type { UseChatHelpers } from "@ai-sdk/react";
-import { isToolUIPart, type UIMessage } from "ai";
+import { useQuery } from "@tanstack/react-query";
+import { getToolName, isToolUIPart, type UIMessage } from "ai";
 import {
   ArrowRightIcon,
   BotIcon,
   ClipboardListIcon,
   EyeIcon,
   FileTextIcon,
+  HandHeartIcon,
   LightbulbIcon,
   MegaphoneIcon,
   MessageSquareWarningIcon,
   SportShoeIcon,
   SquarePenIcon,
   StoreIcon,
+  TriangleAlertIcon,
   UsersIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -33,16 +36,30 @@ import {
   usePromptInputController,
   type PromptInputMessage,
 } from "@/components/ai-elements/prompt-input";
+import { getMessageText } from "@/features/assistant/context/message-utils";
+import { PortalActionCard, portalActionPreviewQuery } from "@/features/assistant/ui/portal-action-card";
 import { VoiceInputButton } from "@/features/assistant/ui/voice-input-button";
 import { Button } from "@/components/ui/button";
+import {
+  isPortalActionName,
+  type PortalActionName,
+  type PortalActionOutput,
+} from "@/features/assistant/portal-actions/catalog";
 import { DIALOG_SEARCH_PARAM } from "@/features/assistant/portal-dialogs";
 import { isPortalHref, PORTAL_NAVIGATION_TARGETS } from "@/features/assistant/portal-navigation";
+import { isRejectedReply } from "@/features/assistant/rejections";
 
-function getMessageText(message: UIMessage): string {
-  return message.parts
-    .filter((part) => part.type === "text")
-    .map((part) => part.text)
-    .join("");
+// The part's action call, or null if it's anything else, or an action still being written.
+function getActionCall(part: UIMessage["parts"][number] | undefined) {
+  if (!part || !isToolUIPart(part) || (part.state !== "input-available" && part.state !== "output-available")) return null;
+  const name = getToolName(part);
+  if (!isPortalActionName(name)) return null;
+  return { name, toolCallId: part.toolCallId, input: part.input, output: part.output as PortalActionOutput | undefined };
+}
+
+// The parts with something to show, in order: text, and the cards of actions.
+function getVisibleParts(message: UIMessage) {
+  return message.parts.filter((part) => (part.type === "text" ? part.text.trim() : getActionCall(part)));
 }
 
 // The reply's links to portal pages (../tools/shared/links.ts) show as buttons: to a form, to
@@ -78,18 +95,19 @@ const RESIDENT_SUGGESTED_PROMPTS: SuggestedPrompt[] = [
   { icon: FileTextIcon, text: "Paano mag-request ng barangay clearance?" },
   { icon: MessageSquareWarningIcon, text: "Gusto kong mag-file ng complaint tungkol sa sirang streetlight." },
   { icon: ClipboardListIcon, text: "Ano na ang status ng mga document request ko?" },
+  { icon: HandHeartIcon, text: "Kasama ba ako sa ayuda?" },
+  { icon: SquarePenIcon, text: "Mag-request ng Certificate of Residency para sa akin." },
   { icon: SportShoeIcon, text: "Bakante ba ang court sa Sabado ng gabi?" },
-  { icon: MegaphoneIcon, text: "May brownout o water interruption ba ngayong linggo?" },
   { icon: StoreIcon, text: "Saan ang pinakamalapit na karinderya?" },
 ];
 
 const ADMIN_SUGGESTED_PROMPTS: SuggestedPrompt[] = [
   { icon: ClipboardListIcon, text: "Ano ang kailangan kong asikasuhin ngayon?" },
-  { icon: FileTextIcon, text: "Ilan ang pending na document requests?" },
+  { icon: FileTextIcon, text: "Ipakita ang mga pending na document request." },
   { icon: MessageSquareWarningIcon, text: "Ilang high-priority complaints ang open?" },
-  { icon: MegaphoneIcon, text: "Gusto kong mag-post ng announcement." },
-  { icon: EyeIcon, text: "Gusto kong mag-post ng bagong transparency project." },
-  { icon: UsersIcon, text: "Saan ko pwedeng i-manage ang mga user account?" },
+  { icon: MegaphoneIcon, text: "Mag-draft ng announcement tungkol sa clean-up drive." },
+  { icon: HandHeartIcon, text: "Ilan na ang naka-claim ng ayuda?" },
+  { icon: UsersIcon, text: "Ilan ang senior citizens sa bawat purok?" },
 ];
 
 // Rendered in place of the Conversation rather than inside it, since the Conversation sticks to
@@ -176,21 +194,43 @@ function PromptInputMic() {
 
 type ChatPanelProps = Pick<UseChatHelpers<UIMessage>, "messages" | "sendMessage" | "status" | "stop"> & {
   isAdmin: boolean;
+  // Whether an action the user confirmed is still being saved.
+  isConfirming: boolean;
+  onConfirmAction: (call: { name: PortalActionName; toolCallId: string; input: unknown; updatedAt?: Date }) => void;
+  onCancelAction: (name: PortalActionName, toolCallId: string) => void;
   // Called when one of the reply's buttons is clicked, so the chat widget can get out of the way.
   onNavigate: () => void;
 };
 
-export function ChatPanel({ messages, sendMessage, status, stop, isAdmin, onNavigate }: ChatPanelProps) {
+export function ChatPanel({
+  messages,
+  sendMessage,
+  status,
+  stop,
+  isAdmin,
+  isConfirming,
+  onConfirmAction,
+  onCancelAction,
+  onNavigate,
+}: ChatPanelProps) {
   const isResponding = status === "submitted" || status === "streaming";
 
   // The typing indicator shows while the reply has no text coming in: before its first word and
-  // while a tool runs between steps. The stream also ends at a getUserLocation call and resumes once
-  // the browser answers it (ai-assistant-widget.tsx), so it shows during that wait too.
+  // while a tool runs between steps. The stream also ends at a call the browser answers
+  // (assistant-widget.tsx), so it shows while the location or an action's card is loading too.
   const lastMessage = messages.at(-1);
   const lastPart = lastMessage?.role === "assistant" ? lastMessage.parts.at(-1) : undefined;
   const isGettingLocation =
     lastPart?.type === "tool-getUserLocation" && isToolUIPart(lastPart) && lastPart.state === "input-available";
-  const isTyping = (isResponding && lastPart?.type !== "text") || isGettingLocation;
+  const lastAction = getActionCall(lastPart);
+  const { data: lastPreview } = useQuery({
+    ...portalActionPreviewQuery(lastAction?.toolCallId ?? "", lastAction?.name ?? "", lastAction?.input),
+    enabled: false,
+  });
+  const isWaitingForUser = !!lastAction && !lastAction.output && !!lastPreview && "preview" in lastPreview;
+  const isLoadingCard = !!lastAction && !lastAction.output && !lastPreview;
+  const isTyping =
+    (isResponding && lastPart?.type !== "text" && !isWaitingForUser) || isGettingLocation || isLoadingCard;
 
   const handleSubmit = (message: PromptInputMessage) => {
     if (!message.text.trim()) return;
@@ -208,25 +248,65 @@ export function ChatPanel({ messages, sendMessage, status, stop, isAdmin, onNavi
         <Conversation className="-mx-6 flex-1 px-6">
           <ConversationContent>
             {messages.map((message) => {
-              const text = getMessageText(message);
+              const parts = getVisibleParts(message);
               // A reply that has only called tools so far has nothing to show. The typing indicator stands in for it.
-              if (!text) return null;
+              if (parts.length === 0) return null;
+
+              if (isRejectedReply(message)) {
+                return (
+                  <Message from="assistant" key={message.id}>
+                    <div className="flex gap-2.5 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm">
+                      <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-destructive" />
+                      <div className="space-y-1">
+                        <p className="font-medium">Message not accepted</p>
+                        <p className="text-muted-foreground">{getMessageText(message)}</p>
+                      </div>
+                    </div>
+                  </Message>
+                );
+              }
 
               return (
                 <Message from={message.role} key={message.id}>
-                  <MessageContent>
-                    <MessageResponse
-                      components={{
-                        a: ({ href, children }) => (
-                          <AssistantLink href={href} onNavigate={onNavigate}>
-                            {children}
-                          </AssistantLink>
-                        ),
-                      }}
-                    >
-                      {text}
-                    </MessageResponse>
-                  </MessageContent>
+                  {parts.map((part, index) => {
+                    const action = getActionCall(part);
+                    if (action) {
+                      const { name, toolCallId, input } = action;
+                      return (
+                        <PortalActionCard
+                          {...action}
+                          isConfirming={isConfirming}
+                          key={toolCallId}
+                          onCancel={() => onCancelAction(name, toolCallId)}
+                          onConfirm={({ fields, updatedAt }) =>
+                            onConfirmAction({
+                              name,
+                              toolCallId,
+                              input: { ...(input as Record<string, unknown>), ...fields },
+                              updatedAt,
+                            })
+                          }
+                        />
+                      );
+                    }
+                    return (
+                      part.type === "text" && (
+                        <MessageContent key={index}>
+                          <MessageResponse
+                            components={{
+                              a: ({ href, children }) => (
+                                <AssistantLink href={href} onNavigate={onNavigate}>
+                                  {children}
+                                </AssistantLink>
+                              ),
+                            }}
+                          >
+                            {part.text}
+                          </MessageResponse>
+                        </MessageContent>
+                      )
+                    );
+                  })}
                 </Message>
               );
             })}
@@ -243,13 +323,13 @@ export function ChatPanel({ messages, sendMessage, status, stop, isAdmin, onNavi
       <PromptInputProvider>
         <PromptInput onSubmit={handleSubmit}>
           <PromptInputBody>
-            <PromptInputTextarea placeholder="Ask about barangay services..." />
+            <PromptInputTextarea placeholder="Ask or request something..." />
           </PromptInputBody>
           <PromptInputFooter>
             <PromptInputTools>
               <PromptInputMic />
             </PromptInputTools>
-            <PromptInputSubmit onStop={stop} status={status} />
+            <PromptInputSubmit disabled={isConfirming} onStop={stop} status={status} />
           </PromptInputFooter>
         </PromptInput>
       </PromptInputProvider>

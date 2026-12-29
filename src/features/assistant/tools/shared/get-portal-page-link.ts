@@ -8,22 +8,7 @@ import {
 } from "@/features/assistant/portal-navigation";
 import { markdownLink } from "@/features/assistant/tools/shared/links";
 
-const PAGE_IDS = [
-  "document-request",
-  "complaint",
-  "court-reservation",
-  "community-hub",
-  "news",
-  "transparency",
-  "how-to",
-  "about-us",
-  "my-profile",
-  "notifications",
-  "analytics",
-  "user-management",
-  "barangay-settings",
-  "audit-logs",
-] as const satisfies readonly PortalNavigationTargetId[];
+const PAGE_IDS = Object.keys(PORTAL_NAVIGATION_TARGETS) as [PortalNavigationTargetId, ...PortalNavigationTargetId[]];
 
 export function buildGetPortalPageLinkTool(audience: PortalAudience, userId: string) {
   const pageList = PAGE_IDS

@@ -24,8 +24,8 @@ const sections = [
   { id: "documents", label: "Clearances & certificates" },
   { id: "solo-parent", label: "Solo Parent ID renewal" },
   { id: "ayuda", label: "Ayuda distribution" },
-  { id: "services", label: "Other services" },
   { id: "vawc", label: "VAWC & protection" },
+  { id: "services", label: "Other services" },
 ];
 
 // Clears the sticky header when a link above jumps to the section.
@@ -165,15 +165,6 @@ export default async function HowToGuide() {
         </FeatureCard>
       </section>
 
-      <section id="services" className={sectionClassName}>
-        <SectionHeading
-          title="Other"
-          highlight="Services"
-          description="Walk in to settle a dispute, borrow equipment or ask for barangay records."
-        />
-        <GuideAccordion guides={SERVICE_GUIDES} />
-      </section>
-
       <section id="vawc" className={sectionClassName}>
         <SectionHeading
           title="VAWC &"
@@ -250,6 +241,15 @@ export default async function HowToGuide() {
             </div>
           </div>
         </FeatureCard>
+      </section>
+
+      <section id="services" className={sectionClassName}>
+        <SectionHeading
+          title="Other"
+          highlight="Services"
+          description="Walk in to settle a dispute, borrow equipment or ask for barangay records."
+        />
+        <GuideAccordion guides={SERVICE_GUIDES} />
       </section>
 
       <p className="border-t border-border pt-6 text-center text-sm text-pretty text-muted-foreground">

@@ -66,7 +66,7 @@
   --primary: oklch(0.457 0.131 262.5);
   --primary-foreground: oklch(0.985 0 0);
   /* Brand-blue surfaces on the About Us page (hero, mission and vision, officials' nameplates) and
-     the admins' review banner, always paired with --primary-foreground text. */
+     the portal's submission page banners, always paired with --primary-foreground text. */
   --nameplate: var(--primary);
   /* Deep navy of the public site's hotline bar, footer and dark feature cards. */
   --primary-deep: oklch(0.25 0.063 262.5);

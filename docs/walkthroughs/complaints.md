@@ -1,22 +1,25 @@
 # Complaints, line by line
 
-This traces the code behind [complaints](../features/complaints.md) in the order it runs, jumping between files when the code does. It covers a resident filing a complaint (the AI picks its category and priority, and the app looks for complaints already filed nearby), a second resident following that complaint instead of filing their own, and an admin resolving it, which notifies both of them.
+This traces the code behind complaints in the order it runs, jumping between files when the code does. It covers a resident filing a complaint (the AI picks its category and priority, and the app looks for complaints already filed nearby), a second resident following that complaint instead of filing their own, and an admin resolving it, which notifies both of them.
 
-Line numbers are as of November 4, 2026, except in "Resolving it" and "Generating a response plan", which are as of December 28, 2026. If they've shifted, search for the quoted code.
+Line numbers are as of December 29, 2026. If they've shifted, search for the quoted code.
 
 ## Filing a complaint
 
-The resident has saved their Resident Credentials. On `/portal/complaint`, they tap **File a Complaint**, enter "Clogged drainage" and a description, tap the spot on the map, add a photo and submit. Nobody has reported anything near it.
+The resident is verified. On `/portal/complaint`, they tap **File a Complaint**, enter "Clogged drainage" and a description, tap the spot on the map, add a photo and submit. Nobody has reported anything near it.
 
 ### In the browser
 
-**1.** [resident-complaint.tsx:29](../../src/components/complaint/resident-complaint.tsx#L29)
+**1.** [resident-complaint.tsx:29-32](../../src/components/complaint/resident-complaint.tsx#L29-L32)
 
 ```tsx
-<Button onClick={() => setIsReportDialogOpen(true)} className="gap-2">
+<Button
+  onClick={() => setIsReportDialogOpen(true)}
+  className="gap-2 bg-white text-primary-deep hover:bg-white/90"
+>
 ```
 
-`setIsReportDialogOpen` comes from `useDialogParam("report-complaint")` (line 15), so it adds `?dialog=report-complaint` to the URL, and line 60 opens `ReportComplaintDialog` with `open={isReportDialogOpen && hasResidentProfile}`. A resident without Resident Credentials sees a banner instead of the button (lines 30-34).
+`setIsReportDialogOpen` comes from `useDialogParam("report-complaint")` (line 10), so it adds `?dialog=report-complaint` to the URL, and line 40 opens `ReportComplaintDialog` with it. A resident who isn't verified never gets here: the portal layout sends them to `/verification` ([layout.tsx:28](../../src/app/portal/layout.tsx#L28)).
 
 **2.** [complaint-form.tsx:38-41](../../src/components/complaint/forms/complaint-form.tsx#L38-L41)
 
@@ -27,7 +30,7 @@ The resident has saved their Resident Credentials. On `/portal/complaint`, they 
 });
 ```
 
-The form starts empty (`baseDefaults`, lines 20-24), unless the AI assistant's link filled in the subject or description ([report-complaint-dialog.tsx:58](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L58), passed in at line 136). There's no category or priority field: the AI picks them in step 12.
+The form starts empty (`baseDefaults`, lines 21-25), unless the AI assistant's link filled in the subject or description ([report-complaint-dialog.tsx:49](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L49), passed in at line 124). There's no category or priority field: the AI picks them in step 12.
 
 **3.** [map-picker.tsx:92-94](../../src/components/map-picker.tsx#L92-L94)
 
@@ -48,12 +51,15 @@ onChange({ coordinates, address });
 
 Asks Google's Geocoder for the address at those coordinates ([geocoding.ts:12-15](../../src/lib/geocoding.ts#L12-L15)), then sets the form's `location` to `{ coordinates, address }`. If the lookup fails, the address is empty and the location still counts.
 
-**5.** [complaint-form.tsx:81-86](../../src/components/complaint/forms/complaint-form.tsx#L81-L86)
+**5.** [complaint-form.tsx:85-93](../../src/components/complaint/forms/complaint-form.tsx#L85-L93)
 
 ```tsx
-<FileUploader
+<FileUploadField
+  label="Evidence"
+  description="Upload photos or videos that support your complaint."
   files={field.value}
   onFilesChange={field.onChange}
+  error={fieldState.error}
   maxFiles={5}
   accept={["images", "videos"]}
 />
@@ -67,7 +73,7 @@ The photo is kept in the browser as a `MediaItem` holding the `File`, the same a
 <form onSubmit={handleSubmit(onSubmit)}>
 ```
 
-**Submit Complaint** checks the values against `complaintFormSchema` ([complaint-schema.ts:54-61](../../src/schemas/complaint-schema.ts#L54-L61)): a subject of at least 3 characters, a description of at least 10, a location, and at most 5 files. They pass, so it calls `onSubmit`, which is [report-complaint-dialog.tsx:137-138](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L137-L138), `await submitComplaint(data)`.
+**Submit Complaint** checks the values against `complaintFormSchema` ([complaint-schema.ts:54-61](../../src/schemas/complaint-schema.ts#L54-L61)): a subject of at least 3 characters, a description of at least 10, a location, and at most 5 files. They pass, so it calls `onSubmit`, which is [report-complaint-dialog.tsx:125-126](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L125-L126), `await submitComplaint(data)`.
 
 **7.** [report-complaint-dialog.tsx:65-66](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L65-L66)
 
@@ -149,7 +155,7 @@ const { object } = await generateObject({
   prompt: `You are triaging a resident complaint submitted to a Philippine barangay (village) administrative office. …
 ```
 
-`createComplaint` first runs `requireSubmitter`, which stops a signed-out caller, or a resident without Resident Credentials ([auth.ts:30-41](../../src/lib/auth.ts#L30-L41)). Then it calls `analyzeComplaint`, which sends the subject and description to `gpt-6-luna` ([openai.ts:5](../../src/lib/openai.ts#L5)). `generateObject` makes the reply fit `complaintInsightsSchema` ([complaint-schema.ts:21-24](../../src/schemas/complaint-schema.ts#L21-L24)): one of the categories and one of Low, Medium, High or Urgent. The rubric in the prompt bases the priority on what happened, not on how upset the resident sounds. For a clogged drain it returns something like `{ category: "Sanitation", priority: "Medium" }`. If the AI call fails, nothing is saved (see step 14).
+`createComplaint` first runs `requireSubmitter`, which stops a signed-out caller, or a resident whose name and email no longer match the RBI ([auth.ts:32-60](../../src/lib/auth.ts#L32-L60)). Then it calls `analyzeComplaint`, which sends the subject and description to `gpt-6-luna` ([openai.ts:5](../../src/lib/openai.ts#L5)). `generateObject` makes the reply fit `complaintInsightsSchema` ([complaint-schema.ts:21-24](../../src/schemas/complaint-schema.ts#L21-L24)): one of the categories and one of Low, Medium, High or Urgent. The rubric in the prompt bases the priority on what happened, not on how upset the resident sounds. For a clogged drain it returns something like `{ category: "Sanitation", priority: "Medium" }`. If the AI call fails, nothing is saved (see step 14).
 
 The priority decides a complaint's place in the admins' review queue (step 22), so it's worked out here instead of being accepted from the browser. An edit runs the same check again.
 
@@ -166,11 +172,11 @@ await db.insert(complaintsTable).values({
 });
 ```
 
-Saves the complaint, with the session's user as the complainant and the AI's category and priority. `status` defaults to Pending ([schema.ts:225](../../src/db/schema.ts#L225)). Filing sends no notification and isn't audit logged.
+Saves the complaint, with the session's user as the complainant and the AI's category and priority. `status` defaults to Pending ([schema.ts:247](../../src/db/schema.ts#L247)). Filing sends no notification and isn't audit logged.
 
 ### Back in the browser
 
-**14.** [report-complaint-dialog.tsx:57-61](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L57-L61), then [lines 66-70](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L66-L70)
+**14.** [report-complaint-dialog.tsx:57-61](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L57-L61), then [lines 72-74](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L72-L74)
 
 ```tsx
 function handleCreated() {
@@ -180,7 +186,7 @@ function handleCreated() {
 }
 ```
 
-`onSuccess` gets `null` from step 10, so it calls `handleCreated`. **My Complaints** fetches again and shows the complaint as Pending, and the dialog closes. If anything in steps 7-13 threw, lines 88-90 show "Failed to submit complaint. Please try again." and the form keeps what the resident entered.
+`onSuccess` gets `null` from step 10, so it calls `handleCreated`. **My Complaints** fetches again and shows the complaint as Pending, and the dialog closes. If anything in steps 7-13 threw, lines 76-78 show "Failed to submit complaint. Please try again." and the form keeps what the resident entered.
 
 ## Following an existing complaint
 
@@ -194,7 +200,7 @@ A second resident reports the same drain, and taps a spot 40 m from the first co
 if (matches.length > 0) return { data, matches };
 ```
 
-Returns before anything is uploaded or created, holding the resident's entries, the AI's answer and the matches.
+Returns before anything is uploaded or created, holding the resident's entries and the matches.
 
 **16.** [report-complaint-dialog.tsx:72-73](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L72-L73)
 
@@ -205,9 +211,9 @@ onSuccess: (submission) => {
 
 `pending` is set, and the dialog re-renders:
 
-- [report-complaint-dialog.tsx:123](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L123) The title becomes "Is this the same issue?".
-- [report-complaint-dialog.tsx:134](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L134) The form is hidden, not removed, so **Back** returns to it with what the resident typed.
-- [report-complaint-dialog.tsx:146](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L146) Each match shows its subject, status, description, address, distance (rounded to 10 m), category and filing date. It doesn't show who filed it.
+- [report-complaint-dialog.tsx:111](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L111) The title becomes "Is this the same issue?".
+- [report-complaint-dialog.tsx:122](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L122) The form is hidden, not removed, so **Back** returns to it with what the resident typed.
+- [report-complaint-dialog.tsx:134](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L134) Each match shows its subject, status, description, address, distance (rounded to 10 m), category and filing date. It doesn't show who filed it.
 
 **17.** [report-complaint-dialog.tsx:158](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L158)
 
@@ -215,7 +221,7 @@ onSuccess: (submission) => {
 onClick={() => follow(match.id)}
 ```
 
-The resident taps **This is the same issue**, which calls `followComplaint` (lines 105-106).
+The resident taps **This is the same issue**, which calls `followComplaint` (line 94).
 
 ### On the server
 
@@ -264,8 +270,8 @@ The complaint shows in their list read-only. Its actions menu offers **Remove fr
 
 ### The other choices
 
-- **Submit as New Complaint** ([report-complaint-dialog.tsx:186](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L186)) calls `createWithEvidence` with the held entries, which runs steps 11-14.
-- **Back** ([report-complaint-dialog.tsx:183](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L183)) clears `pending`, which shows the form again.
+- **Submit as New Complaint** ([report-complaint-dialog.tsx:174](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L174)) calls `createWithEvidence` with the held entries, which runs steps 11-14.
+- **Back** ([report-complaint-dialog.tsx:171](../../src/components/complaint/dialogs/report-complaint-dialog.tsx#L171)) clears `pending`, which shows the form again.
 
 ## Resolving it
 
@@ -295,7 +301,7 @@ Runs the banner, the dialog it opens and the prompt for the next complaint. All 
 />
 ```
 
-Admins get the **Set Status** tab while the complaint is Pending or In Progress (`canSetStatus`, [line 96](../../src/components/complaint/dialogs/view-complaint-dialog.tsx#L96)). Resolved needs a message for the complainant, so choosing it shows this form. `complaintResolutionSchema` ([complaint-resolution-schema.ts:5-6](../../src/schemas/complaint-resolution-schema.ts#L5-L6)) requires the message, and the attachments are optional. The admin writes what was done and adds a photo of the cleared drain. Dismissed has a form for a reason, and In Progress only a button.
+Admins get the **Set Status** tab while the complaint is Pending or In Progress (`canSetStatus`, [line 96](../../src/components/complaint/dialogs/view-complaint-dialog.tsx#L96)). Resolved needs a message for the complainant, so choosing it shows this form. `complaintResolutionFormSchema` ([complaint-resolution-schema.ts:5-6](../../src/schemas/complaint-resolution-schema.ts#L5-L6)) requires the message, and the attachments are optional. The admin writes what was done and adds a photo of the cleared drain. Dismissed has a form for a reason, and In Progress only a button.
 
 **24.** [use-save-status.ts:43-53](../../src/hooks/use-save-status.ts#L43-L53)
 

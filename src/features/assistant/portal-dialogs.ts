@@ -5,6 +5,7 @@ import {
   ADDITIONAL_TRANSACTION_PURPOSES,
   ADDITIONAL_TRANSACTIONS_DELIVERY_METHODS,
 } from "@/schemas/additional-transactions-document-request-schema";
+import { AYUDA_RECIPIENTS } from "@/schemas/ayuda-schema";
 import { BUSINESS_CATEGORIES } from "@/schemas/business-schema";
 import { CLEARANCE_DELIVERY_METHODS, CLEARANCE_PURPOSES } from "@/schemas/clearance-document-request-schema";
 import { INDIGENCY_DELIVERY_METHODS, INDIGENCY_REQUEST_PURPOSES } from "@/schemas/indigency-document-request-schema";
@@ -171,6 +172,7 @@ export const PORTAL_DIALOG_TARGETS = {
     prefill: z.object({
       name: z.string(),
       assistance: z.string().describe('what each beneficiary receives, e.g. "5 kg of rice"'),
+      givenTo: z.enum(AYUDA_RECIPIENTS).describe('who gets one, e.g. "per household" is Household'),
       description: z.string(),
       venue: z.string(),
     }),

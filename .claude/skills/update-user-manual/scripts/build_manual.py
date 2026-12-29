@@ -72,8 +72,8 @@ H3 = style("Question", 10.8, 14, NAVY, True, spaceBefore=12, spaceAfter=3, keepW
 CELL = style("Cell", 8.5, 12)
 CELL_HEAD = style("CellHead", 8.5, 12, white, True)
 TOC_TITLE = style("TocTitle", 23, 28, NAVY, True, leftIndent=6, spaceAfter=3.6)
-TOC_PART = style("TocPart", 10.5, 15, BLUE, True, spaceBefore=10.4)
-TOC_CHAPTER = style("TocChapter", 10, 14, leftIndent=14, spaceBefore=2.8)
+TOC_PART = style("TocPart", 10.5, 15, BLUE, True, spaceBefore=9)
+TOC_CHAPTER = style("TocChapter", 10, 14, leftIndent=14, spaceBefore=1.6)
 
 
 def markup(text):

@@ -38,7 +38,7 @@ Next.js 16 App Router app for a Philippine barangay: a public site plus a `/port
 
 ### Resident verification (RBI)
 
-Residents can't enter `/portal` until their profile is `Verified`; `src/app/portal/layout.tsx` redirects them to `/verification`, and `PortalAccessGuard` repeats the check on each page change, since the layout isn't rendered again then. Verification matches their Clerk primary email plus first and last name against `rbi_records`, the registry an admin uploads as a spreadsheet in Barangay Settings (`src/lib/rbi-identity.ts`). The matched record is copied into the profile, so both tables spread the same `rbiFormColumns` in the schema, which follow the paper RBI Form B. A new column also needs its header in `src/lib/excel/rbi.ts`; `docs/rbi_records_dev.xlsx` is a sample workbook.
+Residents can't enter `/portal` until their profile is `Verified`; `src/app/portal/layout.tsx` redirects them to `/verification`, and `PortalAccessGuard` repeats the check on each page change, since the layout isn't rendered again then. Verification matches their Clerk primary email plus first and last name against `rbi_records`, the registry an admin uploads as a spreadsheet in Barangay Settings (`src/lib/rbi-identity.ts`). The matched record is copied into the profile, so both tables spread the same `rbiFormColumns` in the schema, which follow the paper RBI Form B. A new column also needs its header in `src/lib/excel/rbi.ts`; `docs/rbim_records_template.xlsx` is an empty workbook with the headers.
 
 A profile's status is recomputed in several places, so keep them consistent: `saveResidentProfile`, `saveRBIRecords` (replaces all records, then rechecks every profile) and the Clerk webhook on `user.updated`. `requireSubmitter` also rechecks the match on each submission. Admins skip all of this.
 
@@ -61,7 +61,7 @@ Actions that change or delete a submission also have to:
 1. Notify the resident with `notifyStatusChange` or `notifyDeletion` (`src/lib/notify.ts`), which also sends Web Push notifications. These skip admins and the person making the change.
 2. Record admin actions with `logAudit` (`src/lib/audit.ts`) after the change is saved. If residents can call the action too, log only when `isAdmin`. New actions or entity types go in `src/lib/pages/audit-logs.ts` and need no database change.
 
-`setComplaintStatus` and `deleteComplaint` in `src/actions/complaints.ts` show the full pattern. Separately, two daily Vercel crons (`vercel.json`) mark submissions `Expired`: document requests after 7 days in `Ready for Pickup`, and court reservations still `Pending` when their date passes. Both need `CRON_SECRET` (`src/lib/cron.ts`). The Hobby plan runs a cron at most once a day, at any time within its hour (UTC), and can skip or repeat a run, so they have to be safe to run late or twice.
+`setComplaintStatus` and `deleteComplaint` in `src/actions/complaints.ts` show the full pattern. Separately, two daily Vercel crons (`vercel.json`) mark submissions `Expired`: pickup document requests after 7 days in `Ready for Pickup`, and court reservations still `Pending` when their date passes. Both need `CRON_SECRET` (`src/lib/cron.ts`). The Hobby plan runs a cron at most once a day, at any time within its hour (UTC), and can skip or repeat a run, so they have to be safe to run late or twice.
 
 An `Expired` reservation that was paid stays in the review queue until an admin sends the money outside the portal and sets it to `Refunded` with the receipt. Only the cron sets `Expired`, but admins can refund any paid reservation. `canChangeStatus` (`src/lib/pages/court-reservations.ts`) has the status changes allowed for reservations.
 
@@ -85,13 +85,14 @@ The browser uploads straight to R2 with presigned URLs from `/api/r2`, using the
 
 ### AI assistant
 
-The assistant lives in `src/features/assistant/`, and `/api/chat` only checks auth and delegates to its `server.ts`. Tools are grouped by who can use them (`resident/`, `admin/`, `shared/`). Pages and forms it can link to are registered in `portal-navigation.ts` and `portal-dialogs.ts`, so a new portal page or create form should be added there. Read `src/features/assistant/README.md` and `docs/ai-assistant.md` before changing it.
+The assistant lives in `src/features/assistant/`, and `/api/chat` only checks auth and delegates to its `server.ts`. Tools are grouped by who can use them (`resident/`, `admin/`, `shared/`). Pages and forms it can link to are registered in `portal-navigation.ts` and `portal-dialogs.ts`, so a new portal page or create form should be added there. What it can change for the user is in `portal-actions/`: these tools have no `execute`, and only the user's tap on a card runs them, through the domain's own server action. Keep it that way, and don't let a tool's `execute` change data. Each message is cleaned (`context/message-sanitizing.ts`) and screened (`context/message-screening.ts`) before the model gets it. Read `src/features/assistant/README.md` and `docs/ai-assistant.md` before changing it.
 
 The text model and its settings are in `src/lib/openai.ts`, which the assistant and the complaint features share. Other OpenAI calls: complaint triage and response planning (`src/actions/complaints.ts`), the valid ID check (`src/lib/valid-id-check.ts`), the payment receipt check (`src/lib/receipt-check.ts`) and knowledge base embedding (`src/actions/knowledge-base.ts`).
 
 ## Documentation
 
-- `README.md` covers setup of each external service. Its environment variable list omits `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `CRON_SECRET`.
+- `README.md` covers setup of each external service, the environment variables and deployment. Update it when any of these change.
+- `docs/ai-features.md` lists every OpenAI call, and `docs/ai-assistant-prompts.md` has sample messages for testing the assistant.
 - `docs/walkthroughs/` traces the main flows (document requests, complaints, court reservations, businesses, ayuda distribution, push notifications, the assistant) in the order the code runs.
 
 ## Skills

@@ -1,8 +1,8 @@
 # Phone notifications, line by line
 
-This traces the code behind [phone notifications](../features/notifications.md#phone-notifications) in the order it runs, jumping between files when the code does. It covers two flows: a resident turning them on, and an admin's status change being pushed to the resident's phone.
+This traces the code behind phone notifications in the order it runs, jumping between files when the code does. It covers two flows: a resident turning them on, and an admin's status change being pushed to the resident's phone.
 
-Line numbers are as of November 4, 2026, except in the parts of `complaints.ts` under "Sending a status change", which are as of December 28, 2026. If they've shifted, search for the quoted code.
+Line numbers are as of December 29, 2026. If they've shifted, search for the quoted code.
 
 ## Turning them on
 
@@ -261,7 +261,7 @@ await notifyStatusChange({
 
 Jumps to `notify.ts`.
 
-**6.** [notify.ts:57-61](../../src/lib/notify.ts#L57-L61)
+**6.** [notify.ts:72-76](../../src/lib/notify.ts#L72-L76)
 
 ```ts
 export async function notifyStatusChange({
@@ -273,7 +273,7 @@ export async function notifyStatusChange({
 
 Takes out `previousStatus` ("In Progress") and `status` ("Resolved"). Everything else is `target`.
 
-**7.** [notify.ts:62](../../src/lib/notify.ts#L62)
+**7.** [notify.ts:77](../../src/lib/notify.ts#L77)
 
 ```ts
 if (previousStatus === status) return;
@@ -281,7 +281,7 @@ if (previousStatus === status) return;
 
 The statuses differ, so it continues. Setting Resolved on a complaint that's already Resolved would stop here.
 
-**8.** [notify.ts:63](../../src/lib/notify.ts#L63)
+**8.** [notify.ts:78](../../src/lib/notify.ts#L78)
 
 ```ts
 await notify(target, status, `is now ${status}`);
@@ -289,7 +289,7 @@ await notify(target, status, `is now ${status}`);
 
 Calls `notify` with the change "is now Resolved".
 
-**9.** [notify.ts:31-36](../../src/lib/notify.ts#L31-L36)
+**9.** [notify.ts:37-42](../../src/lib/notify.ts#L37-L42)
 
 ```ts
 const candidates = [
@@ -302,7 +302,7 @@ const candidates = [
 
 Builds a message per person: `Your complaint "Clogged drainage" is now Resolved.` for the complainant, and `A complaint "Clogged drainage" you're following is now Resolved.` for each follower.
 
-**10.** [notify.ts:37](../../src/lib/notify.ts#L37)
+**10.** [notify.ts:43](../../src/lib/notify.ts#L43)
 
 ```ts
 ].filter((recipient) => recipient.userId !== actorId);
@@ -310,15 +310,15 @@ Builds a message per person: `Your complaint "Clogged drainage" is now Resolved.
 
 Removes the admin making the change, in case it's their own submission.
 
-**11.** [notify.ts:38](../../src/lib/notify.ts#L38)
+**11.** [notify.ts:53](../../src/lib/notify.ts#L53)
 
 ```ts
 if (candidates.length === 0) return;
 ```
 
-The list isn't empty, so it continues.
+`notify` passes the list to `sendToResidents` ([line 45](../../src/lib/notify.ts#L45)), which ayuda programs use too. The list isn't empty, so it continues.
 
-**12.** [notify.ts:40](../../src/lib/notify.ts#L40)
+**12.** [notify.ts:55](../../src/lib/notify.ts#L55)
 
 ```ts
 const users = await getUserDisplayInfoMap(candidates.map((recipient) => recipient.userId));
@@ -326,7 +326,7 @@ const users = await getUserDisplayInfoMap(candidates.map((recipient) => recipien
 
 Looks up everyone's role in Clerk, in one batch.
 
-**13.** [notify.ts:41](../../src/lib/notify.ts#L41)
+**13.** [notify.ts:56](../../src/lib/notify.ts#L56)
 
 ```ts
 const recipients = candidates.filter((recipient) => !isAdminRole(users.get(recipient.userId)?.role));
@@ -334,7 +334,7 @@ const recipients = candidates.filter((recipient) => !isAdminRole(users.get(recip
 
 Removes admins, who can't open the Notifications page. The complainant is a resident, so they stay.
 
-**14.** [notify.ts:42](../../src/lib/notify.ts#L42)
+**14.** [notify.ts:57](../../src/lib/notify.ts#L57)
 
 ```ts
 if (recipients.length === 0) return;
@@ -342,7 +342,7 @@ if (recipients.length === 0) return;
 
 Still not empty, so it continues.
 
-**15.** [notify.ts:44-46](../../src/lib/notify.ts#L44-L46)
+**15.** [notify.ts:59-61](../../src/lib/notify.ts#L59-L61)
 
 ```ts
 await db
@@ -352,7 +352,7 @@ await db
 
 Saves a `notifications` row per recipient. **This is the in-app notification.** From here the resident's Notifications page and unread badge show it, whatever happens to the push.
 
-**16.** [notify.ts:49](../../src/lib/notify.ts#L49)
+**16.** [notify.ts:64](../../src/lib/notify.ts#L64)
 
 ```ts
 const url = getNotificationHref({ type, referenceId, status });
@@ -360,11 +360,11 @@ const url = getNotificationHref({ type, referenceId, status });
 
 Builds the link the push opens, the same one as the in-app notification:
 
-- [notifications.ts:28](../../src/lib/notifications.ts#L28) `const { page } = NOTIFICATION_TYPE_CONFIG[type];` gives `page = "complaint"`.
-- [notifications.ts:29-31](../../src/lib/notifications.ts#L29-L31) The status isn't `"Deleted"`, so it calls `getSubmissionDialogHref(page, referenceId)`.
-- [portal-dialogs.ts:227](../../src/features/assistant/portal-dialogs.ts#L227) returns `` `${PORTAL_NAVIGATION_TARGETS[page].href}?${VIEW_SEARCH_PARAM}=${id}` ``, which is `/portal/complaint?view=12`.
+- [notifications.ts:29](../../src/lib/pages/notifications.ts#L29) `const { page } = NOTIFICATION_TYPE_CONFIG[type];` gives `page = "complaint"`.
+- [notifications.ts:30-32](../../src/lib/pages/notifications.ts#L30-L32) The status isn't `"Deleted"`, so it calls `getSubmissionDialogHref(page, referenceId)`.
+- [portal-dialogs.ts:255](../../src/features/assistant/portal-dialogs.ts#L255) returns `` `${PORTAL_NAVIGATION_TARGETS[page].href}?${VIEW_SEARCH_PARAM}=${id}` ``, which is `/portal/complaint?view=12`.
 
-**17.** [notify.ts:50-52](../../src/lib/notify.ts#L50-L52)
+**17.** [notify.ts:65-67](../../src/lib/notify.ts#L65-L67)
 
 ```ts
 after(() =>
@@ -374,7 +374,7 @@ after(() =>
 
 `after` (from `next/server`, imported at [line 2](../../src/lib/notify.ts#L2)) only **schedules** the function inside it, to run once the response has been sent. Nothing is pushed yet, and the code moves straight on (see [Why `after()`](#why-after)).
 
-**18.** [notify.ts:53](../../src/lib/notify.ts#L53), then [notify.ts:63](../../src/lib/notify.ts#L63), then [complaints.ts:583-589](../../src/actions/complaints.ts#L583-L589)
+**18.** [notify.ts:68](../../src/lib/notify.ts#L68), then [notify.ts:46](../../src/lib/notify.ts#L46) and [notify.ts:79](../../src/lib/notify.ts#L79), then [complaints.ts:583-589](../../src/actions/complaints.ts#L583-L589)
 
 ```ts
 await logAudit({
@@ -384,7 +384,7 @@ await logAudit({
 });
 ```
 
-`notify` ends, `notifyStatusChange` ends, and `setComplaintStatus` records the change in the audit log.
+`sendToResidents`, `notify` and `notifyStatusChange` end, and `setComplaintStatus` records the change in the audit log.
 
 **19.** [complaints.ts:590](../../src/actions/complaints.ts#L590)
 
@@ -397,11 +397,11 @@ At step 17, `after()` keeps two things out of the admin's action:
 - **Waiting on push services.** Each push is an HTTPS request to a push service, one for every device of every recipient. With `await sendPushNotifications(...)` in its place, the admin's click would wait for all of them.
 - **Push failures.** An error in the callback happens after the response has gone out, so it only reaches the server log and the admin still sees success. The in-app notification was saved at step 15 either way.
 
-Calling `sendPushNotifications(...)` without `await` and without `after()` isn't safe on Vercel: the function can be frozen as soon as the response is sent, cutting off pushes still in flight. `after()` keeps it running until the callback finishes (Vercel's `waitUntil`). The callback still counts toward the request's `maxDuration`, 60 seconds for portal pages ([layout.tsx:11](../../src/app/portal/layout.tsx#L11)), which a few pushes come nowhere near.
+Calling `sendPushNotifications(...)` without `await` and without `after()` isn't safe on Vercel: the function can be frozen as soon as the response is sent, cutting off pushes still in flight. `after()` keeps it running until the callback finishes (Vercel's `waitUntil`). The callback still counts toward the request's `maxDuration`, 60 seconds for portal pages ([layout.tsx:16](../../src/app/portal/layout.tsx#L16)), which a few pushes come nowhere near.
 
 ### On the server, after the response
 
-**20.** [notify.ts:51](../../src/lib/notify.ts#L51)
+**20.** [notify.ts:66](../../src/lib/notify.ts#L66)
 
 ```ts
 sendPushNotifications(recipients.map(({ userId, message }) => ({ userId, body: message, url })))
@@ -573,4 +573,4 @@ Opens `/portal/complaint?view=12`, in the browser or the Home Screen app. The co
 
 ## Deletions
 
-A deleted submission takes the same path from step 6 on, through `notifyDeletion` ([notify.ts:68-69](../../src/lib/notify.ts#L68-L69)) instead of `notifyStatusChange`. It skips the no-op check in step 7, the message says "was deleted", and at step 16 `getNotificationHref` returns just the page (`/portal/complaint`), since there's no record left to open.
+A deleted submission takes the same path from step 6 on, through `notifyDeletion` ([notify.ts:83-85](../../src/lib/notify.ts#L83-L85)) instead of `notifyStatusChange`. It skips the no-op check in step 7, the message says "was deleted", and at step 16 `getNotificationHref` returns just the page (`/portal/complaint`), since there's no record left to open.

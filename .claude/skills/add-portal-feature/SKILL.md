@@ -66,7 +66,7 @@ Everything above, plus:
 - [ ] Home page: `src/actions/home.ts` and `src/components/home/`.
 - [ ] Profile: a tab in `src/components/profile/profile-tabs.tsx`.
 - [ ] Analytics: `src/actions/analytics.ts` and `src/components/analytics/analytics-dashboard.tsx`.
-- [ ] Assistant tools: `shared/submissions.ts`, `resident/get-my-submissions.ts`, `admin/get-handled-submissions.ts`, `admin/get-submission-overview.ts` and `admin/get-analytics.ts` in `src/features/assistant/tools/`, plus the scope in `prompts/roles.ts`.
+- [ ] Assistant tools: `shared/submissions.ts`, `resident/get-my-submissions.ts`, `admin/get-handled-submissions.ts`, `admin/get-submission-overview.ts` and `admin/get-analytics.ts` in `src/features/assistant/tools/`, plus the scope in `prompts/roles.ts`. To let the assistant find it by reference number and change its status, add it to `portal-actions/submissions.ts`, `portal-actions/admin.ts`, `portal-actions/resident.ts` and `admin/find-submissions.ts` too.
 
 ## Always
 

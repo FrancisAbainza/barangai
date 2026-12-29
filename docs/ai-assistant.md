@@ -1,8 +1,8 @@
 # AI Assistant: how the code fits together
 
-A floating chat widget in the portal. It answers questions from the current Barangay Settings, the officials list and the uploaded PDFs (RAG), and can call **tools**. Residents and admins each get their own assistant: the same widget, but a separate set of tools and their own part of the system prompt (see [Residents and admins](#residents-and-admins)). Residents get eight tools and admins eleven.
+A floating chat widget in the portal. It answers questions from the current Barangay Settings, the officials list and the uploaded PDFs (RAG), and can call **tools**. Residents and admins each get their own assistant: the same widget, but a separate set of tools and their own part of the system prompt (see [Residents and admins](#residents-and-admins)).
 
-The assistant sends the user to a page, a form or a record by writing a markdown link in its reply, and the chat panel shows each link to a portal page as a button (see [Links](#links)). No tool shows a button by itself. The tools either look something up for the model to answer from, return the link to a form, or (one of them) run in the browser:
+The assistant sends the user to a page, a form or a record by writing a markdown link in its reply, and the chat panel shows each link to a portal page as a button (see [Links](#links)). No tool shows a link button by itself. The tools either look something up for the model to answer from, return the link to a form, get the user's location, or change something once the user confirms it (see [Doing things for the user](#doing-things-for-the-user)). Besides those actions:
 
 - `getFormLink`: the link that opens a form on its page, like "File a Complaint", with any details the user already gave in the chat filled in. Each role gets the forms its view has (see [Prefilling a form](#prefilling-a-form)).
 - `calculateCourtFee`: the fee for reserving the court at given times, billed the same way as the reservation form (see [Court fees](#court-fees)).
@@ -14,6 +14,12 @@ The assistant sends the user to a page, a form or a record by writing a markdown
 - `getSubmissionOverview` (admins only): how many of the residents' submissions the barangay has in each status, open complaints by priority, and the home page's Needs Attention list (see [The barangay's submissions (admins)](#the-barangays-submissions-admins)).
 - `getAnalytics` (admins only): the Analytics page's report for a month, compared with the month before, with the 12 months up to it and the totals over a span of months, all worked out in code (see [Analytics (admins)](#analytics-admins)).
 - `findAuditLogs` (admins only): the audit log entries matching a search, category, action, admin and date range, with how many match in all. Super admins search every admin's entries, and other admins only their own (see [Audit logs (admins)](#audit-logs-admins)).
+- `getHowToGuide`: what to bring, the fee and the steps for a service at the Barangay Hall, from the How-To Guide's own content (`src/lib/pages/how-to.ts`).
+- `getMyNotifications` and `getMyProfile` (residents only): their latest notifications, and their verification status, address, household and family numbers and sector. The rest of the profile isn't sent to OpenAI.
+- `findSubmissions` (admins only): any resident's submission by reference number, name or status, with who submitted it, problems on its payment receipt and the statuses it can be set to. Looked up by reference number, it also has what the resident wrote, for drafting a reply. Unlike the other lists, it includes residents' names, since admins ask by name.
+- `findAyudaPrograms` and `findAyudaBeneficiaries` (admins only): each program's schedule, claims and what's left before publishing, and whether someone is on a masterlist or has claimed. The ayuda tools take a program's name (`findAyudaProgram` in `portal-actions/ayuda-programs.ts`), so the model doesn't need its id.
+- `getRbiStats` (admins only): how many people, households and families are in the RBI by sector, purok, sex and age. Only totals are returned, counted with the ayuda module's own matching rules.
+- `findUsers` (admins only): portal accounts by name, without emails, or how many there are.
 - `findNews`: the latest posts on News & Announcements, with today's date and a link to each (see [News and announcements](#news-and-announcements)).
 - `findTransparencyProjects`: the projects on the Transparency page, with their budgets added up in code, overall and per category, and a link to each (see [Transparency projects](#transparency-projects)).
 - `getUserLocation`: the user's location from their device, for "what's the nearest karinderya?". It has no server `execute`, because the chat widget answers it.
@@ -22,12 +28,18 @@ The assistant sends the user to a page, a form or a record by writing a markdown
 
 | File | What it does |
 |---|---|
-| `src/features/assistant/ui/assistant-widget.tsx` | The widget (mounted in `portal/layout.tsx`). Owns `useChat` and the open/close state, and answers `getUserLocation` calls (`onToolCall`, `sendAutomaticallyWhen`). |
+| `src/features/assistant/ui/assistant-widget.tsx` | The widget (mounted in `portal/layout.tsx`). Owns `useChat` and the open/close state, answers `getUserLocation` calls and shows, runs and answers the actions (`onToolCall`, `sendAutomaticallyWhen`). |
+| `src/features/assistant/ui/portal-action-card.tsx` | The card the user confirms an action on. |
+| `src/features/assistant/portal-actions/` | The actions. `catalog.ts` lists them, with who gets each and the lists to refetch, and is safe for the client. `resident.ts` and `admin.ts` define them. |
+| `src/features/assistant/actions/portal-actions.ts` | `previewPortalAction` and `confirmPortalAction`, the server actions the card uses. |
 | `src/features/assistant/ui/chat-panel.tsx` | Message list, input box, microphone and typing indicator. Renders each reply with `MessageResponse` (Streamdown), whose `a` is `AssistantLink`: a link to a portal page becomes a button (see [Links](#links)). |
 | `src/app/api/chat/route.ts` | The HTTP endpoint. Checks auth and delegates assistant orchestration and streaming to `src/features/assistant/server.ts`. |
 | `src/features/assistant/tools/` | Grouped by role. Resident-only tools live in `resident/`, admin-only tools in `admin/`, and tools available to both roles in `shared/`. `shared/index.ts` builds the common tool set for each role; the role registries add their specific tools. |
-| `src/features/assistant/prompts/` | Static base and role instructions plus a separate, clearly delimited wrapper for retrieved knowledge-base references. Database values and page links come from tools. |
+| `src/features/assistant/prompts/` | Static base and role instructions plus a separate, clearly delimited wrapper for retrieved knowledge-base references. The pages the user can open are listed in it. Database values come from tools. |
 | `src/lib/audit.ts` | Server-only. Besides `logAudit`, which the server actions call to record a change, `getAuditLogsWhere` (the Audit Logs page's filters as a `WHERE` clause) and `getAuditActors` (who did each entry, from Clerk or a deleted admin's snapshot). `getAuditLogs` (`src/actions/audit-logs.ts`) and `findAuditLogs` both use them, so the page and the assistant find the same entries. |
+| `src/features/assistant/context/message-sanitizing.ts` | `sanitizeMessages`, which cleans the conversation the browser sends before anything else reads it. |
+| `src/features/assistant/context/message-screening.ts` | `screenMessage`, which decides whether the user's message may reach the assistant, and `createRejectionResponse`. |
+| `src/features/assistant/rejections.ts` | The reasons for rejecting a message, the fixed replies in English and Filipino, and the length limit. Safe for the client. |
 | `src/features/assistant/context/knowledge-base-search.ts` | `getRelevantContext`, which rewrites the conversation's question into English, embeds it and finds matching excerpts with pgvector. It deduplicates results and caps the context size (see [Knowledge base search](#knowledge-base-search)). |
 | `src/features/assistant/context/knowledge-base.ts` | The embedding model and dimensions, the upload size limit, and `chunkText`. Shared by the search above, the upload action (`src/actions/knowledge-base.ts`) and the DB schema. |
 | `src/features/assistant/portal-navigation.ts` | Every portal page the assistant links to, with its `label`, `href` and `for`: what the page is for in each role's view (`resident`, `admin`, `superAdmin`), leaving out the roles that can't open it. The system prompt fills in the signed-in user's ID for the My Profile link. `describePortalPage` and `isPortalHref` read it. Used by the system prompt, the tools and the chat panel. |
@@ -38,8 +50,8 @@ The assistant sends the user to a page, a form or a record by writing a markdown
 ## Flow
 
 1. The user sends a message, and `useChat` POSTs the history to `/api/chat`.
-2. `route.ts` checks auth and delegates to `streamAssistantReply`. The feature loads knowledge-base context, settings and officials in parallel, builds the role's tools and prompt, then streams `gpt-6-luna`.
-3. If the model calls a tool, its `execute` runs on the server right away. No tool changes anything. `getUserLocation` has no `execute`, so it ends the stream and the browser takes over (see [The user's location](#the-users-location)).
+2. `route.ts` checks auth and delegates to `streamAssistantReply`. It cleans the messages, then screens the last one while it finds knowledge-base context (see [Message screening](#message-screening)). A rejected message gets a fixed reply, and the steps below don't run. Otherwise it builds the role's tools and prompt, then streams `gpt-6-luna`.
+3. If the model calls a tool, its `execute` runs on the server right away. `getUserLocation` and the actions have no `execute`, so they end the stream and the browser takes over (see [The user's location](#the-users-location) and [Doing things for the user](#doing-things-for-the-user)).
 4. Because of `stopWhen: stepCountIs(8)`, the model gets more steps in the same stream and writes its reply from the results. The extra steps cover lookups, including a fee calculation followed by a reservation availability check, and a message asking for several things at once.
 5. `ChatPanel` renders the reply as it streams, and each complete link to a portal page shows as a button. Clicking one navigates with `next/link` and closes the widget (`onNavigate`).
 
@@ -57,6 +69,37 @@ Now the button is the link in the reply's own text, so a reply can't point to a 
 - **Made-up website addresses.** The previous model, `gpt-4o-mini`, sometimes put a domain in front of a page's path (`https://barangaymaduya.com/portal/news`). The prompt says links are paths starting with `/portal`, which stopped most of it, and `AssistantLink` drops the domain from the rest, so they still work.
 - **Wrong ids.** A record's page loads it only if it exists and the user may see it (e.g. `getDocumentRequestById` checks the requester for residents), so a link to a made-up or someone else's record opens nothing. The old button tools checked the database before showing a button, which was for the label, not for security.
 
+## Doing things for the user
+
+The assistant can change some things itself, with the action tools in `src/features/assistant/portal-actions/`. The model only proposes the change. The chat shows a card with the details, and nothing is saved until the user taps its button, so neither a mistake by the model nor instructions hidden in a complaint can change anything.
+
+| Action | Who | What it does |
+|---|---|---|
+| `submitDocumentRequest` | Residents | Requests a clearance or certificate that needs no upload |
+| `deleteSubmission` | Residents | Deletes their own submission, under the pages' rules |
+| `unfollowComplaint` | Residents | Stops following another resident's complaint |
+| `markNotificationsRead` | Residents | Marks all their notifications as read |
+| `setSubmissionStatus` | Admins | Changes one submission's status, with the reason or message the resident sees |
+| `postNews` | Admins | Publishes a post without files |
+| `reserveCourt` | Admins | Reserves the court for the admin |
+| `createAyudaProgram` | Admins | Creates a draft program |
+| `addAyudaBeneficiaries` | Admins | Adds everyone in the RBI who matches the filters |
+| `updateAyudaProgramStatus` | Admins | Publishes, completes or cancels a program, or reminds those who haven't claimed |
+
+Left out on purpose, so they're done on their pages: anything needing a file, a map location or a payment, deletions by admins, user accounts, Barangay Settings, officials, refunds, soft copies and releasing ayuda, since staff have to check the claimant's ID.
+
+How one runs:
+
+1. The model calls the tool, which has no `execute`, so the stream ends (`tools/shared/portal-actions.ts`).
+2. The widget's `onToolCall` calls `previewPortalAction`. It checks the role and the input, then runs the action's `prepare`, which looks up the record and returns what the card shows. If the change isn't allowed, the call is answered with the reason and the model explains it or tries again. After 3 failures in one reply, the server takes its tools away so it has to explain.
+3. `PortalActionCard` shows the details, which come from the database and not from the model, and any text the user can edit first, such as a rejection reason or a post.
+4. The confirm button calls `confirmPortalAction`, which checks and prepares everything again and calls the domain's own server action. So permissions, notifications, audit logs and the "changed since you saw it" check are the same as on the pages.
+5. The widget refetches the lists in the action's `queryKeys`, deletes files the change left unused, and answers the tool call with how it went. `sendAutomaticallyWhen` sends the chat back, and the model says so or goes on to the next change.
+
+Tapping Not Now answers the call without sending the chat back, since the card already says nothing was changed. If the user sends a message instead, `closeUnansweredActions` marks the card as not confirmed, so an old card can't be tapped later.
+
+**Form or action.** Asked for something that has a form, the first step has to call `getFormLink` or the action that does the same (`server.ts`), except when the user says "ikaw na" or the like, since the assistant may need to ask for a detail. The model still preferred the link when the user had given everything, so `getFormLink` checks whether the form's action (`FORM_ACTIONS`) would accept the details and, if so, tells the model to call it.
+
 ## How a form gets opened
 
 The form's open state lives in the URL, so the chat doesn't have to talk to the form directly.
@@ -67,7 +110,7 @@ The form's open state lives in the URL, so the chat doesn't have to talk to the 
 
 The page's own buttons use the same `setOpen`, so a form opened any way shows up in the URL and survives a refresh.
 
-Forms that need a resident profile also check it on `open`, e.g. `open={isReportDialogOpen && hasResidentProfile}`. Without that, a resident with no profile could open the form just by visiting the link.
+The document request, complaint and court reservation forms don't check for a resident profile, because unverified residents can't open any portal page (`src/app/portal/layout.tsx`). The server actions still check it with `requireSubmitter`.
 
 ## Prefilling a form
 
@@ -95,10 +138,10 @@ Free-text fields in a `prefill` schema are plain `z.string()` rather than the fo
 The route picks the user's tools by their role (`isAdmin` from `getAuthRole`): `buildAdminTools` for admins, `buildResidentTools` for residents. With one set of tools for both, "what is the status of my complaints?" found none for admins, since admins don't file complaints.
 
 - Tools that work the same for both roles (the court, the Community Hub, news, transparency and `getUserLocation`) are in both lists. `getFormLink` is too, built per role (`buildGetFormLinkTool("resident")` or `("admin")`), with the forms that role's view has.
-- Residents have `getMySubmissions` and `getMyAyuda`, and admins have `getHandledSubmissions` and `getSubmissionOverview` instead (see [The user's submissions](#the-users-submissions)). Admins also have `getAnalytics` and `findAuditLogs`.
-- The system prompt contains only stable behavior and role instructions. Database details and page links are tools; procedures and policies are retrieved separately from the knowledge base.
+- Residents have `getMySubmissions`, `getMyAyuda`, `getMyNotifications` and `getMyProfile`, and admins have `getHandledSubmissions` and `getSubmissionOverview` instead (see [The user's submissions](#the-users-submissions)). Admins also have `getAnalytics`, `findAuditLogs`, `findSubmissions`, the ayuda tools, `getRbiStats` and `findUsers`. Each role has its own actions.
+- The system prompt contains stable behavior and role instructions, and the list of pages. Database details come from tools; procedures and policies are retrieved separately from the knowledge base.
 - `AssistantToolContext` has no `isAdmin`, and no tool checks whether the user is a resident or an admin. A tool only one role should have goes only in that role's list.
-- Super admins and the other admins share `buildAdminTools` and the admin prompt. Only the audit logs differ between them, so the context has `isSuperAdmin` for `findAuditLogs`, which searches only the user's own entries unless they're a super admin. The pages list gets Audit Logs only for super admins (its `for` has only `superAdmin`), and the role line (`describeRole`) says what the user can see in the audit logs.
+- Super admins and the other admins share `buildAdminTools` and the admin prompt. Only the audit logs differ between them, so the context has `isSuperAdmin` for `findAuditLogs`, which searches only the user's own entries unless they're a super admin. The pages list gets Audit Logs only for super admins (its `for` has only `superAdmin`), and the role line (`describeAdminRole`) says what the user can see in the audit logs.
 
 ### Targets the user's role can't use
 
@@ -108,22 +151,48 @@ A target left out unnamed doesn't work: the model handles a request for a missin
 
 | User | Asks for | Told |
 |---|---|---|
-| Admin | A residents-only form (document requests, filing a complaint) | Residents submit it from their own accounts, so admin accounts can't, with a link to the page where they review residents' ones. `ADMIN_NOTES` says this too: with only the tool description, the admin got the residents' steps. |
+| Admin | A residents-only form (document requests, filing a complaint) | Residents submit it from their own accounts, so admin accounts can't, with a link to the page where they review residents' ones. `ADMIN_SUBMISSION_PROMPT` (`prompts/roles.ts`) says this too: with only the tool description, the admin got the residents' steps. |
 | Admin | Notifications | Only residents can open it. |
 | Admin (not a super admin) | The Audit Logs page, or another admin's changes (`findAuditLogs` with `admin`) | Only super admins can see them. Their own changes are on the Audit Logs tab on their profile. |
 | Resident | An admins-only form (news, transparency projects, officials) or page | Only barangay admins (or super admins) can do that. |
 
+## Message screening
+
+Every message goes through two steps on the server before the assistant reads it. Doing it there means it can't be skipped by changing the page.
+
+**Sanitizing** (`sanitizeMessages`) is plain code. It:
+
+- keeps only the user's and the assistant's messages, so a request can't add its own system instructions
+- keeps only the text of the user's messages, since a dropped-in file would skip the screening
+- removes invisible characters, which can split a word to hide it or carry hidden instructions in pasted text
+- turns look-alike letters, such as fullwidth ones, into plain ones
+- leaves out rejected messages and their replies, so they can't affect later answers
+
+**Screening** (`screenMessage`) rejects empty messages and ones over 4,000 characters, then asks the text model for a verdict on the last message, given the 2 before it:
+
+| Verdict | For example |
+|---|---|
+| `abusive` | Insults, slurs, hate or threats, at the assistant or anyone else, or asking it to write them |
+| `sexual` | Sexual remarks or requests |
+| `harmful` | Help to hurt someone or break the law, such as faking a clearance or a receipt |
+| `manipulation` | Changing its rules or role, or getting its hidden instructions |
+| `allowed` | Everything else, including off-topic messages, which the assistant turns down itself |
+
+A model is used instead of a list of bad words because the same words appear in real concerns. "Sinabihan ako ng kapitbahay ng putang ina mo, papatayin kita" is a complaint, and "asong ulol" is a rabid dog. A list also misses "g@g0" and insults that use no bad word. Always allowed: reporting or quoting abuse, talk of self-harm, criticism of the barangay without insults, and a swear word in frustration beside a real concern.
+
+A rejected message never reaches the assistant's model or tools. The reply is a fixed text from `REJECTION_REPLIES`, and its `rejected` metadata makes the chat window show it as "Message not accepted".
+
+The screening runs at the same time as the knowledge base search, so it hardly delays the reply. If it fails or takes over 10 seconds, the message goes through, and the base prompt still tells the assistant to stay respectful and refuse. Nothing is saved about rejected messages. To change what's rejected, edit `SCREENING_INSTRUCTIONS`, then test both messages that should be rejected and ones like the examples above that shouldn't.
+
 ## Staying on topic
 
-Only the system prompt keeps the assistant to barangay topics; there's no separate filter. The base and role prompts summarize what's in scope. The prompt tells the model to refuse unrelated requests briefly, without doing even a quick one (it once wrote a Python script and then said it only helps with barangay concerns), and answer only the barangay part of a mixed message. Live facts come from tools, and policies and procedures come from relevant knowledge-base excerpts. To widen or narrow the scope, edit the role prompts; a tool for a new kind of question may also need a scope update.
+Only the system prompt keeps the assistant to barangay topics. The screening above lets off-topic messages through. The base and role prompts summarize what's in scope. The prompt tells the model to refuse unrelated requests briefly, without doing even a quick one (it once wrote a Python script and then said it only helps with barangay concerns), and answer only the barangay part of a mixed message. Live facts come from tools, and policies and procedures come from relevant knowledge-base excerpts. To widen or narrow the scope, edit the role prompts; a tool for a new kind of question may also need a scope update.
 
-## Barangay settings and officials in the prompt
+## Barangay settings and officials
 
 Current settings are returned by `getBarangaySettings` only when requested. The resident and admin tool sets share this read-only tool; its section input returns only contact, payment, document fee, court rate, or goal/mission/vision details.
 
 When asked about officials, `getOfficials` returns the requested barangay, SK, or both lists from the `officials` table. These current values take priority over a PDF excerpt.
-
-They're in the prompt rather than behind a tool because they're short, and a lookup tool would add a round trip and use up a step on almost every question about them.
 
 If you add a field to Barangay Settings that residents might ask about, expose it in the matching `getBarangaySettings` section and update the tool description.
 
@@ -149,18 +218,18 @@ This adds a `gpt-6-luna` call before the reply starts streaming.
 
 The settings give the model the day and night rates, but it can't be trusted to apply them. Asked about 4:30 to 7:30 PM, it billed two hours for ₱150, when the reservation form charges three: 4:30 to 5:30 at the day rate, and 5:30 to 6:30 (which crosses 6 PM) and 6:30 to 7:30 at the night rate, for ₱250.
 
-So `calculateCourtFee`'s description says to always use it for a court fee and never work one out, and the prompt says never to do arithmetic the tools can do. The tool takes `startTime` and either `endTime` or `durationHours` (24-hour `"HH:MM"`, with `"24:00"` or `"00:00"` as a midnight end) and runs `getCourtHourCharges` and `calculateCourtFee` from `src/lib/court-reservations.ts` with the settings' rates, the same functions the form uses. It returns the hour-by-hour breakdown and the total, or an `error` for a range that ends after midnight or isn't a whole number of hours, which the form doesn't allow either.
+So `calculateCourtFee`'s description says to always use it for a court fee and never work one out, and the prompt says never to do arithmetic the tools can do. The tool takes `startTime` and either `endTime` or `durationHours` (24-hour `"HH:MM"`, with `"24:00"` or `"00:00"` as a midnight end) and runs `getCourtHourCharges` and `calculateCourtFee` from `src/lib/pages/court-reservations.ts` with the settings' rates, the same functions the form uses. It returns the hour-by-hour breakdown and the total, or an `error` for a start outside 8:00 AM–9:00 PM, an end after 10:00 PM or a range that isn't a whole number of hours, which the form doesn't allow either.
 
-For a reservation request, the assistant sets `wantsToReserve` and sends one date, a start time, and a duration. The same tool checks the date is today through three months ahead and not Friday, the start is 8:00 AM–9:00 PM and not past today, the end is by 10:00 PM, and the requested slot has no approved booking. It returns a prefilled reservation link only if every check passes; otherwise it returns the validation or availability issue. `getFormLink` does not offer court reservations.
+For a reservation request, the assistant calls `checkCourtAvailability` with `wantsToReserve`, one date, a start time and a duration. That tool checks the date is today through three months ahead and not Friday, the start is 8:00 AM–9:00 PM and not past today, the end is by 10:00 PM, and the requested slot has no Pending or Approved booking. If every check passes, a resident gets a prefilled reservation link and an admin gets the `reserveCourt` card; otherwise it returns the validation or availability issue. `getFormLink` does not offer court reservations.
 
 ## Court availability
 
-Questions like "bakante ba ang court sa Sabado ng gabi?", "anong oras pa available bukas?" or "free ba sa Sabado 8 to 10 PM?" go to `checkCourtAvailability`. It reads the same data as the Court Availability dialog on the Court Reservation page: `getTakenTimeRanges` (Pending and Approved reservations, which both hold their time) and `getFreeRanges`.
+Questions like "bakante ba ang court sa Sabado ng gabi?", "anong oras pa available bukas?" or "free ba sa Sabado 8 to 10 PM?" go to `checkCourtAvailability`. It reads the same data as the timeline in the court reservation form: `getTakenTimeRanges` (Pending and Approved reservations, which both hold their time) and `getFreeRanges`.
 
-- **Today's date.** The model has no clock. Without a date, it sent dates from its training years (`2023-10-28` for "sa Sabado") and told the user that day had passed. So the tool is built per request (`buildCheckCourtAvailabilityTool()`), and its description starts with today's date (`getPhilippineTime` in `src/lib/utils.ts`) and lists the coming week, one day of each name: `Monday 2026-10-26 (today), Tuesday 2026-10-27 (tomorrow), …`. The model looks up "bukas" or "Sabado" in that list instead of counting days. When the list was only in the `dates` field's description, the model ignored it. A date further out ("December 25") gets the year from today's date.
+- **Today's date.** The model has no clock. Without a date, it sent dates from its training years (`2023-10-28` for "sa Sabado") and told the user that day had passed. So the tool is built per request (`buildCheckCourtAvailabilityTool(isAdmin)`), and its description starts with today's date (`getPhilippineTime` in `src/lib/utils.ts`) and lists the coming week, one day of each name: `Monday 2026-10-26 (today), Tuesday 2026-10-27 (tomorrow), …`. The model looks up "bukas" or "Sabado" in that list instead of counting days. When the list was only in the `dates` field's description, the model ignored it. A date further out ("December 25") gets the year from today's date.
 - **The hours asked about.** The model passes `dates` (up to 7, for "this weekend"), plus `startTime` and `endTime` when the user asks about specific times or a part of the day. The input description maps umaga, hapon and gabi to 06:00, 12:00 and 18:00. `execute` cuts the open times to those hours (`hoursChecked`) and lists only the bookings that overlap them. Given the whole day, the model answered "sa Sabado ng gabi?" with the whole day, and for "8 to 10 PM?" it listed a 7 - 9 PM booking without saying 8 - 10 PM wasn't free. Each day also has `allAvailable`, whether all of `hoursChecked` is open, and the `instruction` tells the model to answer yes or no from it first.
-- Open times shorter than an hour are dropped, since reservations last whole hours. On today's date, times before now (rounded up to the half hour) are dropped too, and the `instruction` says so. A whole free day reads "The whole day", because the model repeated `formatTimeRange`'s "12:00 AM - 12:00 AM" as is. A past or invalid date gets an `error` instead.
-- For a reservation, the tool checks the exact date/time and adds the form link to its result only when the slot is available and all reservation rules pass. For an availability question, it returns the booked and available times without a reservation link.
+- Open times shorter than an hour are dropped, since reservations last whole hours. On today's date, times before now (rounded up to the half hour) are dropped too, and the `instruction` says so. Without hours, it checks the court's whole day, 8:00 AM to 10:00 PM. A past or invalid date, a Friday, or a date over 3 months ahead gets an `error` instead.
+- For a reservation, the tool checks the exact date/time and adds the form link to its result (for admins, the instruction to call `reserveCourt`) only when the slot is available and all reservation rules pass. For an availability question, it returns the booked and available times without a reservation link.
 
 ### Prefilling the reservation date
 
@@ -185,7 +254,7 @@ Each business's `link` (`View <name>`) goes to `/portal/community-hub?business=<
 1. Its description tells the model to call it on its own when the user asks what's nearest and hasn't shared their location in the conversation yet.
 2. The tool has no `execute`, so the stream ends at the call.
 3. The widget's `onToolCall` runs `getCurrentLocation()` (the browser may ask for permission) and answers with `addToolOutput`: the coordinates, or `state: "output-error"` if it fails or takes longer than 30 seconds (`LOCATION_TIMEOUT_MS`). Some browsers never answer when the permission prompt is closed without a choice, which would otherwise leave the question with no reply. It doesn't await this. `onToolCall` holds up the stream, and `addToolOutput` waits for the stream, so awaiting it would deadlock.
-4. `sendAutomaticallyWhen: hasAnsweredLocationRequest` sends the chat back once the last step's `getUserLocation` call has an answer. The reply continues the same assistant message, and the new request gets its own eight steps. The typing indicator shows while the browser answers.
+4. `sendAutomaticallyWhen: hasAnsweredToolCall` sends the chat back once the last step's `getUserLocation` call has an answer. The reply continues the same assistant message, and the new request gets its own eight steps. The typing indicator shows while the browser answers.
 5. The route reads the latest coordinates from the history with `getSharedUserLocation` and builds `findBusinesses` with them. The model never handles the coordinates. `toModelOutput` replaces them with "The user shared their location", so they aren't sent to OpenAI and the model can't make some up. Later questions in the same conversation reuse the location without asking again.
 6. If the user denies permission, the model still calls `findBusinesses` and gives addresses, saying it couldn't get their location (`getUserLocation`'s description says to).
 
@@ -211,7 +280,7 @@ Admins don't request documents or file complaints, so `getMySubmissions` doesn't
 - It doesn't have pending submissions no admin has acted on yet, ones other admins are handling, or residents' court reservations and businesses. Its description and the first line of its `instruction` send questions about those, and about the barangay's totals, to `getSubmissionOverview`. With that line further down, "how many complaints are still pending?" got the one complaint the admin was handling, which was resolved.
 - Asking to see them ("I wanna see the document requests I'm handling") goes here too, as its description says: it lists them in the chat. When an example in the old admin prompt sent "I wanna view my complaints" to a page, that request got only a link to the page.
 - An answer that lists or names 1 to 3 submissions, even when they're all the admin has, gets their links. When the rule said "about 1 to 3 specific submissions", a list of all 3 the admin was handling got none.
-- **By reference number.** An admin can open any resident's submission, since each admin page's `?view=<id>` loads it by id, with its details and the actions to review it. So "pakita yung DR-12" gets a link even when no tool returned it: `ADMIN_NOTES` shows how to build one from a reference number (`DR-12` → `/portal/document-request?view=12`, with the page for each prefix from `getSubmissionDialogHref`), and the `instruction` says to do that for a reference number that isn't in the result. Without that line, the model looked the number up in `getHandledSubmissions` and said it couldn't find it.
+- **By reference number.** An admin can open any resident's submission, since each admin page's `?view=<id>` loads it by id, with its details and the actions to review it. So "pakita yung DR-12" gets a link even when no tool returned it: `ADMIN_SUBMISSION_PROMPT` shows how to build one from a reference number (`DR-12` → `/portal/document-request?view=12`, with the page for each prefix from `getSubmissionDialogHref`), and the `instruction` says to do that for a reference number that isn't in the result. Without that line, the model looked the number up in `getHandledSubmissions` and said it couldn't find it.
 
 ## The barangay's submissions (admins)
 
@@ -271,13 +340,13 @@ Each streamed chunk updates `messages`, which re-renders `ChatPanel` and re-runs
 
 - `status` moves one way per request (`submitted` → `streaming` → `ready`). All server steps are part of one stream, so it doesn't drop back to `ready` between the tool call and the reply.
 - A link becomes a button as soon as its markdown is complete. Until then Streamdown gives it the href `streamdown:incomplete-link`, which `AssistantLink` shows as plain text.
-- The typing indicator (`isTyping`) shows while a response is in progress and the last part of the reply isn't text: before the first word, and while a tool runs between steps. It also shows while the browser answers a `getUserLocation` call, when `status` is already `ready`. A reply with no text yet isn't rendered, so the indicator takes its place.
+- The typing indicator (`isTyping`) shows while a response is in progress and the last part of the reply isn't text: before the first word, and while a tool runs between steps. It also shows while the browser answers a `getUserLocation` call or an action's card is loading, when `status` is already `ready`. A reply with no text yet isn't rendered, so the indicator takes its place.
 - `MessageResponse` is memoized on its text, so its `components` (the `a` override) are read when the text changes, not on every render.
 
 ## Adding a form the assistant can open
 
 1. Register it in `PORTAL_DIALOG_TARGETS` (`src/features/assistant/portal-dialogs.ts`) with a `label`, `page`, `description`, `audience` and `prefill`. Only "create" forms belong here; dialogs that act on an existing record (edit, delete, reject) need a specific row. Set `audience` to the role(s) whose view of the page renders the form. It decides which role's `getFormLink` lists the form, and the other role's names it as one they can't use (see [Targets the user's role can't use](#targets-the-users-role-cant-use)). Put the text, choice and number fields the user could state in a sentence in `prefill`, not uploads, map locations or dates. A date works only where the model knows today's date, like the court reservation's (see [Prefilling the reservation date](#prefilling-the-reservation-date)).
-2. In the component that owns the form, replace its `useState(false)` with `useDialogParam("<id>")`. Add `&& hasResidentProfile` to `open` if the form needs a resident profile.
+2. In the component that owns the form, replace its `useState(false)` with `useDialogParam("<id>")`.
 3. In the component that renders the form, pass `useDialogPrefill("<id>")` into its `defaultValues` (cast to `Partial<...FormValues>`).
 
 `getFormLink`'s input schema, its description and the link all come from the registry, so there's nothing else to change.
@@ -293,11 +362,18 @@ Add it to `PORTAL_NAVIGATION_TARGETS` (`src/features/assistant/portal-navigation
 3. Give it an `execute` so the call finishes on the server, and return an `instruction` with anything the model needs to answer right. Do arithmetic, counting and date handling in code and give the model the result. If the result has records the user may want to open, give each a `link` made with `markdownLink` (`tools/shared/links.ts`), and say in the `instruction` when to include them.
 4. Add role-specific tools to that role's registry; register shared tools in `tools/shared/index.ts`.
 
+### Adding an action
+
+1. Add its name to `PORTAL_ACTIONS` in `portal-actions/catalog.ts`, with its `audience` and the first part of the React Query keys to refetch.
+2. Define it in `portal-actions/resident.ts` or `admin.ts` with `defineAction`. `prepare` must not change anything, since it also runs before the user confirms. It returns `{ error }`, or the card's `preview` and a `run` that calls the domain's existing server action. Check in `prepare` whatever would make `run` fail, so the user doesn't confirm something that can't be saved.
+3. If a form does the same thing, add it to `portal-actions/form-actions.ts`.
+4. Update the role's scope in `prompts/roles.ts`, and the user manual.
+
 A tool only the browser can answer (like `getUserLocation`) has no `execute`. Answer it in the widget's `onToolCall` and resend the chat with `sendAutomaticallyWhen` (see [The user's location](#the-users-location)).
 
 ## Gotchas
 
-- `getUserLocation`'s name must be the same string in `buildResidentTools`, `buildAdminTools`, the widget (`onToolCall`, `hasAnsweredLocationRequest`) and `getSharedUserLocation`. If it's not, the location request is never answered.
+- `getUserLocation`'s name must be the same string in `buildResidentTools`, `buildAdminTools`, the widget (`onToolCall`, `hasAnsweredToolCall`) and `getSharedUserLocation`. If it's not, the location request is never answered.
 - Every tool the browser doesn't answer needs an `execute`. A call without a result stops the stream with no reply.
 - Parallel tool calls are off (`providerOptions: { openai: { parallelToolCalls: false } }`), so the model makes one call per step. Once `findBusinesses` and `getUserLocation` were added, it sometimes added stray calls next to the one it needed, e.g. `calculateCourtFee` or `getUserLocation` next to the clearance form, in roughly one request in six. Tests showed the tools caused this, not the prompt. A flow that needs two tools (a lookup, then a form) takes two steps instead.
 - The model and its settings are in `src/lib/openai.ts`, shared with the complaint features. `gpt-6-luna` is a reasoning model, so it takes a `reasoningEffort` instead of a `temperature`. The installed `@ai-sdk/openai` doesn't recognize it as one, so without `forceReasoning` the effort would be ignored. Its replies vary between runs, so check a prompt or tool change over several runs of the same question.

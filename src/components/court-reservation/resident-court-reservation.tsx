@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,13 +16,12 @@ import EmptyState from "@/components/empty-state";
 import LoadMoreTrigger from "@/components/load-more-trigger";
 import CourtReservationActionsMenu from "@/components/court-reservation/court-reservation-actions-menu";
 import CourtReservationDialog from "@/components/court-reservation/dialogs/court-reservation-dialog";
-import CourtAvailabilityDialog from "@/components/court-reservation/dialogs/court-availability-dialog";
 import ViewCourtReservationDialog from "@/components/court-reservation/dialogs/view-court-reservation-dialog";
 import { useDialogParam } from "@/hooks/use-dialog-param";
 import { useViewParam } from "@/hooks/use-view-param";
 import { getCourtReservationById, getMyCourtReservations } from "@/actions/court-reservations";
 import { statusBadgeVariant, formatReferenceNumber, formatReservationTime, formatFee } from "@/lib/pages/court-reservations";
-import { CalendarCheck, Clock, SportShoe } from "lucide-react";
+import { CalendarCheck, SportShoe } from "lucide-react";
 
 function formatReservationDate(date: string) {
   return new Date(`${date}T00:00:00`).toLocaleDateString("en-US", {
@@ -35,7 +33,6 @@ function formatReservationDate(date: string) {
 
 export default function ResidentCourtReservation() {
   const [isReserveDialogOpen, setIsReserveDialogOpen] = useDialogParam("court-reservation");
-  const [isAvailabilityDialogOpen, setIsAvailabilityDialogOpen] = useState(false);
 
   // `?view=<id>` (set by clicking a row, or by links like a notification) opens that submission's
   // Submission Info dialog. It's fetched by id since it may not be in the loaded list.
@@ -65,28 +62,25 @@ export default function ResidentCourtReservation() {
 
   return (
     <>
-      <div className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-card p-6 shadow-sm sm:flex-row md:items-center">
+      <div className="flex flex-col justify-between gap-4 rounded-xl bg-nameplate p-6 text-primary-foreground shadow-sm [--ring:white] sm:flex-row md:items-center">
         <div className="flex items-center gap-4">
-          <div className="flex size-12 shrink-0 items-center justify-center self-center rounded-xl bg-primary/10 text-primary">
+          <div className="flex size-12 shrink-0 items-center justify-center self-center rounded-xl bg-white/15">
             <CalendarCheck className="size-6" />
           </div>
           <div>
             <p className="font-semibold leading-tight">Want to use the barangay court?</p>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm">
               Reserve the court for your sports activities or events.
             </p>
           </div>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" className="flex-1 gap-2" onClick={() => setIsAvailabilityDialogOpen(true)}>
-            <Clock className="size-4" />
-            Availability
-          </Button>
-          <Button className="flex-1 gap-2" onClick={() => setIsReserveDialogOpen(true)}>
-            <CalendarCheck className="size-4" />
-            Reserve Court
-          </Button>
-        </div>
+        <Button
+          onClick={() => setIsReserveDialogOpen(true)}
+          className="gap-2 bg-white text-primary-deep hover:bg-white/90"
+        >
+          <CalendarCheck className="size-4" />
+          Reserve Court
+        </Button>
       </div>
 
       <div className="space-y-3">
@@ -167,7 +161,6 @@ export default function ResidentCourtReservation() {
       </div>
 
       <CourtReservationDialog open={isReserveDialogOpen} onOpenChange={setIsReserveDialogOpen} />
-      <CourtAvailabilityDialog open={isAvailabilityDialogOpen} onOpenChange={setIsAvailabilityDialogOpen} />
 
       {viewedReservation && viewId !== null && (
         <ViewCourtReservationDialog reservation={viewedReservation} open onOpenChange={(open) => !open && setViewId(null)} />

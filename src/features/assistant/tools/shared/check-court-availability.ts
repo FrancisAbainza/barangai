@@ -61,16 +61,19 @@ function formatRange(range: CourtTimeRange): string {
 // The model passes the hours the user asked about, and this cuts the open times to them. Given the
 // whole day, it answered "sa Sabado ng gabi?" with the whole day, and "8 to 10 PM?" without saying
 // that a 7 - 9 PM booking was in the way.
-export function buildCheckCourtAvailabilityTool() {
+// Admins reserve with the reserveCourt action, so they get no form link.
+export function buildCheckCourtAvailabilityTool(isAdmin: boolean) {
   const now = getPhilippineTime();
 
   return tool({
     description:
       `Today is ${formatDate(now.date)} in the Philippines. ` +
       "Check whether a requested court reservation can be made, or check when the court is free: times taken by approved reservations and ones waiting for approval (booked) and the times " +
-      "that can still be reserved (available), as shown in the Court Availability dialog on the Court Reservation " +
+      "that can still be reserved (available), as shown under the date in the reservation form on the Court Reservation " +
       'page. Use it for questions like "bakante ba ang court sa Sabado ng gabi?" or "anong oras pa available bukas?". ' +
-      "For a reservation, set wantsToReserve to true and send one date, startTime, and durationHours. " +
+      (isAdmin
+        ? "To reserve the court, use reserveCourt instead of this. "
+        : "For a reservation, set wantsToReserve to true and send one date, startTime, and durationHours. ") +
       "The reservation link is returned only if the date is today through 3 months ahead, not Friday, the start time is between 8:00 AM and 9:00 PM and not past today, the reservation ends by 10:00 PM, and the whole slot is available. " +
       `The coming week is ${describeComingWeek(now.date)}. For "ngayon", "bukas" or a day of the week, use its date from this list.`,
     inputSchema: z.object({
@@ -170,6 +173,9 @@ export function buildCheckCourtAvailabilityTool() {
           durationHours: durationHours ?? (end - start) / 60,
           ...(purpose ? { purpose } : {}),
         };
+        if (isAdmin) {
+          return { hoursChecked: formatRange(hoursChecked), days, instruction: "The whole requested slot is available. Call reserveCourt now, or ask for the purpose if the user hasn't said it." };
+        }
         return {
           hoursChecked: formatRange(hoursChecked),
           days,
@@ -184,7 +190,7 @@ export function buildCheckCourtAvailabilityTool() {
         dates.includes(currentTime.date) &&
           `Times today before ${formatCourtTime(earliestToday)} have passed, so they aren't in today's available times.`,
         dates.length > MAX_DATES &&
-          `Only the first ${MAX_DATES} dates were checked. Tell the user they can check other dates with Court Availability on the Court Reservation page.`,
+          `Only the first ${MAX_DATES} dates were checked. Tell the user they can check other dates by picking a date in the Reserve Court form on the Court Reservation page.`,
         wantsToReserve
           ? "The reservation did not pass all checks, so do not provide a form link. Explain the date/time issue or that the slot is unavailable."
           : "If the user may want to reserve, ask whether they'd like to reserve and request the date, start time, and duration.",

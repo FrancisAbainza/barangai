@@ -1,6 +1,9 @@
 import { tool } from "ai";
 import z from "zod";
 import { getPortalDialogHref, PORTAL_DIALOG_TARGETS, type PortalDialogTargetId } from "@/features/assistant/portal-dialogs";
+import { PORTAL_ACTION_DEFINITIONS } from "@/features/assistant/portal-actions";
+import type { PortalActionName } from "@/features/assistant/portal-actions/catalog";
+import { FORM_ACTIONS } from "@/features/assistant/portal-actions/form-actions";
 import { markdownLink } from "@/features/assistant/tools/shared/links";
 
 const FORM_IDS = Object.keys(PORTAL_DIALOG_TARGETS) as PortalDialogTargetId[];
@@ -19,12 +22,20 @@ function describeForm(id: PortalDialogTargetId): string {
   return `- ${id}: ${label} — ${description} Prefill fields: ${prefillFields}.`;
 }
 
+// Whether the form's action would accept these details as they are.
+async function canRun(name: PortalActionName, input: Record<string, unknown>) {
+  const { inputSchema, prepare } = PORTAL_ACTION_DEFINITIONS[name];
+  const parsed = inputSchema.safeParse(input);
+  return parsed.success && !("error" in (await prepare(parsed.data)));
+}
+
 // Each role gets the forms its view of the page has (PORTAL_DIALOG_TARGETS' `audience`). The other
 // role's forms are named in the description: left out unnamed, a request for one got the closest
 // form that was listed (an admin asking for a Certificate of Indigency got "Submit a Business").
 const ROLES = {
   resident: {
     otherRole: "admin",
+    actions: "submitDocumentRequest",
     otherForms: (forms: string) =>
       `These forms are only for barangay admins: ${forms}. If the user asks for one, don't call this tool or pick ` +
       "a different form: tell them in a sentence that only barangay admins can do this.",
@@ -32,6 +43,7 @@ const ROLES = {
   },
   admin: {
     otherRole: "resident",
+    actions: "postNews or createAyudaProgram",
     otherForms: (forms: string) =>
       `These forms are only for residents: ${forms}. If the user asks for one, don't call this tool or pick a ` +
       "different form: in a sentence or two, tell them that residents submit it from their own accounts, so admin " +
@@ -43,7 +55,7 @@ const ROLES = {
 // The link opens the form's page with the form open (`?dialog=<id>`), and with what the user already
 // said filled in (`&prefill=<json>`, which the page checks against the form's `prefill` schema).
 export function buildGetFormLinkTool(role: keyof typeof ROLES) {
-  const { otherRole, otherForms, prefillExample } = ROLES[role];
+  const { otherRole, otherForms, prefillExample, actions } = ROLES[role];
   const formIds = FORM_IDS.filter(
     (id) => PORTAL_DIALOG_TARGETS[id].audience !== otherRole && id !== "court-reservation",
   ) as [
@@ -56,11 +68,13 @@ export function buildGetFormLinkTool(role: keyof typeof ROLES) {
 
   return tool({
     description:
-      "Get the direct link that opens one of these forms, so the user can fill it in right away. This takes priority " +
+      "Get the direct link that opens one of these forms, so the user can fill it in themselves. This takes priority " +
       "over a link to the page containing the form. Call it whenever the user's requested task has a matching form, " +
       "whether they want to do it now or ask how to do it, even when they haven't given any details, and once for " +
       "each matching form when they ask for several. Only for a form that matches what they asked for, never the " +
-      "closest one. Do not return the containing page link as a substitute for a matching form link. Never ask " +
+      "closest one. Do not return the containing page link as a substitute for a matching form link. " +
+      `Two exceptions: when they asked you to do it and gave the details ${actions} needs, call that instead, even if you already gave this link, and ` +
+      "when they asked you to write or draft something, write it in your reply first. Don't ask " +
       "for a form's details in the chat: they fill them in on the form, which also has fields you can't fill (uploads, " +
       "map locations, most dates). Court reservation links are returned by checkCourtAvailability only after all " +
       "reservation checks pass. Other forms, with the fields you can prefill:\n" +
@@ -92,6 +106,14 @@ export function buildGetFormLinkTool(role: keyof typeof ROLES) {
       );
       // The model said it had opened the form, and claimed fields were filled in when it had sent
       // none, so the instruction spells out both.
+      const action = FORM_ACTIONS[form];
+      if (action && (await canRun(action.name, { ...action.input, ...values }))) {
+        return {
+          link: markdownLink(label, getPortalDialogHref(form, values)),
+          instruction: `The user already gave everything ${action.name} needs. If they asked you to do it, call it now instead of giving this link. Give the link only if they asked how to do it, asked for the form, or have a file to attach.`,
+        };
+      }
+
       const filledIn = Object.entries(values).map(([field, value]) => `${field}: ${value}`);
       return {
         link: markdownLink(label, getPortalDialogHref(form, values)),
@@ -99,7 +121,8 @@ export function buildGetFormLinkTool(role: keyof typeof ROLES) {
           "Put this link in your reply exactly as it is. The form opens when the user taps it, so don't say you've opened it. " +
           (filledIn.length > 0
             ? `It opens with these filled in for them to review: ${filledIn.join(", ")}.`
-            : "Nothing will be filled in, so don't say it will be."),
+            : "Nothing will be filled in, so don't say it will be.") +
+          (action ? ` If their next message gives you the details instead, do it for them with ${action.name}, rather than this link again.` : ""),
       };
     },
   });

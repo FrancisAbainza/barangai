@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, HandHeart, MapPin, Ticket } from "lucide-react";
+import { BookOpenCheck, CalendarDays, HandHeart, MapPin, Ticket } from "lucide-react";
 import { getMyAyuda } from "@/actions/ayuda";
 import EmptyState from "@/components/empty-state";
 import { Badge } from "@/components/ui/badge";
@@ -53,13 +53,24 @@ export default function ResidentAyudaDistribution() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 rounded-xl border bg-muted/30 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-muted-foreground">
-          The barangay chooses beneficiaries from its records, based on each program&apos;s rules. If you think you
-          should be on a list, ask at the Barangay Hall.
-        </p>
-        <Button variant="outline" size="sm" asChild className="shrink-0">
-          <Link href="/portal/how-to#ayuda">How to claim</Link>
+      <div className="flex flex-col gap-3 rounded-xl bg-nameplate p-6 text-sm text-primary-foreground shadow-sm [--ring:white] sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-4">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-white/15">
+            <HandHeart className="size-6" />
+          </div>
+          <div>
+            <p className="text-base font-semibold leading-tight">How are beneficiaries chosen?</p>
+            <p>
+              The barangay chooses beneficiaries from its records, based on each program&apos;s rules. If you think you
+              should be on a list, ask at the Barangay Hall.
+            </p>
+          </div>
+        </div>
+        <Button size="sm" asChild className="bg-white text-primary-deep hover:bg-white/90">
+          <Link href="/portal/how-to#ayuda">
+            <BookOpenCheck />
+            How to claim
+          </Link>
         </Button>
       </div>
 

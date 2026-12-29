@@ -1,14 +1,14 @@
 # Community Hub businesses, line by line
 
-This traces the code behind [Community Hub](../features/community-hub.md) businesses in the order it runs, jumping between files when the code does. It covers a resident submitting their business, an admin verifying it so everyone can see it, and the owner editing it later, which sends it back for review.
+This traces the code behind Community Hub businesses in the order it runs, jumping between files when the code does. It covers a resident submitting their business, an admin verifying it so everyone can see it, and the owner editing it later, which sends it back for review.
 
-Line numbers are as of November 4, 2026, except in "Verifying it" and "Other paths", which are as of December 28, 2026. If they've shifted, search for the quoted code.
+Line numbers are as of December 29, 2026. If they've shifted, search for the quoted code.
 
 ## Submitting a business
 
-The resident has saved their Resident Credentials. On `/portal/community-hub`, they tap **Add Business** and fill in "Aling Nena's Karinderya": a description, the Food & Beverage category, a contact number, the days and hours they're open, two photos, their business permit and a pin on the map. Then they submit.
+The resident is verified. On `/portal/community-hub`, they tap **Add Business** and fill in "Aling Nena's Karinderya": a description, the Food & Beverage category, a contact number, the days and hours they're open, two photos, their business permit and a pin on the map. Then they submit.
 
-If they choose **Others**, the form asks for a custom category. The custom label is shown on the business, while its stored category remains **Others** for filtering.
+If they choose **Others**, the form asks for a custom category ([business-form.tsx:102-114](../../src/components/community-hub/forms/business-form.tsx#L102-L114)). The custom label is shown on the business, while its stored category remains **Others** for filtering.
 
 ### In the browser
 
@@ -20,7 +20,7 @@ const [open, setOpen] = useDialogParam("submit-business");
 
 The dialog is on the Community Hub page for both roles ([page.tsx:23](../../src/app/portal/community-hub/page.tsx#L23)). Its open state lives in the URL as `?dialog=submit-business`, like the other services' forms, so the AI assistant can link to it.
 
-**2.** [create-business-dialog.tsx:25-67](../../src/components/community-hub/dialogs/create-business-dialog.tsx#L25-L67) and [line 67](../../src/components/community-hub/dialogs/create-business-dialog.tsx#L67)
+**2.** [create-business-dialog.tsx:25-29](../../src/components/community-hub/dialogs/create-business-dialog.tsx#L25-L29) and [line 67](../../src/components/community-hub/dialogs/create-business-dialog.tsx#L67)
 
 ```tsx
 const { data: residentProfile, isLoading: isResidentProfileLoading } = useQuery({
@@ -32,7 +32,7 @@ const { data: residentProfile, isLoading: isResidentProfileLoading } = useQuery(
 const canSubmit = isAdmin || (!isResidentProfileLoading && !!residentProfile);
 ```
 
-Residents need Resident Credentials to submit, and admins don't. Without them, the **Add Business** button is disabled (line 73) with a link to fill them in (lines 78-85), and line 70 keeps the dialog shut even on a `?dialog=` link. Only the browser checks this: `createBusiness` doesn't (step 8).
+Residents need a saved profile (Resident Credentials) to submit, and admins don't. Everyone who can enter the portal has one, so this only matters while it's loading. Without one, the **Add Business** button is disabled (line 73) with a link to fill them in (lines 78-85), and line 70 keeps the dialog shut even on a `?dialog=` link. `createBusiness` doesn't check this (step 8).
 
 **3.** [create-business-dialog.tsx:72-77](../../src/components/community-hub/dialogs/create-business-dialog.tsx#L72-L77)
 
@@ -56,13 +56,13 @@ Tapping it calls the dialog's `onOpenChange`, which is `setOpen` (line 70), so `
 });
 ```
 
-The form starts empty with Food & Beverage picked (`baseDefaults`, lines 28-38), unless the AI assistant's link filled some fields in (`useDialogPrefill`, [create-business-dialog.tsx:20](../../src/components/community-hub/dialogs/create-business-dialog.tsx#L20)).
+The form starts empty with Food & Beverage picked (`baseDefaults`, lines 28-39), unless the AI assistant's link filled some fields in (`useDialogPrefill`, [create-business-dialog.tsx:20](../../src/components/community-hub/dialogs/create-business-dialog.tsx#L20)).
 
 **5.** The resident fills it in:
 
-- Operating hours are three fields, `operatingHours.days`, `.opens` and `.closes` ([business-form.tsx:134](../../src/components/community-hub/forms/business-form.tsx#L134), [168](../../src/components/community-hub/forms/business-form.tsx#L168) and [185](../../src/components/community-hub/forms/business-form.tsx#L185)), saved together as `{ days, opens, closes }`.
-- Photos take up to 10 images ([business-form.tsx:211-215](../../src/components/community-hub/forms/business-form.tsx#L211-L215)), and the permit exactly 1 document ([business-form.tsx:229-233](../../src/components/community-hub/forms/business-form.tsx#L229-L233)). Both stay in the browser until submit, like a document request's receipt ([Document requests](document-requests.md), step 6).
-- The location is the same `MapPicker` as a complaint's ([business-form.tsx:248](../../src/components/community-hub/forms/business-form.tsx#L248); see [Complaints](complaints.md), steps 3-4), but optional. A business without one isn't on the map.
+- Operating hours are three fields, `operatingHours.days`, `.opens` and `.closes` ([business-form.tsx:150](../../src/components/community-hub/forms/business-form.tsx#L150), [184](../../src/components/community-hub/forms/business-form.tsx#L184) and [201](../../src/components/community-hub/forms/business-form.tsx#L201)), saved together as `{ days, opens, closes }`.
+- Photos take up to 10 images ([business-form.tsx:222](../../src/components/community-hub/forms/business-form.tsx#L222)), and the permit exactly 1 document ([business-form.tsx:242](../../src/components/community-hub/forms/business-form.tsx#L242)). Both stay in the browser until submit, like a document request's receipt ([Document requests](document-requests.md), step 6).
+- The location is the same `MapPicker` as a complaint's ([business-form.tsx:265](../../src/components/community-hub/forms/business-form.tsx#L265); see [Complaints](complaints.md), steps 3-4), but optional. A business without one isn't on the map.
 
 **6.** [business-form.tsx:54](../../src/components/community-hub/forms/business-form.tsx#L54)
 
@@ -70,7 +70,7 @@ The form starts empty with Food & Beverage picked (`baseDefaults`, lines 28-38),
 <form onSubmit={handleSubmit(onSubmit)}>
 ```
 
-**Submit** checks the values against `businessFormSchema` ([business-schema.ts:30-44](../../src/schemas/business-schema.ts#L30-L44)): a name of at least 3 characters, a description of at least 10, a contact number of 10 to 12 digits with an optional `+`, a valid link or none, at least one day with opening and closing times (lines 22-26), at most 10 photos, and exactly one permit. Then it calls the dialog's `submitBusiness`.
+**Submit** checks the values against `businessFormSchema` ([business-schema.ts:30-53](../../src/schemas/business-schema.ts#L30-L53)): a name of at least 3 characters, a description of at least 10, a contact number of 10 to 12 digits with an optional `+`, a valid link or none, at least one day with opening and closing times (lines 22-26), at most 10 photos, exactly one permit, and a custom category if the category is Others. Then it calls the dialog's `submitBusiness`.
 
 **7.** [create-business-dialog.tsx:35-55](../../src/components/community-hub/dialogs/create-business-dialog.tsx#L35-L55)
 
@@ -109,14 +109,14 @@ const { userId, isAdmin } = await getAuthRole();
 if (!userId) throw new Error("Unauthorized");
 ```
 
-Only checks that the caller is signed in. Unlike the other services' create actions, it doesn't use `requireSubmitter`, so Resident Credentials are required only by the dialog (step 2), and a call made without the dialog doesn't need them.
+Only checks that the caller is signed in. Unlike the other services' create actions, it doesn't use `requireSubmitter`, so a profile that matches the RBI is required only by the portal and the dialog (step 2), and a call made without them doesn't need one.
 
 **9.** [business.ts:30-43](../../src/actions/business.ts#L30-L43)
 
 ```ts
 await db.insert(businessesTable).values({
   name: data.name,
-  // …description, category, contactNumber
+  // …description, category, customCategory, contactNumber
   socialMediaLink: data.socialMediaLink || null,
   operatingHours: data.operatingHours,
   photos: data.photos,
@@ -127,7 +127,7 @@ await db.insert(businessesTable).values({
 });
 ```
 
-Saves the business, with the session's user as its owner. A resident's starts as Pending ([schema.ts:329](../../src/db/schema.ts#L329)). An admin's is Verified straight away, with them as its handler. Submitting sends no notification and isn't audit logged.
+Saves the business, with the session's user as its owner. A resident's starts as Pending ([schema.ts:351](../../src/db/schema.ts#L351)). An admin's is Verified straight away, with them as its handler. Submitting sends no notification and isn't audit logged.
 
 ### Back in the browser
 
@@ -155,9 +155,9 @@ const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } = useI
 The resident's list is one of those queries. On the server, `getVerifiedBusinesses`:
 
 - [business.ts:231](../../src/actions/business.ts#L231) `const conditions = [ownedByMe ? isOwn : or(isOwn, eq(businessesTable.status, "Verified"))];` lists Verified businesses plus the caller's own in any status, so other residents never see a Pending one.
-- [business.ts:242](../../src/actions/business.ts#L242) `return fetchBusinessesPage(conditions, offset, desc, isOwn);` passes `isOwn` as `pinFirst`, which [lines 63-67](../../src/actions/business.ts#L63-L67) sort ahead of the rest.
+- [business.ts:242](../../src/actions/business.ts#L242) `return fetchBusinessesPage(conditions, offset, desc, isOwn);` passes `isOwn` as `pinFirst`, which [lines 70-74](../../src/actions/business.ts#L70-L74) sort ahead of the rest.
 
-"Aling Nena's Karinderya" is first in the grid, with a badge saying it isn't verified yet. `fetchBusinessesPage` returns each business's whole row and its owner's name and email (lines 84-89). For other people's Verified businesses, that includes the permit's key, which any signed-in user can open through `/api/r2`, though the page only shows the permit to the owner and admins.
+"Aling Nena's Karinderya" is first in the grid, with a badge saying it isn't verified yet. `fetchBusinessesPage` returns each business's whole row and its owner's name and email (lines 91-96). For other people's Verified businesses, that includes the permit's key, which any signed-in user can open through `/api/r2`, though the page only shows the permit to the owner and admins.
 
 ## Verifying it
 
@@ -289,7 +289,7 @@ A month later, the owner changes their hours. They pick **Edit** from their busi
 const needsConfirmation = !isAdmin && business.status === "Verified";
 ```
 
-A resident's edit sends the business back for review, so for a Verified one they confirm first. The form opens with the business's current values (lines 97-107).
+A resident's edit sends the business back for review, so for a Verified one they confirm first. The form opens with the business's current values (lines 86-97).
 
 **20.** [edit-business-dialog.tsx:98-101](../../src/components/community-hub/dialogs/edit-business-dialog.tsx#L98-L101)
 
@@ -300,18 +300,13 @@ onSubmit={async (data) => {
 }}
 ```
 
-The owner saves. The business is Verified, so the values are held in `confirmingData`, which opens "Submit your business for review again?" (lines 116-124), saying other residents won't see it until it's verified again. **Save Changes** calls `saveBusiness(confirmingData!)` (line 132).
+The owner saves. The business is Verified, so the values are held in `confirmingData`, which opens "Submit your business for review again?" (lines 106-114), saying other residents won't see it until it's verified again. **Save Changes** calls `saveBusiness(confirmingData!)` (line 122).
 
-**21.** [edit-business-dialog.tsx:48-68](../../src/components/community-hub/dialogs/edit-business-dialog.tsx#L48-L68)
+**21.** [edit-business-dialog.tsx:48-55](../../src/components/community-hub/dialogs/edit-business-dialog.tsx#L48-L55)
 
 ```tsx
-const uploadedPhotos = await Promise.all(
-  (data.photos ?? []).map(async (item) => {
-    if (!item.file) return item;
-    // …uploadFile to community-hub/photos
-  })
-);
-// …the same for the permit
+const uploadedPhotos = await uploadAddedFiles(data.photos ?? [], "community-hub/photos");
+const uploadedPermit = await uploadAddedFiles(data.permit, "community-hub/permits");
 
 await updateBusiness(business.id, {
   ...data,
@@ -320,7 +315,7 @@ await updateBusiness(business.id, {
 });
 ```
 
-The photos and permit that were already saved have no `file`, so they keep their keys. Only new ones are uploaded. A photo the owner removed, or a permit they replaced, isn't deleted from R2, so it stays in the bucket with nothing pointing to it.
+The photos and permit that were already saved have no `file`, so they keep their keys. Only new ones are uploaded.
 
 ### On the server
 
@@ -366,28 +361,38 @@ if (isAdmin) {
     entityType: "business",
     entityId: id,
     summary: `Edited ${formatReferenceNumber(id)} "${data.name}"`,
-    changes: getAuditChanges(business, data, BUSINESS_AUDIT_LABELS),
+    changes: getAuditChanges(
+      business,
+      {
+        ...data,
+        customCategory: data.category === "Others" ? data.customCategory?.trim() || null : null,
+      },
+      BUSINESS_AUDIT_LABELS
+    ),
   });
 }
 ```
 
-Skipped for the owner. An admin's edit keeps the status and is logged with the name, description, category, contact number and social link that changed (`BUSINESS_AUDIT_LABELS`, lines 329-336).
+Skipped for the owner. An admin's edit keeps the status and is logged with the name, description, category, custom category, contact number and social link that changed (`BUSINESS_AUDIT_LABELS`, lines 329-336).
 
 ### Back in the browser
 
-**25.** [edit-business-dialog.tsx:72-76](../../src/components/community-hub/dialogs/edit-business-dialog.tsx#L72-L76)
+**25.** [edit-business-dialog.tsx:57-64](../../src/components/community-hub/dialogs/edit-business-dialog.tsx#L57-L64)
 
 ```tsx
-if (!isAdmin && business.status === "Rejected") {
-  const rejectionAttachments = business.rejectionAttachments as MediaItem[];
-  const keys = rejectionAttachments.map((item) => item.key).filter(Boolean) as string[];
-  await Promise.all(keys.map((key) => deleteFile(key)));
-}
+const cleanupResults = await Promise.all([
+  deleteRemovedFiles(business.photos as MediaItem[], uploadedPhotos),
+  deleteRemovedFiles(business.permit as MediaItem[], uploadedPermit),
+  !isAdmin && business.status === "Rejected"
+    ? deleteRemovedFiles(business.rejectionAttachments as MediaItem[], [])
+    : Promise.resolve(false),
+]);
+return cleanupResults.some(Boolean);
 ```
 
-Had the business been Rejected, step 23 would have cleared the rejection, so its attachments are deleted from R2 here. It was Verified, so nothing is deleted.
+Deletes from R2 the photos the owner removed and a permit they replaced, now that nothing points to them. Had the business been Rejected, step 23 would have cleared the rejection, so its attachments would be deleted too. Only the hours changed, so nothing is deleted.
 
-**26.** [edit-business-dialog.tsx:78-83](../../src/components/community-hub/dialogs/edit-business-dialog.tsx#L78-L83) The lists fetch again, the toast says "Business updated successfully.", and the dialogs close. The owner's card is badged as not verified again.
+**26.** [edit-business-dialog.tsx:66-72](../../src/components/community-hub/dialogs/edit-business-dialog.tsx#L66-L72) The lists fetch again, the toast says "Business updated successfully.", and the dialogs close. If a file couldn't be deleted in step 25, a second toast says so, but the edit is saved. The owner's card is badged as not verified again.
 
 ## Other paths
 

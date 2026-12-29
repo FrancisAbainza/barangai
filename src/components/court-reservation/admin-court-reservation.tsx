@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { ArrowUpDown, CalendarCheck, Clock, Hourglass, ListFilter, Search, SportShoe, Undo2 } from "lucide-react";
+import { ArrowUpDown, CalendarCheck, Hourglass, ListFilter, Search, SportShoe, Undo2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -41,7 +41,6 @@ import StatCard from "@/components/stat-card";
 import SubmissionQueueBanner from "@/components/submission-queue-banner";
 import CourtReservationActionsMenu from "@/components/court-reservation/court-reservation-actions-menu";
 import CourtReservationDialog from "@/components/court-reservation/dialogs/court-reservation-dialog";
-import CourtAvailabilityDialog from "@/components/court-reservation/dialogs/court-availability-dialog";
 import { useDialogParam } from "@/hooks/use-dialog-param";
 import ViewCourtReservationDialog from "@/components/court-reservation/dialogs/view-court-reservation-dialog";
 import { latestCopy, useReviewQueue } from "@/hooks/use-review-queue";
@@ -114,7 +113,6 @@ export default function AdminCourtReservation() {
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
   const [handledByMe, setHandledByMe] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [availabilityOpen, setAvailabilityOpen] = useState(false);
   const [reserveOpen, setReserveOpen] = useDialogParam("court-reservation");
   const debouncedSearch = useDebouncedValue(search, 300);
 
@@ -216,16 +214,10 @@ export default function AdminCourtReservation() {
             </p>
           </div>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" className="flex-1 gap-2" onClick={() => setAvailabilityOpen(true)}>
-            <Clock className="size-4" />
-            Availability
-          </Button>
-          <Button className="flex-1 gap-2" onClick={() => setReserveOpen(true)}>
-            <CalendarCheck className="size-4" />
-            Reserve Court
-          </Button>
-        </div>
+        <Button className="gap-2" onClick={() => setReserveOpen(true)}>
+          <CalendarCheck className="size-4" />
+          Reserve Court
+        </Button>
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row">
@@ -314,7 +306,6 @@ export default function AdminCourtReservation() {
         </div>
       </div>
 
-      <CourtAvailabilityDialog open={availabilityOpen} onOpenChange={setAvailabilityOpen} />
       <CourtReservationDialog open={reserveOpen} onOpenChange={setReserveOpen} />
 
       {!isLoading && reservations.length === 0 ? (

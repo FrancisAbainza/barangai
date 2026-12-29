@@ -8,6 +8,7 @@ import {
   SUPER_ADMIN_PROMPT,
 } from "@/features/assistant/prompts/roles";
 import { markdownLink } from "@/features/assistant/tools/shared/links";
+import { getPhilippineTime, parseDateValue, toDateValue } from "@/lib/utils";
 
 const AUDIENCE_NAMES: Record<PortalAudience, string> = {
   resident: "residents",
@@ -37,6 +38,19 @@ function formatPages(audience: PortalAudience, userId: string): string {
       ? `\n\nThe user cannot open these pages: ${unavailable.join(", ")}. If asked for one, explain that they cannot access it instead of linking a different page.`
       : ""
   }`;
+}
+
+// For the dates in reserveCourt and createAyudaProgram: the model has no clock, and it miscounts the
+// days to "sa Sabado". Residents only give dates to checkCourtAvailability, whose description has them.
+function describeCalendar(): string {
+  const { date: today } = getPhilippineTime();
+  const days = Array.from({ length: 14 }, (_, i) => {
+    const date = parseDateValue(today);
+    date.setDate(date.getDate() + i);
+    const label = i === 0 ? " (today)" : i === 1 ? " (tomorrow)" : "";
+    return `${date.toLocaleDateString("en-US", { weekday: "long" })} ${toDateValue(date)}${label}`;
+  });
+  return `The next two weeks in the Philippines are: ${days.join(", ")}. Take dates from this list, and never fill in a date the user didn't give.`;
 }
 
 export function buildContextPrompt(context: string | null): string {
@@ -70,6 +84,7 @@ export function buildSystemPrompt({
     isAdmin ? ADMIN_PROMPT : RESIDENT_PROMPT,
     isAdmin && ADMIN_SUBMISSION_PROMPT,
     describeAdminRole(isAdmin, isSuperAdmin),
+    isAdmin && describeCalendar(),
     formatPages(audience, userId),
     isSuperAdmin && SUPER_ADMIN_PROMPT,
   ]

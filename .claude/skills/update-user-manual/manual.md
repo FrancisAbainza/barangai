@@ -1,4 +1,4 @@
-@version 1.16 · December 2026
+@version 1.20 · December 2026
 
 @part Introduction
 
@@ -8,15 +8,15 @@ This manual explains how to use the Barangay Maduya Portal, the official website
 
 ## Who this manual is for
 
-- **Residents of Barangay Maduya** who want to request barangay documents, report community concerns, reserve the barangay court, list a local business, follow news and announcements, and view the barangay's projects.
-- **Barangay administrators** (Admins and Super Admins) who review residents' submissions, publish news and transparency projects, manage user accounts and keep the barangay's settings up to date.
+- **Residents of Barangay Maduya** who want to request barangay documents, report community concerns, reserve the barangay court, see the ayuda (assistance) they can claim, list a local business, follow news and announcements, and view the barangay's projects.
+- **Barangay administrators** (Admins and Super Admins) who review residents' submissions, prepare ayuda distributions, publish news and transparency projects, manage user accounts and keep the barangay's settings up to date.
 - **The portal's AI Assistant**, which uses this manual as one of its reference documents when it answers questions about how the Barangay Maduya Portal works.
 
 ## How this manual is organized
 
 - **Part I, Introduction:** what the Barangay Maduya Portal is, user roles, accounts and how to get around the portal.
-- **Part II, Resident Guide:** every service residents use, step by step: Resident Credentials and Verification, Document Requests, Complaints, Court Reservation, Community Hub, News and Announcements, Transparency, Notifications, the How-To Guide for walk-in services, About Us and the AI Assistant.
-- **Part III, Administrator Guide:** how barangay admins review submissions, manage news and projects, read the monthly reports on the Analytics page, and manage users, Barangay Settings, the Audit Logs and the AI Assistant's knowledge base.
+- **Part II, Resident Guide:** every service residents use, step by step: Resident Credentials and Verification, Document Requests, Complaints, Court Reservation, Ayuda Distribution, Community Hub, News and Announcements, Transparency, Notifications, the How-To Guide for walk-in services, About Us and the AI Assistant.
+- **Part III, Administrator Guide:** how barangay admins review submissions, run ayuda distributions, manage news and projects, read the monthly reports on the Analytics page, and manage users, Barangay Settings, the Audit Logs and the AI Assistant's knowledge base.
 - **Part IV, Reference:** status meanings, reference numbers, upload limits, option lists, frequently asked questions and a glossary.
 
 ## Information this manual does not list
@@ -39,6 +39,8 @@ The AI Assistant always knows the current values of all of these. The fees for w
 - **Submission:** anything a user sends to the barangay for review: a document request, a complaint, a court reservation or a Community Hub business.
 - **Submission Info:** the window that shows every detail of one submission, including its status and the barangay's reply.
 - **Reference number:** the code that identifies a submission, such as DR-12 for a document request or CP-3 for a complaint.
+- **Ayuda:** assistance, such as rice or cash, that the barangay gives to the beneficiaries on a program's list. Residents don't apply for it in the portal.
+- **Stub number:** the code a beneficiary uses to claim ayuda, such as AYD-3-12.
 - **Resident Credentials:** the resident profile (personal details and a valid ID photo) that a resident must have verified before entering the portal and using barangay services.
 - **RBI:** the Registry of Barangay Inhabitants, the barangay's registry of residents. The portal checks a resident's primary email and name against it to verify their identity. Admins upload it in Barangay Settings.
 - **Verified / Unverified:** whether a resident's profile has been matched to the RBI. Only Verified residents can enter the portal.
@@ -52,30 +54,31 @@ The Barangay Maduya Portal is the barangay's one-stop digital portal for baranga
 - **Request barangay documents online:** Barangay Clearance, Certificate of Residency, Certificate of No Objection, Certificate of Indigency, Solo Parent Certification and Medical / Lab Assistance, and request Tel Net Tower or Fiber Optic Cable certification under Additional Transactions.
 - Report non-emergency community concerns (complaints) and follow each report's progress. The Complaint page is not a blotter: to file a blotter, residents must go to the barangay in person.
 - Reserve the barangay court and see which times are already booked.
+- See the ayuda (assistance) programs they, their household or their family are listed in, with the stub number, schedule and venue.
 - Discover local businesses in the Community Hub directory and list their own business.
 - Read news and announcements, including events and emergency announcements.
 - View the barangay's transparency projects with their budgets and locations.
 - Read the How-To Guide to see what to bring, what to pay and which steps to follow for services at the Barangay Hall.
-- Get notified in the portal, and on their phone if they turn on phone notifications, when the barangay updates the status of their submissions.
-- Ask the AI Assistant questions about barangay services by typing or speaking.
+- Get notified in the portal, and on their phone if they turn on phone notifications, when the barangay updates the status of their submissions or lists them for ayuda.
+- Ask the AI Assistant about barangay services by typing or speaking, and let it do some tasks for them, such as requesting a certificate.
 - Read the public website and the portal in English or Filipino.
 
-Barangay admins use the same portal to review and act on residents' submissions, publish news and transparency projects, see monthly reports on the portal's activity on the Analytics page, manage user accounts, and update the barangay's fees, contact details and list of officials. The changes admins make to residents' submissions, posts, user accounts and Barangay Settings are recorded in the Audit Logs, so Super Admins can see who did what and when.
+Barangay admins use the same portal to review and act on residents' submissions, prepare ayuda distributions and record who claimed, publish news and transparency projects, see monthly reports on the portal's activity on the Analytics page, manage user accounts, and update the barangay's fees, contact details and list of officials. The changes admins make to residents' submissions, ayuda programs, posts, user accounts and Barangay Settings are recorded in the Audit Logs, so Super Admins can see who did what and when.
 
 ## The technology behind the portal
 
 The Barangay Maduya Portal is built on three foundations:
 
 - **Artificial Intelligence:** the front photo of a resident's valid ID is checked automatically when they verify their identity, the GCash receipts residents upload are read and checked, every complaint is sorted by category and urgency (priority) as soon as it is filed, and barangay admins can generate budget, manpower and timeframe estimates for the response.
-- **AI Assistant:** residents and admins can ask about barangay services by typing or speaking. The assistant answers questions and points users to the right page or form.
+- **AI Assistant:** residents and admins can ask about barangay services by typing or speaking. The assistant answers questions, opens the right page or form, and does some tasks once the user confirms them.
 - **Cloud-based infrastructure:** requests, reports, bookings and uploaded files are saved online, so users can sign in from any device to check their status and see notifications when it changes.
 
 ## User roles
 
 Every Barangay Maduya Portal account has one of three roles. Your role is shown under your name at the bottom of the portal's sidebar and on your profile page.
 
-- **Resident:** the role every new account starts with. Residents verify their identity against the RBI, then use the barangay's services and can see only their own submissions.
-- **Admin:** barangay staff. Admins review all residents' submissions, publish news and transparency projects, view the monthly reports on the Analytics page, manage the list of officials and Barangay Settings, manage the AI Assistant's knowledge base documents, and can ban or unban resident accounts. They can see their own changes in the Audit Logs tab of their profile.
+- **Resident:** the role every new account starts with. Residents verify their identity against the RBI, then use the barangay's services. They can see only their own submissions and the ayuda they, their household or their family are listed for.
+- **Admin:** barangay staff. Admins review all residents' submissions, prepare ayuda distributions, publish news and transparency projects, view the monthly reports on the Analytics page, manage the list of officials and Barangay Settings, manage the AI Assistant's knowledge base documents, and can ban or unban resident accounts. They can see their own changes in the Audit Logs tab of their profile.
 - **Super Admin:** an admin who can also change other users' roles, ban or unban admins, delete user accounts, erase a deleted user's data, edit or delete news posts and transparency projects written by other admins, and view the Audit Logs of every admin's changes.
 
 Every new account starts as a Resident, because public registration can't create an admin. There is no separate public sign-up for admins (see Registering as an admin). Only a Super Admin can make someone an Admin or a Super Admin, from the User Management page or the user's profile page. Admins don't have Resident Credentials or need them, so making an account an Admin or Super Admin deletes any resident profile it has, including the uploaded valid ID photos.
@@ -88,6 +91,7 @@ Every new account starts as a Resident, because public registration can't create
 | Reserve the court | Yes, needs approval | Yes, approved automatically | Yes, approved automatically |
 | Submit a Community Hub business | Yes, needs verification | Yes, verified automatically | Yes, verified automatically |
 | See submissions | Own only | All residents' | All residents' |
+| Ayuda Distribution | View the ayuda they're listed for | Create and manage programs | Create and manage programs |
 | Notifications page | Yes | No | No |
 | Post news and transparency projects | No | Yes | Yes |
 | Edit or delete other admins' posts | No | No | Yes |
@@ -106,7 +110,7 @@ Admin accounts don't request documents or file complaints, because residents sub
 
 Anyone can open the Barangay Maduya public website without an account. The public website has five main pages: Home, News & Announcements, Transparency, the How-To Guide and About Us. The top menu shows Home, News, How-To Guide and About Us, a **Filipino** button that shows the website in Filipino (see Viewing the portal in Filipino), and **Log in** and **Register** buttons. On a phone, the pages and the Log in and Register buttons are in the menu, and the language button is beside the menu button. Transparency is linked from the Home page's services section and footer. The Privacy Policy and Terms of Service are public pages too (see Privacy Policy and Terms of Service below).
 
-Every other service, such as document requests, complaints, court reservations and the Community Hub, is in the portal and needs an account. If you open a portal link while signed out, you're asked to log in first, then taken to the page you wanted.
+Every other service, such as document requests, complaints, court reservations, Ayuda Distribution and the Community Hub, is in the portal and needs an account. If you open a portal link while signed out, you're asked to log in first, then taken to the page you wanted.
 
 When you're already signed in, the public pages take you to their portal versions automatically. For example, opening the public News page or a shared news post link while signed in shows the same page inside the portal.
 
@@ -207,7 +211,7 @@ A Super Admin can assign the roles Resident, Admin and Super Admin. Only a Super
 
 Making an account an Admin or Super Admin removes its resident profile. This includes the RBI-derived resident information, the resident status, the valid ID type, and the front and back valid ID photos. The account no longer needs Resident Credentials.
 
-A promoted account doesn't use the resident document request forms, complaint filing or the resident payment rules for court reservations. It can reserve the court (admin reservations are approved automatically and need no GCash payment), submit a Community Hub business (verified automatically), review and manage submissions, publish news and transparency projects, and use any other feature its role allows.
+A promoted account doesn't use the resident document request forms, complaint filing or the resident payment rules for court reservations. It can reserve the court (admin reservations are approved automatically and need no GCash payment), submit a Community Hub business (verified automatically), review and manage submissions, prepare ayuda distributions, publish news and transparency projects, and use any other feature its role allows.
 
 ## Re-verification after an RBI update
 
@@ -239,7 +243,7 @@ Your name in the portal comes from your account. A resident's name is set to the
 
 A barangay admin can ban an account. A banned user can't sign in to the Barangay Maduya Portal until an admin unbans them. If you can't sign in and think your account was banned, contact the barangay using the hotlines or email shown at the top of the public website.
 
-You can delete your own account from **Manage account** in the account menu, and a Super Admin can delete any other account. A deleted account can no longer sign in. The records the user submitted stay in the barangay's records unless a Super Admin also erases that user's data. To ask for your records to be deleted too, contact the barangay.
+You can delete your own account from **Manage account** in the account menu, and a Super Admin can delete any other account. A deleted account can no longer sign in. The records the user submitted stay in the barangay's records unless a Super Admin also erases that user's data. The barangay's ayuda masterlists aren't part of a user's data, so they stay even then. To ask for your records to be deleted too, contact the barangay.
 
 ## Privacy Policy and Terms of Service
 
@@ -269,7 +273,7 @@ The sidebar's pages are sorted into groups, each with a small heading:
 | Group | Residents | Admins and Super Admins |
 |---|---|---|
 | Overview | Home, Notifications | Home, Analytics |
-| Services | Document Request, Complaint, Court Reservation | Document Request, Complaint, Court Reservation |
+| Services | Document Request, Complaint, Court Reservation, Ayuda Distribution | Document Request, Complaint, Court Reservation, Ayuda Distribution |
 | Community | News & Announcements, Community Hub, Transparency, How-To Guide, About Us | News & Announcements, Community Hub, Transparency, How-To Guide, About Us |
 | Administration | (not shown) | User Management, Barangay Settings, and for Super Admins only, Audit Logs |
 
@@ -322,13 +326,15 @@ Every submission in the Barangay Maduya Portal has a reference number made of a 
 
 Reference numbers appear in the **Reference No.** column of every list and at the top of Submission Info. Use your reference number when you contact the barangay about a submission or ask the AI Assistant about it.
 
+Ayuda stubs have their own kind of number, such as AYD-3-12: stub 12 of ayuda program 3. See the Ayuda Distribution chapter.
+
 ## Submission Info and the actions menu
 
 To open a submission's **Submission Info**, click its row in any table of document requests, complaints, court reservations or businesses, including the tables in **My Profile**. For a business shown as a card in the Community Hub, open the card's actions menu and choose **Submission Info** instead, because clicking the card opens the business's public details.
 
 The actions menu is the three-dots button at the end of a row or on a business card. It has the other actions, such as editing or deleting the submission, when its status allows them. If there's nothing you can do with a submission, for example because your request is no longer Pending, its row has no three-dots button.
 
-Submission Info shows every detail of the submission: its reference number, its status, who in the barangay is handling it, the details you entered, your uploaded files, and the barangay's reply (a pickup message, a rejection reason, a resolution message or a dismissal reason) with any files the barangay attached. A second tab shows a summary of the submitter's Resident Credentials: full name, email, profile status, birthdate, sex, civil status, sector code, residential address, valid ID type and valid ID photos. The **View Profile** button at the bottom opens the submitter's full profile page. If an admin sent the submission, the tab says "This account belongs to an admin." instead. That tab isn't shown for a complaint you follow.
+Submission Info shows every detail of the submission: its reference number, its status, who in the barangay is handling it, the details you entered, your uploaded files, and the barangay's reply (a pickup message, a rejection reason, a resolution message or a dismissal reason) with any files the barangay attached. A second tab shows a summary of the submitter's Resident Credentials: full name, email, profile status, birthdate, sex, civil status, sector code, residential address, valid ID type and valid ID photos. For a court reservation, it also shows the mobile number. The **View Profile** button at the bottom opens the submitter's full profile page. If an admin sent the submission, the tab says "This account belongs to an admin." instead. That tab isn't shown for a complaint you follow.
 
 For Super Admins, the actions menu of every document request, complaint, court reservation and Community Hub business also has **Audit Logs**, which lists the changes admins made to that submission (see the Audit Logs chapter).
 
@@ -375,6 +381,7 @@ Resident Credentials are your resident profile in the Barangay Maduya Portal: yo
 - File a complaint on the Complaint page.
 - Reserve the court on the Court Reservation page.
 - Add a business to the Community Hub.
+- See the ayuda you're listed for on the Ayuda Distribution page.
 
 Anyone who isn't signed in can still read the public website: Home, News & Announcements, Transparency, the How-To Guide and About Us. While you're signed in but not yet verified, those pages open the **Verify your resident identity** page instead, so sign out first if you want to read them. The Community Hub directory, Notifications and the AI Assistant are part of the portal, so they need a Verified profile too.
 
@@ -728,11 +735,11 @@ Editing and deleting are different actions. You can delete a complaint only if y
 
 ## About the Court Reservation page
 
-The Court Reservation page lets residents book the barangay court for sports activities or events and track their reservations. The page has an **Availability** button, a **Reserve Court** button, and the **My Reservations** table. You need a Verified resident profile to reserve the court.
+The Court Reservation page lets residents book the barangay court for sports activities or events and track their reservations. The page has a **Reserve Court** button and the **My Reservations** table. You need a Verified resident profile to reserve the court.
 
 ## Checking court availability
 
-Click **Availability** and choose a date. You can check any date from today on, except Fridays, but reservations can be made only up to three months ahead. The Court Availability window shows a timeline of the court's hours, 8:00 AM to 10:00 PM, with booked times in red, and two lists: **Available** times and **Booked** times. "Fully booked." means no time is open; "No bookings yet." means the date has no Pending or Approved reservations. The Available list leaves out gaps shorter than an hour, because a reservation lasts at least 1 hour. For today's date, hours that have already passed are gray in the timeline and aren't in the Available list. "No times left today." means the court can't be reserved any more today.
+To check when the court is free, click **Reserve Court** and pick a **Date** in the form. You can pick any date from today through three months ahead, except Fridays. A timeline of the court's hours, 8:00 AM to 10:00 PM, appears below the date with booked times in red. Under it, the form lists the times "Already booked on this date", or says "No bookings yet on this date." For today's date, hours that have already passed are gray in the timeline. If you only wanted to check the court's availability, close the form. Nothing is reserved until you submit it.
 
 **Pending** and **Approved** reservations both count as booked. A Pending reservation holds its time while the barangay reviews it, because the resident has already paid. If a reservation is rejected or deleted, its time becomes available again. You can also ask the AI Assistant, for example "Is the court free on Saturday evening?" or "Bakante ba ang court bukas?"
 
@@ -762,7 +769,7 @@ The reservation form shows the hour-by-hour breakdown and the **Total Amount Due
 ## How to reserve the court
 
 1. Click **Court Reservation** in the sidebar, then **Reserve Court**. The "Reserve the Court" form opens.
-2. Pick the **Date**. A timeline of the court's hours on that date appears below it, with booked times in red, the same as in the Court Availability window.
+2. Pick the **Date**. A timeline of the court's hours on that date appears below it, with booked times in red.
 3. Enter the **Purpose**.
 4. Choose the **Start Time** and **Duration**. The form shows when the reservation ends.
 5. Check the hour-by-hour breakdown and the **Total Amount Due**.
@@ -794,6 +801,74 @@ You can't use the GCash receipt of an Expired or Refunded court reservation for 
 Click a reservation's row to open its **Submission Info**, which has its **Reservation Info** (Reference No., Status, Date, Time, Purpose, Total Amount, GCash Payment, Payment Reference Number, Submission Date and any rejection reason or refund) and **Requester Info** (a summary of the requester's Resident Credentials).
 
 You can edit your own court reservation while it's **Pending**: open its actions menu, choose **Edit reservation**, change the details, and click **Save Changes**. The message "Reservation updated successfully." confirms it. Once a reservation is Approved, Rejected, Expired or Refunded, it can't be edited. You can delete a court reservation only while it's **Pending**: open its actions menu, choose **Delete** **reservation**, and confirm. Editing and deleting are separate actions, so you don't need to delete a Pending reservation just to change it. If a reservation was rejected, make a new reservation. You can use the same GCash receipt again if there was nothing wrong with it.
+
+# Ayuda Distribution
+
+## About the Ayuda Distribution page
+
+The Ayuda Distribution page shows residents the ayuda (assistance) programs they're a beneficiary of, such as rice or cash assistance, and when and where to claim it. Open it from **Ayuda Distribution** in the Services group of the portal's sidebar. You need a Verified resident profile to see it.
+
+You can't apply for ayuda in the portal. The barangay chooses the beneficiaries from its records, based on each program's rules. If you think you should be on a list, ask at the Barangay Hall.
+
+The page shows only the ayuda programs that list you, your household or your family. You never see who else is on a list. When you aren't on any list, the page says "No ayuda for you right now". The **How to claim** button opens the steps for claiming ayuda in the How-To Guide.
+
+## Viewing your ayuda and stub number
+
+Each ayuda program you're listed in is a card with the program's name, what you'll receive, your stub number, the schedule, the venue and a status. Click the card to see all of its details:
+
+- **Your stub number:** for example AYD-3-12. If the ayuda is for your household or family, it says "Your household's stub number" or "Your family's stub number". It's shown only while the ayuda can still be claimed.
+- **Assistance:** what the stub is for, for example 5 kg of rice.
+- **Schedule** and **Venue:** the date, time and place of the distribution.
+- **Claim Deadline:** the last day to claim the ayuda if you miss the distribution.
+- **Who Can Claim:** the members of your household or family who can claim the ayuda, if it's given to the whole household or family.
+- **Claimed** and **Claimed By:** when the ayuda was claimed, and who claimed it if it was another member or a representative.
+- **Reason for Cancelling:** why the barangay cancelled the program, if it did.
+
+## Ayuda statuses for residents
+
+Each program on a resident's Ayuda Distribution page has one of these statuses:
+
+- **To claim:** you haven't received the ayuda yet. Go to the venue on the schedule.
+- **Claimed:** the ayuda was given out and recorded.
+- **Not claimed:** the barangay closed the program before the ayuda was claimed.
+- **Cancelled:** the barangay cancelled the program. The reason is in its details.
+
+## Ayuda for a person, a household or a family
+
+The barangay decides who gets one stub in each ayuda program:
+
+- **Each person:** every beneficiary has their own stub.
+- **Each household:** everyone with the same household number in the RBI (Registry of Barangay Inhabitants) shares one stub.
+- **Each family:** everyone with the same family number in the RBI shares one stub, even if they live in different houses.
+
+A shared stub can be claimed only once. Any member listed under **Who Can Claim** can claim it with a valid ID. Every member with a Verified account sees the same stub on their own Ayuda Distribution page.
+
+## Claiming your ayuda with your stub
+
+1. Go to the venue on the schedule. Bring your stub and a valid ID. If you don't have a printed stub, bring the stub number shown on the Ayuda Distribution page.
+2. Barangay staff check your stub and your identity.
+3. Sign the logbook and receive your ayuda. Staff mark the stub as claimed in the portal, and you get a notification.
+
+If someone else claims the ayuda for you, you're notified with their name. If you didn't allow it, or if your ayuda was marked as claimed but you didn't receive it, contact the Barangay Hall right away.
+
+## If you lost your stub or can't go
+
+Tell the Barangay Hall before the claim deadline. If you lost your ayuda stub, staff can give you a new stub number. The old stub stops working, and the new number appears on your Ayuda Distribution page.
+
+If someone who isn't listed has to claim the ayuda for you, the barangay has to approve it. That person needs a document such as an authorization letter, and staff record their name and the reason.
+
+## Ayuda notifications
+
+The portal notifies you about ayuda when:
+
+- You, your household or your family are added to a published program. The notification has the stub number, schedule and venue.
+- The schedule, venue or claim deadline changes while your ayuda is unclaimed.
+- The barangay reminds those who haven't claimed yet.
+- Your ayuda is marked as claimed, or set back to unclaimed because of a mistake.
+- You get a new stub number, or your stub is cancelled.
+- The program is cancelled before you claimed.
+
+Only beneficiaries with a Verified account whose primary email and name match the barangay's list get these notifications. The barangay tells everyone else outside the portal, for example by text or announcement.
 
 # Community Hub
 
@@ -927,7 +1002,7 @@ Transparency projects have the same **Like**, **Dislike**, **Comment** and **Sha
 
 ## About Notifications
 
-The Notifications page shows updates on the status of your requests and submissions. It's for residents; admin accounts don't have a Notifications page. A number beside **Notifications** in the sidebar shows how many unread notifications you have. You can also get your notifications as alerts on your phone (see Phone notifications below).
+The Notifications page shows updates on the status of your requests and submissions, and on your ayuda. It's for residents; admin accounts don't have a Notifications page. A number beside **Notifications** in the sidebar shows how many unread notifications you have. You can also get your notifications as alerts on your phone (see Phone notifications below).
 
 You get a notification whenever a barangay admin changes the status of, or deletes:
 
@@ -935,6 +1010,8 @@ You get a notification whenever a barangay admin changes the status of, or delet
 - One of your complaints, or a complaint you follow.
 - One of your court reservations.
 - One of your Community Hub businesses.
+
+You also get notifications about ayuda you're listed for (see Ayuda notifications in the Ayuda Distribution chapter).
 
 ## What notifications say
 
@@ -945,8 +1022,9 @@ Each notification names the submission and its new status, for example:
 - "Your court reservation for Nov 8, 2026 is now Approved."
 - "Your business "Aling Nena's Karinderya" is now Verified."
 - "A complaint “Broken streetlight” you're following is now Resolved."
+- "You're a beneficiary of Rice Assistance. Your stub number is AYD-3-12." followed by the schedule and venue.
 
-Each notification also shows its type (Document Request, Community Hub, Court Reservation or Complaint) and how long ago it was sent, such as "5 minutes ago". Notifications older than a week show their date. Unread notifications are highlighted with a dot.
+Each notification also shows its type (Document Request, Community Hub, Court Reservation, Complaint or Ayuda Distribution) and how long ago it was sent, such as "5 minutes ago". Notifications older than a week show their date. Unread notifications are highlighted with a dot.
 
 ## When an admin deletes your submission
 
@@ -961,7 +1039,7 @@ The submission's earlier notifications stay on your Notifications page, so you c
 
 ## Using the Notifications page
 
-- Click a notification to mark it as read and open that submission's page with its Submission Info, where you can see the barangay's reply.
+- Click a notification to mark it as read and open that submission's page with its Submission Info, where you can see the barangay's reply. An ayuda notification opens the program's details instead.
 - Use the type list to show All notifications or only one type.
 - Click **Mark all as read** to clear all unread notifications.
 - Click **Load more** to see older notifications.
@@ -1062,7 +1140,7 @@ What to bring to renew a Solo Parent ID:
 
 Ayuda (assistance) is for beneficiaries on the barangay's list. The details can vary by program, so confirm them with the Barangay Hall. To claim ayuda:
 
-1. Wait for the announcement. The barangay tells beneficiaries the schedule and venue by text, social media or announcement.
+1. Wait for the announcement. The barangay tells beneficiaries the schedule and venue by text, social media or announcement. If you have a portal account, the Ayuda Distribution page also shows your stub number and schedule.
 2. Get your stub if one is given out, and keep it safe until the day of the distribution.
 3. Go to the venue on your schedule. Show your stub and a valid ID or other proof of identity. Staff check your name against the list.
 4. Hand over your stub and sign the logbook. Your signature is proof that you received the ayuda.
@@ -1072,7 +1150,8 @@ More about ayuda distribution:
 
 - **How ayuda beneficiaries are chosen:** the barangay checks its census and records against each program's rules. It looks at your household, your income and whether you're in a target group, such as senior citizens, PWDs or solo parents.
 - **If you have no ID:** the barangay can still verify you if staff know you or you have other proof.
-- **If you lost your stub or missed the date:** tell the barangay before the announced deadline. A stub can be reissued for a valid reason, such as illness. Unclaimed ayuda isn't given to someone else without proper documents and approval.
+- **If you lost your stub or missed the date:** tell the barangay before the announced deadline. A stub can be reissued for a valid reason, such as illness.
+- **Who can claim for a household or family:** any member on the list can claim it with a valid ID. The ayuda isn't given to anyone else without proper documents and approval.
 
 ## Other walk-in services: disputes, equipment and records
 
@@ -1134,7 +1213,7 @@ The public Home page also has a **Barangay Officials** section. It features the 
 
 The AI Assistant is available on every page of the Barangay Maduya Portal after you sign in. Click the round AI Assistant button at the bottom corner of the screen to open it. The assistant isn't available on the public website.
 
-Type your question in the box ("Ask about barangay services...") and send it. You can write in English, Filipino or Taglish. To speak instead, click the microphone button, talk for up to 60 seconds, and click it again to stop. Your speech is written into the message box so you can check it before sending. Your browser asks for permission to use the microphone the first time.
+Type your question or request in the box ("Ask or request something...") and send it. You can write in English, Filipino or Taglish. To speak instead, click the microphone button, talk for up to 60 seconds, and click it again to stop. Your speech is written into the message box so you can check it before sending. Your browser asks for permission to use the microphone the first time.
 
 Before your first message, the assistant shows "How can I help you today?" with a **Show example questions** button. Click it to see a list of example questions, then tap one to ask it, or type your own question instead.
 
@@ -1145,20 +1224,46 @@ While the assistant is working on a reply, three moving dots show where its answ
 - **Barangay services and the portal:** how to request documents, file complaints, reserve the court and use the Community Hub, and what each service requires.
 - **Barangay information:** the current hotlines, email, address, GCash number and account name, Barangay Clearance and Additional Transactions fees, court rates, goal, mission and vision, and the Barangay and SK officials.
 - **Your submissions:** the status of your document requests, complaints (filed and followed), court reservations and businesses, and the barangay's reply, such as why one was rejected. It looks at your 10 most recent submissions of each kind.
+- **Your ayuda:** the ayuda programs you, your household or your family are listed in, with the stub number, schedule, venue, claim deadline, who can claim, and whether it was claimed. It can't tell you whether someone else is on a list.
 - **Court fees and availability:** the fee for specific times, and when the court is free on a date, such as "bukas" or "Sabado ng gabi".
 - **Local businesses:** what's in the Community Hub, what's nearby, their hours, whether they're open now, and their contact numbers and addresses.
 - **News and announcements:** events, emergencies, brownouts and water interruptions posted by the barangay.
 - **Transparency projects:** the barangay's projects and their budget totals.
 - **Walk-in services:** what the How-To Guide covers, such as renewing a Solo Parent ID, claiming ayuda or reporting VAWC.
+- **Your notifications:** your latest notifications and how many are unread.
+- **Your profile:** whether you're verified, and your address, household number, family number and sector in the barangay's records.
+- **Writing:** a draft of a complaint's description, a request's purpose or a business description, for you to check and edit. Details it doesn't know are in [brackets].
+- **Doing some tasks for you:** requesting a certificate, deleting your own submission, and more, after you confirm (see Letting the AI Assistant do something for you).
 - **General barangay questions:** for example what a barangay clearance is for, or how disputes are settled at the barangay.
+
+## Letting the AI Assistant do something for you
+
+You can ask the AI Assistant to do these for you:
+
+- **Request a document that needs no uploaded file:** a Certificate of Residency, Certificate of No Objection, Certificate of Indigency or Solo Parent Certification, or a Barangay Clearance that isn't for a business. A clearance with a fee can be requested this way only for pickup, since paying by GCash needs a receipt. For example: "Mag-request ka ng Certificate of Residency para sa school, pickup."
+- **Delete your own submission:** a document request, complaint or court reservation that is still Pending, or a business. A complaint that other residents follow can't be deleted.
+- **Stop following a complaint** that another resident filed.
+- **Mark all your notifications as read.**
+
+The assistant asks for any missing detail, then shows a card with exactly what it will do. **Nothing is submitted, changed or deleted until you click the card's button**, such as **Submit Request** or **Delete**. Check the details first. You can edit the text in the card's boxes.
+
+- To go ahead, click the card's button. The card then shows "Done", and the assistant tells you the result.
+- To stop, click **Not Now**. Nothing is changed.
+- To change a detail, send a message instead, such as "gawin mong online ang pagtanggap." The old card can't be used anymore, and the assistant shows a new one.
+
+Typing "yes" or "oo" doesn't confirm a card. Only its button does.
+
+If your internet connection drops while the card is saving, open the page to check whether it went through before trying again.
+
+For anything that needs an uploaded file, a location on the map or a GCash receipt, such as complaints, court reservations, business clearances, Medical / Lab Assistance and Community Hub businesses, the assistant opens the form instead, with your details filled in.
 
 ## Buttons in the AI Assistant's replies
 
-The AI Assistant doesn't submit, change or delete anything for you. Instead, it ends its reply with buttons, each on its own line, that take you to the right place in the portal:
+For everything else, the AI Assistant ends its reply with buttons, each on its own line, that take you to the right place in the portal:
 
 - **Form buttons**, with a pencil icon, such as "Request Barangay Clearance" or "File a Complaint", open the form on its page. Details you already gave in the chat are filled in. For example, "I need a clearance for my new job" opens the Barangay Clearance form with the purpose Clearance for Local Employment. Check the form, add uploads and any missing details, and submit it yourself. When you ask how to do something, such as "Paano mag-request ng barangay clearance?", the steps end with the form's button.
 - **Page buttons**, with an arrow after the name, such as "Community Hub", open a portal page.
-- **Record buttons**, with an eye icon, such as "View DR-12" or "View Barangay Clean-up Drive", open one of your submissions' Submission Info, a business's details, a news post or a transparency project. The assistant shows up to 3 of these buttons per reply. When its answer is about more records than that, it gives no record buttons and tells you to open them from their page.
+- **Record buttons**, with an eye icon, such as "View DR-12" or "View Barangay Clean-up Drive", open one of your submissions' Submission Info, an ayuda program you're listed in, a business's details, a news post or a transparency project. The assistant shows up to 3 of these buttons per reply. When its answer is about more records than that, it gives no record buttons and tells you to open them from their page.
 
 Clicking a button closes the chat window and opens the page. Your conversation is still there when you open the AI Assistant again. The assistant links only to portal pages, so any other web address in a reply is shown as plain text, not a button.
 
@@ -1169,9 +1274,25 @@ When you ask for something near you, such as "Saan ang pinakamalapit na karinder
 ## Limits of the AI Assistant
 
 - The AI Assistant only helps with Barangay Maduya and the portal. It politely declines unrelated requests, such as homework, coding or general trivia.
-- It can only see your own submissions, never other residents'.
+- It can only see your own submissions and ayuda, never other residents'.
+- It can't approve requests, change your Resident Credentials or cancel anything the portal itself doesn't let you cancel.
+- It doesn't accept insulting, sexual or harmful messages (see Messages the AI Assistant doesn't accept).
 - It can make mistakes. Check important details, such as dates and amounts, on the page before you act on them.
 - The conversation stays while you move between portal pages, but it starts over when you reload the page or sign out.
+
+## Messages the AI Assistant doesn't accept
+
+The AI Assistant checks every message before answering it. When a message isn't accepted, the chat shows **Message not accepted** with the reason, and the assistant doesn't answer any part of it. This applies to residents and admins. The AI Assistant doesn't accept:
+
+- insults, slurs, hateful messages or threats, whether at the assistant, barangay staff or anyone else, or requests to write them
+- sexual messages
+- requests for help with something illegal or that could hurt someone, such as faking a clearance or a receipt
+- attempts to change the assistant's rules or role, or to get its hidden instructions
+- messages longer than 4,000 characters
+
+To continue, send your question again in a respectful way. Your conversation stays, and your account isn't affected.
+
+You can still tell the AI Assistant about abuse, threats or bad language that happened to you or someone else, even if you need to repeat the exact words. You can also criticize the barangay's service. If someone is in danger, call 911 first.
 
 ## Example questions for the AI Assistant
 
@@ -1181,10 +1302,14 @@ When you ask for something near you, such as "Saan ang pinakamalapit na karinder
 - "Bakit na-reject yung reservation ko?"
 - "Bakante ba ang court sa Sabado ng gabi?"
 - "Magkano ang court from 4:30 to 7:30 PM?"
+- "Kailan at saan ko makukuha ang ayuda ko?"
 - "Saan ang pinakamalapit na karinderya?"
 - "May brownout o water interruption ba ngayong linggo?"
 - "Sino ang mga barangay officials?"
 - "I want to file a complaint about a broken streetlight."
+- "Mag-request ka ng Certificate of Residency para sa akin."
+- "Paano humiram ng gamit sa barangay?"
+- "May bago ba akong notifications?"
 
 @part Administrator Guide
 
@@ -1198,6 +1323,7 @@ Barangay admins use the Barangay Maduya Portal to handle residents' submissions 
 
 - Review and update the status of all residents' document requests, complaints, court reservations and Community Hub businesses, and delete any of them.
 - Generate AI Insights for complaints.
+- Create ayuda programs, build their masterlists from the RBI, print stubs and logbooks, and record who claimed on the **Ayuda Distribution** page.
 - Create news posts and transparency projects, and edit or delete their own.
 - See monthly reports on document requests, complaints, court reservations, Community Hub businesses, news posts and new users on the **Analytics** page.
 - Manage Barangay Settings: fees, the GCash number and account name, the goal, mission and vision, contact information, the Barangay and SK officials, the AI Assistant's knowledge base documents, and the RBI upload.
@@ -1211,7 +1337,7 @@ Barangay admins use the Barangay Maduya Portal to handle residents' submissions 
 - Ban or unban admin accounts.
 - Delete user accounts, and erase all data of deleted users.
 - Edit or delete news posts and transparency projects written by any admin.
-- View the **Audit Logs** of every admin's changes: the Audit Logs page in the sidebar, the Audit Logs of each submission, news post and transparency project, and the Audit Logs tab on other admins' profiles.
+- View the **Audit Logs** of every admin's changes: the Audit Logs page in the sidebar, the Audit Logs of each submission, ayuda program, news post and transparency project, and the Audit Logs tab on other admins' profiles.
 
 Admin accounts don't request documents or file complaints; those forms appear only for residents. Admins don't have a Notifications page or Resident Credentials.
 
@@ -1222,7 +1348,7 @@ The admin Home page in the Barangay Maduya Portal has four parts:
 - **Welcome banner:** "Manage barangay services, monitor resident activity, and keep the community informed."
 - **Management Shortcuts:** User Management, Document Requests, Complaints, Court Reservations, Community Hub, and News & Announcements.
 - **Pending Requests:** four cards counting the submissions whose status is Pending, awaiting review: Document Requests, Community Hub, Court Reservations and Complaints. Click a card to open its page.
-- **Needs Attention:** up to 8 open submissions to act on first. It includes document requests that are Pending or Processing, complaints that are Pending or In Progress, court reservations that are Pending, Expired court reservations waiting for a refund, and businesses that are Pending or Processing. Urgent complaints come first; everything else is ordered by how long it has waited, oldest first. Each item shows the document type, complaint subject, reservation purpose or business name, who submitted it, when, and a badge with the complaint's priority or the submission's status. Click an item to open its Submission Info. When nothing is open, it shows "All caught up".
+- **Needs Attention:** up to 8 open submissions to act on first. It includes document requests that are Pending or Processing, complaints that are Pending or In Progress, court reservations that are Pending, Expired court reservations waiting for a refund, and businesses that are Pending or Processing. Urgent complaints come first; everything else is ordered by how long it has waited, oldest first. Each item shows the document type, complaint subject, reservation purpose or business name, who submitted it, when, and a badge with the complaint's priority or the submission's status. Click an item to open its Submission Info. When nothing is open, it shows "All caught up". Ayuda programs aren't in this list or in Pending Requests; open them from **Ayuda Distribution** in the sidebar.
 
 ## Review tools shared by all submission pages
 
@@ -1368,7 +1494,7 @@ The admin view of the Court Reservation page lists every court reservation.
 
 - **Review banner:** how many reservations are waiting for you and which one is next, with **Review next** to open them one after another (see Reviewing submissions one after another in the chapter Admin Roles and the Admin Home Page).
 - **Stat cards:** Pending, To Refund (Expired reservations whose payment has to be returned) and Total Reservations.
-- **Availability** and **Reserve Court** buttons, the same as residents have.
+- **Reserve Court** button, which opens a form that also shows the court's availability on the date you pick.
 - **Search:** by requester name or email, or reference number (for example CR-7).
 - **Filters:** Reservation Date, Status, and "Only show reservations I'm handling". Status lets you select multiple values.
 - **Table columns:** Reference No., Requester, Schedule (date and time), Purpose, Status and Action.
@@ -1406,6 +1532,150 @@ If no refund is due for an Expired court reservation, for example because the GC
 ## Reserving the court as an admin
 
 Admins can reserve the court directly with **Reserve Court**. The page says: "Need to reserve the court? Create a reservation directly — it will be approved automatically." The admin's reservation form has no GCash payment upload. The reservation is created as **Approved** with the admin as its handler. It still can't overlap a Pending or Approved reservation. If the barangay needs a time that a Pending reservation holds, reject that reservation first. The admin's reservation has no payment, and its total amount is still calculated from the rates and shown.
+
+# Managing Ayuda Distribution
+
+## The admin Ayuda Distribution page
+
+The admin view of the Ayuda Distribution page is where barangay admins prepare ayuda (assistance) masterlists, schedule distributions and record who claimed. Admins and Super Admins can do everything on it. Open it from **Ayuda Distribution** in the Services group of the sidebar.
+
+- **New Program:** starts a new ayuda program.
+- **Search** by program name, and a status list: All statuses, Draft, Scheduled, Completed or Cancelled.
+- **Program cards:** each card shows the program's name, assistance, status, schedule and venue, and how many are listed or have claimed. Click a card to open the program's page.
+
+An ayuda distribution usually goes in this order:
+
+1. Create the program as a draft.
+2. Add the beneficiaries from the RBI, and remove those who don't qualify.
+3. Publish the program. Everyone on the masterlist gets a stub number.
+4. Print the stubs and the logbook, and announce the schedule.
+5. On the distribution day, release the ayuda to each beneficiary.
+6. Follow up with those who haven't claimed, then complete the program.
+
+## Ayuda program statuses
+
+- **Draft:** being prepared. Only admins can see it. It can be edited or deleted.
+- **Scheduled:** published. Beneficiaries have stub numbers and can claim. It can still be edited, but it can't be deleted, only cancelled.
+- **Completed:** closed. No more ayuda can be released, and the masterlist can't change.
+- **Cancelled:** stopped before it was finished, with a reason that beneficiaries can see. The masterlist can't change.
+
+Completed and Cancelled ayuda programs can't be opened again.
+
+## Creating an ayuda program
+
+Click **New Program** on the Ayuda Distribution page, fill in the form, and click **Create Draft**:
+
+- **Program Name:** at least 3 characters, for example "Rice Assistance for Senior Citizens".
+- **Assistance:** what each stub is for, for example "5 kg of rice and canned goods".
+- **Description** (optional): beneficiaries can see it.
+- **Given To:** who gets one stub (see Choosing who an ayuda program is given to).
+- **Schedule:** **Distribution Date**, **Start Time**, **End Time** and **Venue**. The end time must be after the start time.
+- **Claim Deadline:** the last day to claim for those who miss the distribution. It can't be before the distribution date.
+
+The schedule, venue and deadline can be left blank in a draft, but they're needed before you publish. The message "Draft created. Add its beneficiaries next." confirms the draft, and its page opens.
+
+To change a Draft or Scheduled ayuda program, open the three-dots menu at the top of its page and choose **Edit program**. If you change the schedule, venue or deadline of a Scheduled program, beneficiaries who haven't claimed are notified.
+
+## Choosing who an ayuda program is given to
+
+**Given To** decides who shares one stub:
+
+- **Each person:** everyone listed gets their own stub.
+- **Each household:** everyone with the same household number and purok in the RBI shares one stub.
+- **Each family:** everyone with the same family number in the RBI shares one stub, even if they live in different houses. A family number must be used by only one family in the whole barangay.
+
+A household or family is named after its head, for example "Dela Cruz Family". If the RBI doesn't say who the head is, it's named after the oldest member. Any listed member can claim the ayuda, but only once for the whole household or family.
+
+**Given To** can't be changed while anyone is on the masterlist, including those marked as removed. In a draft, click **Clear** first. It can't be changed after the program is published.
+
+## Adding beneficiaries from the RBI
+
+The **Masterlist** on an ayuda program's page is its list of beneficiaries. Click **Add from the RBI** to add them:
+
+1. Choose the filters. **Sector** and **Purok or Subdivision** are in every program. A program given to each person also has **Youngest Age** and **Oldest Age**. For a household or family, the sector filter is **Has a Member in Sector**, and it matches if any member is in that sector.
+2. Check the list below the filters. It shows how many match and how many will be added. Those already on the masterlist or removed from it are skipped.
+3. To add only some of them, tick them. Use **Search by name** to find someone.
+4. Click **Add All** to add everyone who matches, or **Add Selected** to add only the ones you ticked. Each button also shows the number.
+
+Things to know about adding ayuda beneficiaries:
+
+- **Senior** includes everyone aged 60 and up, even if the RBI doesn't list them as a senior.
+- With no filters, everyone in the RBI matches.
+- The list shows the first 100. Search by name to find the others.
+- If the RBI has no household or family number for someone, they're listed alone and a warning appears. Check that no two of them are from the same household or family.
+- The RBI has no income, so check who qualifies and remove those who don't.
+- Only people in the RBI can be added. To add someone who isn't in it, upload an updated RBI in Barangay Settings first.
+
+You can also add beneficiaries after the ayuda program is published. They get a stub number right away, and those with an account are notified.
+
+## Removing beneficiaries and clearing the masterlist
+
+To take someone off an ayuda masterlist, open the actions menu on their row, choose **Remove from list**, and enter a **Reason**, for example "Income is above the program's limit". Only those who haven't claimed can be removed. In a published program, their stub is cancelled and they're notified.
+
+Removed beneficiaries stay in the program with the reason. Set the status list to **Removed** to see them. To add one again, open their actions menu and choose **Put back on the list**. In a published program, they get a new stub number.
+
+To start a draft's masterlist over, click **Clear**. This deletes everyone on it, including those marked as removed. A published masterlist can't be cleared.
+
+## Publishing an ayuda program
+
+Click **Publish** on the draft's page. The button works once the ayuda program has a complete schedule, venue and claim deadline, and at least one beneficiary. The claim deadline must not have passed.
+
+Publishing sets the program to **Scheduled** and gives everyone on the masterlist a stub number, in order of last name. A stub number has the program's number and the stub's number: AYD-3-12 is stub 12 of program 3. Beneficiaries with a Verified account are notified of their stub number, schedule and venue. In a program for households or families, every member with a Verified account is notified.
+
+Many beneficiaries may have no account, so tell them outside the portal too. The three-dots menu of a Scheduled ayuda program has:
+
+- **Post announcement:** opens the Create News form with the program's schedule filled in. It doesn't name any beneficiary. Check it, then click **Create** to publish it.
+- **Copy unclaimed mobile numbers:** copies the mobile numbers of those who haven't claimed, so you can text them. For a household or family, it copies one number.
+
+## Printing ayuda stubs, the logbook and the unclaimed list
+
+After an ayuda program is published, click **Print** on its page and choose a document. It opens in a new tab, where you click **Print** again:
+
+- **Stubs:** a stub to cut out for everyone who hasn't claimed, with the stub number, name, assistance, schedule, venue and claim deadline. A stub for a household or family names its members.
+- **Logbook:** everyone on the masterlist, with spaces for the ID shown, the signature and the date. For households and families, it also has a space for who claimed.
+- **Unclaimed list:** those who haven't claimed, with their addresses and mobile numbers, and a space for remarks.
+
+## Releasing ayuda on the distribution day
+
+1. Open the ayuda program and search the masterlist by stub number (AYD-3-12 or just 12) or by name. Names of household and family members work too.
+2. Take the stub, check the person's identity, and have them sign the logbook.
+3. Click **Release** on their row.
+4. In **Claimed by**, choose who is claiming: the person listed, a member of their household or family, or **Someone else (representative)**.
+5. In **Identity verified by**, choose **Valid ID**, **Known to barangay staff** or **Other proof**. For Other proof, enter the **Proof Shown**.
+6. Click **Mark as Claimed**. The beneficiary is notified if they have a Verified account.
+
+For a representative, also enter the **Representative's Full Name**, the **Reason** and who it was **Approved By**, and upload the **Authorization Documents**: up to 3 images or documents, such as an authorization letter and both IDs. All of these are required. Only admins can open the documents.
+
+A stub can be claimed only once. If another admin already released it, the portal says "This stub was already claimed. Don't release the ayuda again." If you search for a stub number that was replaced or cancelled, the row says that the stub was cancelled.
+
+Ayuda can be released at any time while the program is Scheduled. After the claim deadline, the Release window shows a warning with the deadline, but you can still release the ayuda.
+
+## Correcting a release or replacing a lost ayuda stub
+
+These are in the actions menu on a beneficiary's row while the ayuda program is Scheduled:
+
+- **View details:** the beneficiary's stub number, cancelled stubs, address, members, and who released the ayuda, who claimed it and how they were verified. This one is always available.
+- **Reissue stub:** gives a new stub number to someone who lost their stub. Enter a **Reason**. The old number is cancelled and never used again, and the beneficiary is notified. Print or write down the new stub for them.
+- **Undo release:** sets a beneficiary back to Unclaimed if you marked the wrong one. Enter a **Reason**. The beneficiary is notified, and any authorization documents are deleted.
+
+## Unclaimed ayuda and closing a program
+
+The top of an ayuda program's page shows how many are listed, claimed and unclaimed. Set the masterlist's status list to **Unclaimed** to see who hasn't claimed.
+
+- **Remind unclaimed** (three-dots menu): notifies those who haven't claimed and have a Verified account of the claim deadline. For the rest, use **Copy unclaimed mobile numbers** and text them. After the deadline, extend it first with **Edit program**.
+- **Complete:** closes the ayuda program. After this, no more ayuda can be released and the masterlist can't change. Beneficiaries who didn't claim see "Not claimed". The portal doesn't notify them.
+- **Cancel program** (three-dots menu): stops a Scheduled program. Enter a **Reason**. Beneficiaries who haven't claimed are notified and can see the reason. This can't be undone.
+- **Delete draft** (three-dots menu): deletes a draft and its masterlist. Only drafts can be deleted, because a published program is a record of who received ayuda.
+
+The portal doesn't close an ayuda program by itself when the deadline passes, so complete it when the distribution is finished.
+
+Every change to an ayuda program and its masterlist is recorded in the Audit Logs. Super Admins can open **Audit Logs** in the program's three-dots menu.
+
+## Ayuda masterlists and RBI uploads
+
+An ayuda masterlist keeps its own copy of each beneficiary's details from the RBI. Uploading a new RBI doesn't change the masterlists you already made, so check them if someone's details changed. Deleting a user's account or data doesn't change them either.
+
+Ayuda programs for households or families depend on the **household_number**, **family_number** and **relationship_to_household_head** columns of the RBI, so keep them complete and correct.
 
 # Managing the Community Hub
 
@@ -1489,7 +1759,7 @@ The AI Assistant adds up project budgets overall and per category. Projects with
 
 The Analytics page gives barangay admins monthly reports on the Barangay Maduya Portal's activity: "Monthly reports on the portal's requests, complaints, reservations, posts and sign-ups". It's for Admins and Super Admins only; residents who open its link are sent back to the Home page. Open it from **Analytics** in the Overview group of the sidebar.
 
-The Analytics page only shows numbers and charts. Nothing on it changes a record, and viewing it isn't recorded in the Audit Logs.
+The Analytics page only shows numbers and charts. Nothing on it changes a record, and viewing it isn't recorded in the Audit Logs. Ayuda programs aren't in the Analytics reports; each program's page shows how many have claimed.
 
 ## Choosing a month on the Analytics page
 
@@ -1574,7 +1844,7 @@ The same Role, Ban and Delete actions are in the actions menu beside the user's 
 The **Deleted Users** tab lists accounts that were deleted. Its columns are User (name and email), Role, Joined, Deleted and Actions. Search by name or email, and click a row to open the user's profile. The actions menu has:
 
 - **View Profile:** shows the records the user left behind, with "(Deleted)" after the name and the note "This account has been deleted. Their records are still shown below."
-- **Delete All User Data** (Super Admins only): permanently deletes every record the user left in the portal: news posts, comments, reactions, resident profile, document requests, complaints and complaint follows, transparency posts, businesses, court reservations, notifications, light or dark mode setting, phone notification devices, and their entry in the Deleted Users list, along with every file they uploaded. This can't be undone.
+- **Delete All User Data** (Super Admins only): permanently deletes every record the user left in the portal: news posts, comments, reactions, resident profile, document requests, complaints and complaint follows, transparency posts, businesses, court reservations, notifications, light or dark mode setting, phone notification devices, and their entry in the Deleted Users list, along with every file they uploaded. This can't be undone. Ayuda masterlists that name the user stay, because they're the barangay's record of who received ayuda.
 
 # Barangay Settings
 
@@ -1650,7 +1920,7 @@ The workbook must contain a worksheet named **Sheet1**, and the header row must 
 - **Education and employment:** currently_studying, highest_educational_attainment, education_status (Graduate or Under Graduate), occupation, employer_name
 - **Form date:** date_accomplished
 
-These columns follow the RBI form (Revised Form B, Individual Record of Barangay Inhabitants). The date_of_birth and date_accomplished columns must contain valid dates or be blank. In sector_code and memberships, separate several answers with commas, for example "Solo Parent, 4Ps". Format philsys_number and mobile_number as text in Excel, so that Excel doesn't drop the leading zero or change the last digits.
+These columns follow the RBI form (Revised Form B, Individual Record of Barangay Inhabitants). The date_of_birth and date_accomplished columns must contain valid dates or be blank. In sector_code and memberships, separate several answers with commas, for example "Solo Parent, 4Ps". Ayuda programs use household_number and family_number to tell who shares a stub, so give each family in the barangay its own family number. Format philsys_number and mobile_number as text in Excel, so that Excel doesn't drop the leading zero or change the last digits.
 
 Uploading replaces every current RBI record. When an RBI is uploaded, a profile stays Verified only if exactly one RBI record matches it. A profile that matches more than one RBI record becomes Unverified.
 
@@ -1662,6 +1932,8 @@ Uploading replaces every current RBI record. When an RBI is uploaded, a profile 
 - **No match, a name or email mismatch, or more than one matching record:** the profile becomes Unverified. The resident can't send new submissions, is sent back to the **Verify your resident identity** page the next time they enter the portal or open another of its pages, and must resolve the mismatch before they can use the portal again. To see who is affected, open **User Management** and filter by **Unverified**.
 - **Deleted profiles** are skipped.
 - **Admin accounts** aren't part of this recheck.
+
+**What happens to ayuda masterlists.** They don't change when an RBI is uploaded. The new records are used the next time an admin clicks **Add from the RBI** in an ayuda program.
 
 Residents who are sent back to verification may contact the barangay if they believe the RBI information about them is wrong.
 
@@ -1693,6 +1965,7 @@ Each entry has a **Category**, what the change was about, and an **Action**, wha
 | Complaint | Status changes, and deletions by admins |
 | Court Reservation | Status changes, and deletions by admins |
 | Community Hub | Status changes, admins' edits to their own businesses, and deletions by admins |
+| Ayuda Distribution | Creating, editing, publishing, completing and cancelling ayuda programs, deleting drafts, changes to a masterlist, releases and undone releases, reissued stubs, and reminders |
 | News & Announcements | Posting, editing and deleting news posts |
 | Transparency | Posting, editing and deleting transparency projects |
 | Officials | Adding, editing, removing and reordering Barangay and SK officials |
@@ -1700,12 +1973,13 @@ Each entry has a **Category**, what the change was about, and an **Action**, wha
 | AI Knowledge Base | Adding and removing knowledge base documents. Older entries, from when each upload replaced the previous document, have the action Replaced |
 | User | Role changes, bans and unbans, account deletions, and erasing a deleted user's data |
 
-The actions are Created, Updated, Deleted, Status Changed, Reordered, Replaced, Role Changed, Banned, Unbanned and Data Deleted.
+The actions are Created, Updated, Deleted, Status Changed, Reordered, Replaced, Released, Reissued, Role Changed, Banned, Unbanned and Data Deleted.
 
 Each entry's **Details** is a one-line description that names the record, for example:
 
 - "Changed DR-12 (Barangay Clearance) from Pending to Rejected"
 - "Posted event "Barangay Clean-up Drive""
+- "Released the ayuda of Dela Cruz, Juan (AYD-3-12) from "Rice Assistance""
 - "Updated Clearance Fee (Clearance for Local Employment), Court Night Rate"
 - "Banned Juan dela Cruz (juan@example.com)"
 - "Changed Maria Santos's role from Resident to Admin and cleared their Resident Credentials"
@@ -1731,11 +2005,11 @@ Click an entry to open **Audit Log Details**:
 - The entry's Details at the top.
 - **Date & Time**, **Done By** (the admin's name, role and email), **Category** and **Action**.
 - **Changes:** for each changed field, its value **Before** and **After**. A dash means there was no value, for example before a record was created or after it was deleted.
-- **Open Record:** opens what the entry is about: a submission's Submission Info, a news post, a transparency project, Barangay Settings (for settings, officials and knowledge base entries) or a user's profile. It isn't shown when the entry is the record's deletion.
+- **Open Record:** opens what the entry is about: a submission's Submission Info, an ayuda program, a news post, a transparency project, Barangay Settings (for settings, officials and knowledge base entries) or a user's profile. It isn't shown when the entry is the record's deletion.
 
 ## The Audit Logs of one record
 
-For Super Admins, the actions menu of every document request, complaint, court reservation and Community Hub business, and the three-dots menu of every news post and transparency project, has **Audit Logs**. It opens a window with the changes admins made to that record, newest first. Click an entry to see its details, and **Load more** for older entries. A record no admin has changed yet shows "No audit logs yet".
+For Super Admins, the actions menu of every document request, complaint, court reservation and Community Hub business, and the three-dots menu of every ayuda program, news post and transparency project, has **Audit Logs**. It opens a window with the changes admins made to that record, newest first. Click an entry to see its details, and **Load more** for older entries. A record no admin has changed yet shows "No audit logs yet".
 
 ## Your own changes in the Audit Logs (Admins)
 
@@ -1754,9 +2028,14 @@ Admins have their own AI Assistant in the Barangay Maduya Portal, with these abi
 - **Your handled submissions:** the residents' document requests and complaints you're handling, and the court reservations and businesses you submitted yourself.
 - **The barangay's workload:** how many submissions are in each status, how many open complaints there are at each priority, and what needs attention first, matching the Home page's Needs Attention list. For example: "Ilan ang pending na document requests?" or "Ano ang kailangan kong asikasuhin ngayon?"
 - **The Analytics reports:** how many document requests, complaints, court reservations, Community Hub businesses, news posts and new users there were in a month, how that compares with the month before, the month's breakdowns by status, document type, complaint priority and category, and business category, the court's booked hours and fees, the totals over a span of up to 12 months, and the busiest month. For example: "Ilang document requests ngayong buwan?", "Dumami ba ang complaints kumpara noong nakaraang buwan?" or "Anong buwan ang may pinakamaraming request?". See Asking the AI Assistant about Analytics in the Analytics chapter.
-- **Opening any submission:** give a reference number, for example "Pakita yung DR-12", and the assistant shows a button to open its Submission Info.
+- **Finding any submission:** by reference number, resident's name or status, for example "Pakita yung DR-12", "May request ba si Juan dela Cruz?" or "Ipakita ang mga pending na document request." It shows up to 10, with who submitted each one and any problem found on its payment receipt, and a button to open its Submission Info.
+- **Ayuda programs:** each program's schedule, how many have claimed, and what's missing before a draft can be published. It can also check whether someone is on a masterlist and has claimed, or list those who haven't. For example: "Naka-claim na ba si Pedro Ramos ng bigas?"
+- **RBI totals:** how many residents, households and families are in the RBI, by sector, purok, sex and age. For example: "Ilan ang senior citizens sa bawat purok?" It gives only totals, not a list of residents.
+- **User accounts:** whether someone has a portal account, their role, and how many accounts there are.
+- **Writing:** drafts of announcements, replies to residents and rejection reasons. For example: "Basahin mo ang CP-1 at i-draft mo ng reply." Check the draft and fill in the details in [brackets].
+- **Doing some tasks for you**, after you confirm (see Letting the AI Assistant do admin tasks).
 - **The Audit Logs:** who posted, added, changed, reviewed or deleted something and when, what an admin did on a day, and how many changes of a kind were made in a period. For example: "Sino ang nag-reject ng DR-12?", "Sino ang nag-post ng announcement tungkol sa brownout?", "Ano ang mga binago ko kahapon?", "Who changed the clearance fees?" or "Ilang complaint ang na-resolve ngayong linggo?". The assistant counts the matching changes for you, and its answers give who did each change, when, and the values before and after.
-- **Admin forms:** Create a News Post, Add a Transparency Project, Add a Barangay Official, Add an SK Official, Reserve the Court and Submit a Business, filled in from your message. For example, "Add Juan dela Cruz as a kagawad" opens the Add Official form with the name and position filled in.
+- **Admin forms:** Create an Ayuda Program, Create a News Post, Add a Transparency Project, Add a Barangay Official, Add an SK Official, Reserve the Court and Submit a Business, filled in from your message. For example, "Add Juan dela Cruz as a kagawad" opens the Add Official form with the name and position filled in.
 - **Pages:** for example, "Gusto kong palitan ang clearance fees" shows a button to Barangay Settings, "Patingin ng analytics" shows a button to the Analytics page, and for Super Admins, "Pakita yung audit logs page" shows a button to the Audit Logs page.
 
 Like the residents' assistant, it ends its reply with these buttons (see Buttons in the AI Assistant's replies in the residents' AI Assistant chapter). It shows up to 3 record buttons per reply, and when an answer covers more submissions than that, it tells you to open them from their page instead.
@@ -1770,9 +2049,32 @@ What the assistant can see in the Audit Logs depends on your role, the same as i
 
 The assistant reads the 30 most recent matching changes. When more match, it tells you to see them all on the Audit Logs page (or your profile's Audit Logs tab), or to narrow the question by date or category.
 
+## Letting the AI Assistant do admin tasks
+
+Admins can ask the AI Assistant to do these. As with residents, it shows a card first, and nothing changes until you click the card's button (see Letting the AI Assistant do something for you in the residents' AI Assistant chapter).
+
+| Task | Example |
+|---|---|
+| Change the status of one submission | "Reject DR-12, hindi mabasa ang ID" |
+| Publish a news post without photos, videos or files | "Mag-post ka ng announcement: libreng bakuna sa January 4, 8 AM sa covered court" |
+| Reserve the court for yourself | "Reserve the court on January 10, 3 PM for 2 hours for the assembly" |
+| Create a draft ayuda program | "Gumawa ka ng ayuda program na Bigasan, 5 kg na bigas bawat household" |
+| Add people from the RBI to a program's masterlist by sector, purok and age | "Idagdag ang lahat ng senior citizen sa Purok 3 sa Bigasan" |
+| Publish, complete or cancel an ayuda program, or remind those who haven't claimed | "Paalalahanan ang mga hindi pa naka-claim ng Bigasan" |
+
+Before you click the card's button:
+
+- **Status changes:** the card shows who submitted it, its current status and any problem found on its payment receipt. For Rejected, Dismissed, Ready for Pickup and Resolved, edit the reason or message in the card if needed, since the resident will see it. The resident is notified as usual. If someone else changes the submission before you confirm, the change isn't saved.
+- **News posts:** you can edit the title and the content in the card.
+- **Ayuda masterlists:** the card shows how many will be added. A program given to each household or family can't be filtered by age.
+
+These changes are recorded in the Audit Logs under your name, the same as when you make them on the pages.
+
+Do these on their own pages, since the assistant can't: deleting records, changing user roles, changing Barangay Settings or the list of officials, sending a soft copy, setting a reservation to Refunded, and releasing ayuda, since you need to check the claimant's ID. It opens the right page for you.
+
 ## Example questions for admins
 
-Before your first message, the assistant shows "How can I help you today?" with a **Show example questions** button. The admins' examples are "Ano ang kailangan kong asikasuhin ngayon?", "Ilan ang pending na document requests?", "Ilang high-priority complaints ang open?", "Gusto kong mag-post ng announcement.", "Gusto kong mag-post ng bagong transparency project." and "Saan ko pwedeng i-manage ang mga user account?". Tap one to ask it, or type your own question.
+Before your first message, the assistant shows "How can I help you today?" with a **Show example questions** button. The admins' examples are "Ano ang kailangan kong asikasuhin ngayon?", "Ipakita ang mga pending na document request.", "Ilang high-priority complaints ang open?", "Mag-draft ng announcement tungkol sa clean-up drive.", "Ilan na ang naka-claim ng ayuda?" and "Ilan ang senior citizens sa bawat purok?". Tap one to ask it, or type your own question.
 
 ## Managing the knowledge base documents
 
@@ -1837,6 +2139,28 @@ Tips for knowledge base documents that work well:
 - **Verified:** listed in the Community Hub for all users.
 - **Rejected:** not approved; the reason is in Submission Info.
 
+## Ayuda statuses
+
+**Ayuda programs (for admins):**
+
+- **Draft:** being prepared; only admins can see it.
+- **Scheduled:** published; beneficiaries have stub numbers and can claim.
+- **Completed:** closed; no more ayuda can be released.
+- **Cancelled:** stopped by the barangay, with a reason.
+
+**Beneficiaries on a masterlist (for admins):**
+
+- **Unclaimed:** hasn't received the ayuda.
+- **Claimed:** received the ayuda.
+- **Removed:** taken off the masterlist, with a reason.
+
+**Ayuda on a resident's page:**
+
+- **To claim:** can be claimed until the barangay closes the program.
+- **Claimed:** already received.
+- **Not claimed:** the program was completed before it was claimed.
+- **Cancelled:** the program was cancelled; the reason is in its details.
+
 ## Who can delete a submission, and when
 
 - **Document request:** the requester while it's Pending; admins at any status.
@@ -1879,12 +2203,15 @@ A Pending submission and an Expired court reservation have no handler. A Process
 - **CP:** complaint (for example CP-3).
 - **CR:** court reservation (for example CR-7).
 - **CH:** Community Hub business (for example CH-5).
+- **AYD:** ayuda stub, with the program's number and the stub's number (for example AYD-3-12). It identifies a stub, not a submission.
 
 The number after the prefix identifies the submission. Use the reference number when you contact the barangay about a submission or ask the AI Assistant about it.
 
 ## Searching by reference number (admins)
 
 On the admin views of the Document Request, Complaint, Court Reservation and Community Hub pages, the search box accepts reference numbers. Typing a full reference number such as "DR-12" finds the submissions whose number starts with 12, such as DR-12 and DR-120. Typing only digits such as "12" finds the submissions whose number contains 12. The search box also matches the submitter's name or email (and, for complaints, the subject; for businesses, the business name).
+
+In an ayuda program's masterlist, the search box accepts the whole stub number, such as "AYD-3-12" or "12", and finds only that stub. It also accepts names.
 
 # Uploads and Limits
 
@@ -1909,6 +2236,7 @@ On the admin views of the Document Request, Complaint, Court Reservation and Com
 | Official | Photo | Yes | 1 | Images |
 | Admin replies (pickup, rejection, resolution, dismissal) | Attachments | No | 5 | Images, documents |
 | Refund of a court reservation | Refund Receipt | Yes | 1 | Images, documents |
+| Release Ayuda (admins) | Authorization Documents | For a representative | 3 | Images, documents |
 | AI Assistant Knowledge Base (Barangay Settings) | Knowledge base documents | No | No limit | PDF only, up to 15 MB each |
 | Barangay Settings | Registry of Barangay Inhabitants (RBI) | No | 1 | Excel (.xls, .xlsx), up to 15 MB |
 
@@ -1923,6 +2251,7 @@ Uploads in the Barangay Maduya Portal can be images up to 15 MB each, videos up 
 - **Business Name:** at least 3 characters. **Business Description:** at least 10 characters.
 - **Court reservation:** dates from today to three months ahead (no Fridays), start times from 8:00 AM through 9:00 PM, whole hours of at least 1 hour, ending by 10:00 PM.
 - **News and project Title:** at least 3 characters. **Content / Description:** at least 10 characters.
+- **Ayuda Program Name:** at least 3 characters. **Reason** for removing, reissuing, undoing or cancelling: 3 to 500 characters.
 - **Custom business category:** up to 80 characters.
 - **Goal, Mission and Vision:** up to 2,000 characters each.
 - **AI Assistant voice message:** up to 60 seconds.
@@ -1970,10 +2299,18 @@ These values come from the RBI and are read-only for residents. These are source
 - **Transparency project categories:** Infrastructure, Health, Education, Livelihood, Social Welfare, Peace and Order, Environment, Others.
 - **User roles:** Resident, Admin, Super Admin.
 
+## Ayuda options
+
+- **Given To:** Each person, Each household, Each family.
+- **Program statuses:** Draft, Scheduled, Completed, Cancelled.
+- **Beneficiary statuses:** Unclaimed, Claimed, Removed.
+- **Identity verified by:** Valid ID, Known to barangay staff, Other proof.
+- **Printouts:** Stubs, Logbook, Unclaimed list.
+
 ## Audit log options
 
-- **Audit log categories:** Document Request, Complaint, Court Reservation, Community Hub, News & Announcements, Transparency, Officials, Barangay Settings, AI Knowledge Base, User.
-- **Audit log actions:** Created, Updated, Deleted, Status Changed, Reordered, Replaced, Role Changed, Banned, Unbanned, Data Deleted.
+- **Audit log categories:** Document Request, Complaint, Court Reservation, Community Hub, Ayuda Distribution, News & Announcements, Transparency, Officials, Barangay Settings, AI Knowledge Base, User.
+- **Audit log actions:** Created, Updated, Deleted, Status Changed, Reordered, Replaced, Released, Reissued, Role Changed, Banned, Unbanned, Data Deleted.
 
 # Frequently Asked Questions and Troubleshooting
 
@@ -2047,7 +2384,7 @@ Open **Manage account** from the account menu and choose to delete your account 
 
 ### What happens to my information if my account is deleted?
 
-Deleting an account doesn't delete its Resident Credentials or submissions automatically, because they may be needed for official barangay records. To have them deleted, contact the barangay using the details on the Privacy Policy page. A Super Admin can then erase all of the deleted account's data.
+Deleting an account doesn't delete its Resident Credentials or submissions automatically, because they may be needed for official barangay records. To have them deleted, contact the barangay using the details on the Privacy Policy page. A Super Admin can then erase the deleted account's data. The barangay keeps its ayuda masterlists, because they record who received ayuda.
 
 ### Why did my Resident Credentials disappear after I became an admin?
 
@@ -2169,7 +2506,7 @@ You can delete a complaint only while it's **Pending** and no other residents fo
 
 ### Is the court available on a certain date? (Bakante ba ang court?)
 
-Click Availability on the Court Reservation page and pick the date, or ask the AI Assistant. You can check any date from today on, except Fridays, and reserve up to three months ahead. Pending and Approved reservations both block a time.
+Click Reserve Court on the Court Reservation page and pick the date in the form to see which times are booked, or ask the AI Assistant. You can check and reserve any date from today through three months ahead, except Fridays. Pending and Approved reservations both block a time.
 
 ### Why was part of my reservation charged the night rate?
 
@@ -2198,6 +2535,32 @@ The barangay cancelled the court reservation and returned your payment, for exam
 ### What does Expired mean on my court reservation? Will I get my money back? (Mare-refund ba ang bayad ko?)
 
 Expired means the date of your court reservation passed before the barangay reviewed it. Yes, the barangay refunds what you paid. The money is sent outside the portal, for example through GCash. When it's sent, your court reservation becomes **Refunded**, you get a notification, and the refund receipt is in its Submission Info. If you've been waiting for a while, contact the barangay using the hotlines or email shown on the public website.
+
+## Ayuda distribution
+
+### Am I on the list for ayuda? (Kasama ba ako sa ayuda?)
+
+Open **Ayuda Distribution** in the portal's sidebar, or ask the AI Assistant. If you, your household or your family are on a published ayuda program's list, it appears there with your stub number and schedule. Some beneficiaries may not see their ayuda in the portal, for example if the email in the barangay's list is different from the one in their account. If you're not sure, ask at the Barangay Hall.
+
+### How do I apply for ayuda? (Paano mag-apply para sa ayuda?)
+
+You can't apply for ayuda in the portal. The barangay chooses beneficiaries from its records, based on each program's rules. If you think you should be on a list, ask at the Barangay Hall.
+
+### What is my ayuda stub number? (Ano ang stub number ko?)
+
+Open **Ayuda Distribution** in the sidebar and click the program. The stub number looks like AYD-3-12. If you don't have a printed stub, bring this number and a valid ID.
+
+### Can a family member claim my ayuda? (Pwede bang iba ang kumuha ng ayuda ko?)
+
+If the ayuda is for your household or family, any member listed under **Who Can Claim** can claim it with a valid ID, only once. Anyone else needs the barangay's approval and a document such as an authorization letter. Ask at the Barangay Hall before the claim deadline.
+
+### I lost my ayuda stub. What should I do? (Nawala ang stub ko)
+
+Tell the Barangay Hall before the claim deadline. Staff can give you a new stub number, which also appears on your Ayuda Distribution page. Your old stub will no longer work.
+
+### My ayuda says Claimed, but I didn't receive it. What should I do?
+
+Open the ayuda program on the Ayuda Distribution page to see when it was claimed and whether another member or a representative claimed it. If it's wrong, contact the Barangay Hall right away.
 
 ## Community Hub
 
@@ -2273,6 +2636,24 @@ Its reserved time has already passed, or it overlaps another approved reservatio
 
 The submission changed while you had it open: the resident edited or deleted it, or another admin set its status first. Check the submission again, then set its status if it still needs one.
 
+## Managing ayuda as an admin
+
+### Why can't I publish my ayuda program?
+
+An ayuda program needs a distribution date, a start and end time, a venue, a claim deadline that hasn't passed, and at least one beneficiary. Set the missing details with **Edit program** in the three-dots menu, and add beneficiaries with **Add from the RBI**.
+
+### Why can't I find someone to add to an ayuda masterlist?
+
+They may already be on the masterlist or removed from it, your filters may leave them out, or they may not be in the RBI. Check the **Removed** status in the masterlist first. Someone who isn't in the RBI can't be added until an admin uploads an updated RBI.
+
+### I released ayuda to the wrong person. How do I fix it?
+
+Open the actions menu on their row, choose **Undo release**, and enter the reason. This works only while the ayuda program is Scheduled.
+
+### Why can't I delete an ayuda program?
+
+Only drafts can be deleted. A published ayuda program is a record of who received ayuda, so it can only be completed or cancelled.
+
 ## Walk-in services at the Barangay Hall
 
 ### What do I need to bring to the Barangay Hall? (Ano ang dadalhin sa barangay?)
@@ -2285,7 +2666,7 @@ Renew your Solo Parent ID in person; it can't be done online. Get an application
 
 ### How do I claim ayuda? (Paano kumuha ng ayuda?)
 
-If you're on the barangay's list of beneficiaries, wait for the announced schedule and venue, then bring your stub, if one was given out, and a valid ID or other proof of identity. If you lost your stub or can't go on the date, tell the barangay before the announced deadline.
+If you're on the barangay's list of beneficiaries, wait for the announced schedule and venue, then bring your stub, if one was given out, and a valid ID or other proof of identity. If you have a portal account, your stub number and schedule are also on the **Ayuda Distribution** page. If you lost your stub or can't go on the date, tell the barangay before the announced deadline.
 
 ### How do I report abuse or violence at home? (Paano mag-report ng pang-aabuso o VAWC?)
 
@@ -2339,11 +2720,19 @@ No. The Analytics page is only for Admins and Super Admins. A resident who opens
 
 ### Can the AI Assistant submit a request for me?
 
-No. The AI Assistant ends its reply with a button that opens the right form, with details from your message filled in. You check the form, add any uploads, and submit it yourself.
+Yes, if the request needs no uploaded file, such as a Certificate of Residency or a Certificate of Indigency. The assistant shows a card with the details, and the request is submitted only when you click **Submit Request** on it. For requests that need a file, a location or a GCash receipt, it opens the form with your details filled in, and you submit it yourself.
+
+### Can the AI Assistant change something without my permission?
+
+No. It always shows a card first, and nothing is submitted, changed or deleted until you click the card's button. Click **Not Now** if you don't want it.
 
 ### Where did my conversation go after I clicked a button in the AI Assistant's reply?
 
 Clicking a button closes the chat window so you can see the page it opened. Click the AI Assistant button again to return to the same conversation. The conversation starts over only when you reload the page or sign out.
+
+### Why does the AI Assistant say "Message not accepted"? (Bakit hindi tinanggap ang message ko?)
+
+The AI Assistant doesn't accept messages that are insulting, hateful, threatening, sexual, or that ask for help with something illegal or harmful. It also doesn't accept attempts to change its rules, or messages over 4,000 characters. Rephrase your message respectfully and send it again. If you're reporting abuse or bad language that happened to you, explain that it happened to you.
 
 ### Why does the AI Assistant refuse some questions?
 
@@ -2370,10 +2759,12 @@ Check the file's size and type: images up to 15 MB, videos up to 100 MB, documen
 - **AI Insight:** an AI-generated assessment of a complaint for admins: budget estimate, manpower, timeframe, public safety risk, suggested solution, required resources and prevention advice.
 - **Analytics:** the admins' page of monthly reports on the portal's submissions, news posts and new users, with charts and each month's change from the month before.
 - **Audit Logs:** the portal's record of the changes admins make: who did what, when, and each field's value before and after. Super Admins see every admin's changes; Admins see only their own.
+- **Ayuda:** assistance, such as rice, goods or cash, that the barangay gives to the beneficiaries on a program's list.
 - **Barangay:** the smallest administrative division in the Philippines, headed by the Punong Barangay.
 - **Barangay Clearance:** a certification from the barangay, commonly required for employment, business, loan or legal transactions.
 - **Barangay Hall:** the barangay's office, where residents claim documents requested for pickup and get walk-in services.
 - **Barangay Protection Order (BPO):** a free order from the barangay that protects a victim of violence against women and children. It's effective for 15 days.
+- **Beneficiary:** a person, household or family on the masterlist of an ayuda program.
 - **Blotter:** the barangay's official record of reported incidents. A blotter must be filed in person at the barangay; it can't be filed in the portal. The portal's Complaint page is only for non-emergency complaints and is not a blotter.
 - **Certificate of Indigency:** proof of low-income status, used for financial, medical, burial or educational assistance.
 - **Certificate of No Objection:** a statement that the barangay has no objection to a specific activity, such as construction, an event or a business permit application.
@@ -2386,6 +2777,7 @@ Check the file's size and type: images up to 15 MB, videos up to 100 MB, documen
 - **How-To Guide:** the page that lists what to bring, the fees and the steps for walk-in services at the Barangay Hall.
 - **Kagawad:** a member of the Sangguniang Barangay (barangay council).
 - **Knowledge Base:** the PDF reference documents admins upload in Barangay Settings for the AI Assistant to answer questions from.
+- **Masterlist:** the list of beneficiaries of an ayuda program, made by admins from the RBI.
 - **MSWDO:** the local government's social welfare office, which handles Solo Parent IDs and helps with VAWC cases.
 - **Online Soft Copy:** a digital copy of a requested document, received through the request's Submission Info.
 - **PAO (Public Attorney's Office):** the government office that provides free legal assistance; a free Barangay Clearance purpose.
@@ -2401,6 +2793,7 @@ Check the file's size and type: images up to 15 MB, videos up to 100 MB, documen
 - **Review banner:** the blue box at the top of the admin submission pages, which shows how many submissions are waiting and opens them one after another with Review next.
 - **Sangguniang Kabataan (SK):** the barangay's youth council.
 - **Solo Parent Certification:** certification of solo parent status for benefits under the Solo Parents' Welfare Act.
+- **Stub number:** the code used to claim ayuda, such as AYD-3-12. It can be used only once.
 - **Submission Info:** the window with all details, status and the barangay's reply for one submission.
 - **Super Admin:** an admin who can also manage roles, delete accounts and user data, edit or delete any admin's posts, and view every admin's changes in the Audit Logs.
 - **Unverified:** the status of a resident profile that doesn't match the RBI. The resident can't send new submissions, and is sent to the Verify your resident identity page instead of the portal.

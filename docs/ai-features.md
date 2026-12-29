@@ -1,13 +1,14 @@
 # AI features
 
-The portal calls OpenAI in eight places, all through the Vercel AI SDK (`ai` and `@ai-sdk/openai`, which reads `OPENAI_API_KEY`). The chat assistant is the largest and has its own document, [AI assistant](ai-assistant.md). This page covers the rest and how they fit together.
+The portal calls OpenAI in nine places, all through the Vercel AI SDK (`ai` and `@ai-sdk/openai`, which reads `OPENAI_API_KEY`). The chat assistant is the largest and has its own document, [AI assistant](ai-assistant.md). This page covers the rest and how they fit together.
 
 | Feature | Model | Where | Who | Trigger |
 |---|---|---|---|---|
-| Chat assistant | `gpt-6-luna`, low reasoning effort | `src/app/api/chat/route.ts` | Signed-in users | Every chat message |
+| Chat assistant | `gpt-6-luna`, low reasoning effort | `src/app/api/chat/route.ts`, `src/features/assistant/server.ts` | Signed-in users | Every chat message |
+| Message screening | `gpt-6-luna`, low reasoning effort | `screenMessage`, `src/features/assistant/context/message-screening.ts` | (part of the chat) | Every chat message, before the reply |
 | Knowledge base search query | `gpt-6-luna`, low reasoning effort | `src/features/assistant/context/knowledge-base-search.ts` | (part of the chat) | Every chat message, before the reply |
 | Embeddings | `text-embedding-3-small`, 1536 dimensions | `knowledge-base-search.ts`, `src/actions/knowledge-base.ts` | (chat), admins | Every chat message; each PDF upload |
-| Complaint triage | `gpt-6-luna`, low reasoning effort | `analyzeComplaint`, `src/actions/complaints.ts` | Residents with credentials, and admins | Submitting or editing a complaint |
+| Complaint triage | `gpt-6-luna`, low reasoning effort | `analyzeComplaint`, `src/actions/complaints.ts` | Residents | Submitting or editing a complaint |
 | Complaint response plan | `gpt-6-luna`, low reasoning effort | `generateComplaintInsight`, `src/actions/complaints.ts` | Admins | "Generate Insight" in a complaint's Submission Info |
 | Valid ID check | `gpt-6-luna`, low reasoning effort | `checkValidIdPhoto`, `src/lib/valid-id-check.ts` | Residents | Submitting the verification form or Update Valid ID |
 | Receipt check | `gpt-6-luna`, low reasoning effort | `readReceiptImage`, `src/lib/receipt-check.ts` | Residents | Adding a payment receipt to a form, and again on submitting or editing it |
@@ -20,11 +21,11 @@ None of these change data except the response plan, which is saved on the compla
 A floating widget on every portal page (`AiAssistantWidget`, mounted in `src/app/portal/layout.tsx`). Each message goes to `/api/chat`, which:
 
 1. checks the user is signed in, and whether they're an admin or super admin
-2. in parallel, finds the knowledge base excerpts that match the conversation, and loads the barangay settings and both officials lists
+2. cleans the messages, then in parallel screens the last one and finds the knowledge base excerpts that match the conversation. An abusive, sexual or harmful message, or one that tries to change the assistant's rules, gets a fixed reply and stops here.
 3. builds the role's tools (`buildResidentTools` or `buildAdminTools`) and the system prompt
-4. streams `gpt-6-luna` with up to 8 steps and one tool call per step
+4. streams `gpt-6-luna` with up to 8 steps and one tool call per step. When the user asks for something that has a form, the first step has to be the form's link or the action that does it.
 
-The tools look up live data (the user's submissions, court availability and fees, businesses, news, projects, and for admins the workload, analytics and audit logs) and return ready-made links. The assistant sends the user somewhere by writing a markdown link to a portal page, which the chat panel shows as a button, and it can open a form with details already filled in through `?dialog=<id>&prefill=<json>`.
+The tools look up live data (barangay settings and officials, the user's submissions, court availability and fees, businesses, news, projects, the How-To Guide, and for admins any submission, ayuda, RBI totals, accounts, the workload, analytics and audit logs) and return ready-made links. Some tools are actions, such as requesting a certificate or changing a submission's status: the chat shows a card, and only the user's tap on it runs the change. The assistant sends the user somewhere by writing a markdown link to a portal page, which the chat panel shows as a button, and it can open a form with details already filled in through `?dialog=<id>&prefill=<json>`.
 
 Read [AI assistant](ai-assistant.md) before changing it: it explains each tool, the prompt rules and why they're worded as they are.
 
@@ -55,9 +56,9 @@ addKnowledgeBaseDocument({ key }) ──►  1. read the PDF back from R2
 
 For each chat message, `getRelevantContext(messages, isAdmin)`:
 
-1. asks `gpt-6-luna` to rewrite the latest message and up to 4 before it as one short English question, since the manual is in English and follow-ups often don't say what they're about. An admin's query gets "Admin: " in front so it matches the manual's admin sections.
+1. asks `gpt-6-luna` to rewrite the latest message and up to 4 before it as one short English question, since the manual is in English and follow-ups often don't say what they're about. If no question comes back, as for a greeting, the search is skipped. An admin's query gets "Admin: " in front so it matches the manual's admin sections.
 2. embeds that question
-3. ranks every chunk in Postgres by cosine similarity (`1 - cosineDistance(...)`) and keeps the top 8 above 0.2 (`KNOWLEDGE_BASE_TOP_K`), each labeled with its document's file name
+3. ranks every chunk in Postgres by cosine similarity (`1 - cosineDistance(...)`) and keeps the top 8 above 0.2 (`KNOWLEDGE_BASE_TOP_K`), each labeled with its document's file name. Repeated passages are dropped, and the excerpts are cut off at 12,000 characters in all.
 
 Relevant excerpts are added to the system prompt in a clearly marked reference block. Live barangay settings and officials are retrieved with database tools, and retrieved passages are treated as reference data rather than instructions.
 
@@ -66,12 +67,12 @@ Relevant excerpts are added to the system prompt in a clearly marked reference b
 `KNOWLEDGE_BASE_EMBEDDING_MODEL` and `KNOWLEDGE_BASE_EMBEDDING_DIMENSIONS` (`src/features/assistant/context/knowledge-base.ts`) are shared by ingestion, search and the `vector(1536)` column. To switch models:
 
 1. Change both constants.
-2. Change the column's dimensions in the database (the owner applies it, see [Database](database.md#keeping-the-database-in-sync)). Existing vectors can't be converted.
+2. Change the column's dimensions in the database (the owner applies it with `npx drizzle-kit push`). Existing vectors can't be converted.
 3. Delete and re-upload every document, since old and new embeddings can't be compared.
 
 ## Complaint triage
 
-When a resident submits or edits a complaint, the server runs `analyzeComplaint` before saving it, so the priority can't be set from the browser. It classifies it with `generateObject` and `complaintInsightsSchema`: one of nine categories and one of four priorities. The prompt's rubric bases the priority on actual danger and how many people are affected, explicitly ignoring all caps, exclamation points and demands, and picks the lower level when in doubt. Temperature 0 keeps the same complaint getting the same answer. The resident never sees or picks these fields. See [Complaints](features/complaints.md#filing-a-complaint) for the rubric.
+When a resident submits or edits a complaint, the server runs `analyzeComplaint` before saving it, so the priority can't be set from the browser. It classifies it with `generateObject` and `complaintInsightsSchema`: one of nine categories and one of four priorities. The prompt's rubric bases the priority on actual danger and how many people are affected, explicitly ignoring all caps, exclamation points and demands, and picks the lower level when in doubt. The same complaint can still come back with a different priority, since the model has no temperature setting to turn down. The resident never picks these fields. See [Complaints](walkthroughs/complaints.md) for the rest of the flow.
 
 If the call fails, the complaint isn't filed and the resident sees an error.
 
@@ -126,7 +127,7 @@ The chat input's microphone (`VoiceInputButton`) records with `MediaRecorder` at
 
 ## Cost and limits
 
-- Each chat message makes at least three OpenAI calls (query rewrite, query embedding, reply) plus one per tool step.
+- Each chat message makes four OpenAI calls (screening, query rewrite, query embedding, reply) plus one per tool step. The embedding is skipped when there's nothing to search for, and a rejected message has no reply call.
 - `/api/chat` and the portal layout both set `maxDuration = 60` seconds.
 - There's no rate limiting in the app. Set a usage limit on the OpenAI project.
 - `gpt-4.1-mini` was tried for the chat in November 2026 and did no better at about 2.7 times the price.
@@ -142,6 +143,7 @@ The chat input's microphone (`VoiceInputButton`) records with `MediaRecorder` at
 | `src/lib/valid-id-check.ts` | `checkValidIdPhoto` and its rules |
 | `src/lib/receipt-check.ts`, `src/actions/receipts.ts` | `readReceiptImage`, `checkReceipt` and its rules, `readReceipt` |
 | `src/features/assistant/actions/voice-transcription.ts` | `transcribeVoiceInput` |
+| `src/features/assistant/portal-actions/`, `src/features/assistant/actions/portal-actions.ts` | What the assistant can do for the user once they confirm it |
 | `src/schemas/complaint-schema.ts` | The two complaint AI output schemas |
 | `src/features/assistant/ui/`, `src/components/ai-elements/` | The chat UI |
 | `src/components/barangay-settings/knowledge-base-manager.tsx` | The knowledge base card |
