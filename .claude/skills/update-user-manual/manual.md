@@ -1,4 +1,4 @@
-@version 1.30 · December 2026
+@version 1.31 · December 2026
 
 @part Introduction
 
@@ -436,6 +436,12 @@ Before deleting something, the portal opens a small window such as "Delete this 
 After you save, send or delete something, a short message appears at the edge of the screen for a few seconds and goes away by itself. A message such as "Request submitted successfully." means it was saved. A message that starts with "Failed to", such as "Failed to submit request. Please try again.", means it wasn't saved: check your internet connection and try again. "Some request files could not be deleted." after deleting means the submission itself was deleted, and you don't need to do anything.
 
 Red text under a field in a form says what's wrong with that field. Correct it, then submit the form again.
+
+## Swear words are replaced with asterisks
+
+When you submit a form or a comment in the Barangay Maduya Portal, swear words (mura) in what you typed are saved as asterisks after their first letter, such as "g***". This applies to residents and admins, in document requests, complaints, court reservations, businesses, comments, posts and admins' replies. Your submission still goes through, and the rest of your text stays the same. The portal doesn't keep the original word. Names of people and addresses aren't changed.
+
+If you're reporting what someone said to you in a complaint, you can still write it. The swear words are masked, but threats and the rest of the sentence stay readable.
 
 ## Empty lists and gray loading shapes
 
@@ -2630,6 +2636,10 @@ Your own report isn't submitted. The existing complaint near that location is ad
 ### Will other residents know I filed a complaint?
 
 No. Residents who follow your complaint see its details and status but never who filed it. Complaints in the Noise, Domestic and Others categories are never shown to other residents at all.
+
+### Why are there asterisks in my complaint or comment? (Bakit may asterisk ang sinulat ko?)
+
+The Barangay Maduya Portal replaces swear words (mura) with asterisks after their first letter when you submit a form or a comment. Your complaint, request or comment was still submitted, and masked words don't affect a complaint's category or priority. If an ordinary word was masked by mistake, edit your submission if it can still be edited and use another word, or tell the Barangay Hall.
 
 ### Can I edit my complaint?
 

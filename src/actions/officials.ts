@@ -3,6 +3,7 @@
 import { and, eq, max } from "drizzle-orm";
 import { requireAdmin } from "@/lib/auth";
 import { getAuditChanges, logAudit } from "@/lib/audit";
+import { censorFields } from "@/lib/profanity";
 import { db } from "@/db/config";
 import { officialsTable, type Official } from "@/db/schema";
 import type { OfficialFormValues } from "@/schemas/about-us-schema";
@@ -36,6 +37,7 @@ export async function getOfficials(section: OfficialSection): Promise<Official[]
 
 export async function createOfficial(section: OfficialSection, data: SaveOfficialInput) {
   await requireAdmin();
+  data = censorFields(data, ["position"]);
 
   // New officials go to the end of their section's order.
   const [{ lastOrder }] = await db
@@ -88,6 +90,7 @@ export async function reorderOfficials(section: OfficialSection, orderedIds: num
 
 export async function updateOfficial(id: number, data: SaveOfficialInput) {
   await requireAdmin();
+  data = censorFields(data, ["position"]);
 
   const [existing] = await db.select().from(officialsTable).where(eq(officialsTable.id, id));
   if (!existing) throw new Error("Official not found");

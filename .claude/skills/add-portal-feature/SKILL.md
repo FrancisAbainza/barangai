@@ -28,6 +28,7 @@ Pick the sections that apply, copy their items into a task list, then finish wit
 - [ ] Start with `requireAdmin`, `requireSuperAdmin`, `requireSubmitter` or `getAuthRole`. The page's role check only hides the UI.
 - [ ] For a resident's own record, check that they own it and that its status still allows the change.
 - [ ] Validate the input on the server with the form's Zod schema. The form's validation can be bypassed.
+- [ ] Mask swear words in free text with `censorFields` (`src/lib/profanity.ts`) before it's saved or logged. Leave out people's names, addresses and links.
 - [ ] Leave out fields the viewer shouldn't see, rather than hiding them in the component.
 - [ ] In the component, invalidate the domain's whole query prefix, e.g. `["complaints"]`.
 

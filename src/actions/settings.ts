@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { getAuditChanges, logAudit } from "@/lib/audit";
+import { censorFields } from "@/lib/profanity";
 import { db } from "@/db/config";
 import { barangaySettingsTable } from "@/db/schema";
 import {
@@ -114,7 +115,7 @@ export async function updateBarangaySettings(data: Partial<BarangaySettingsValue
   await requireAdmin();
 
   const current = await getBarangaySettings();
-  const merged = { ...current, ...data };
+  const merged = { ...current, ...censorFields(data, ["goal", "mission", "vision"]) };
 
   await db
     .insert(barangaySettingsTable)

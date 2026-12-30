@@ -5,6 +5,7 @@ import { getAuthRole, requireAdmin, requireSubmitter } from "@/lib/auth";
 import { notifyDeletion, notifyStatusChange } from "@/lib/notify";
 import { getUserDisplayInfo, getUserDisplayInfoMap } from "@/lib/clerk-users";
 import { logAudit } from "@/lib/audit";
+import { censorFields } from "@/lib/profanity";
 import { isGuardError, requireInBatch } from "@/lib/batch-guard";
 import { db } from "@/db/config";
 import { courtReservationsTable, type CourtReservation } from "@/db/schema";
@@ -155,6 +156,7 @@ function getReservationDetailsError(data: CreateCourtReservationInput): string |
 // builds replace a thrown server action error's message with a generic one.
 export async function createCourtReservation(data: CreateCourtReservationInput) {
   const { userId, isAdmin } = await requireSubmitter();
+  data = censorFields(data, ["purpose"]);
 
   const detailsError = getReservationDetailsError(data);
   if (detailsError) return { error: detailsError };
@@ -204,6 +206,7 @@ export type UpdateCourtReservationInput = CreateCourtReservationInput;
 
 export async function updateCourtReservation(id: number, data: UpdateCourtReservationInput) {
   const { userId, isAdmin } = await requireSubmitter();
+  data = censorFields(data, ["purpose"]);
 
   const [reservation] = await db
     .select({
@@ -488,6 +491,7 @@ export async function setCourtReservationStatus(
   seenUpdatedAt?: Date
 ) {
   const handlerId = await requireAdmin();
+  details = details && censorFields(details, ["message"]);
 
   const [reservation] = await db
     .select()

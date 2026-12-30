@@ -8,6 +8,7 @@ import { documentRequestsTable, type DocumentRequest } from "@/db/schema";
 import { and, asc, count, desc, eq, gte, inArray, isNull, like, lte, or, sql } from "drizzle-orm";
 import { notifyDeletion, notifyStatusChange } from "@/lib/notify";
 import { logAudit } from "@/lib/audit";
+import { censorFields } from "@/lib/profanity";
 import {
   formatReferenceNumber,
   ONLINE_SOFT_COPY_DELIVERY_METHOD,
@@ -69,7 +70,7 @@ function parseDocumentRequest(
   userId: string,
   saved?: Pick<DocumentRequest, "paymentReceipt" | "supportingDocuments" | "proofOfEligibility">
 ): { error: string } | { values: UpdateDocumentRequestInput } {
-  const result = FORM_SCHEMAS[documentType].safeParse(data);
+  const result = FORM_SCHEMAS[documentType].safeParse(censorFields(data, ["otherPurpose", "situationDescription"]));
   if (!result.success) return { error: `${result.error.issues[0].message}.` };
 
   const values: UpdateDocumentRequestInput = result.data;
@@ -459,6 +460,7 @@ export async function setDocumentRequestStatus(
   seenUpdatedAt?: Date
 ) {
   const handlerId = await requireAdmin();
+  details = details && censorFields(details, ["message"]);
   if (status === "Expired") {
     throw new Error("Document requests can only be marked as Expired automatically.");
   }

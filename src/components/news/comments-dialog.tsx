@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { addNewsComment, deleteNewsComment, getNewsComments } from "@/actions/news";
 import type { NewsCommentWithAuthor, NewsWithAuthor } from "@/actions/news";
 import { COMMENT_MAX_LENGTH } from "@/lib/comments";
+import { censorProfanity } from "@/lib/profanity";
 import { isAdminRole } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 
@@ -150,7 +151,7 @@ export default function CommentsDialog({
         newsId: news.id,
         parentId: parentId ?? null,
         userId: user?.id ?? "",
-        content: text,
+        content: censorProfanity(text),
         createdAt: new Date(),
         authorName: user
           ? [user.firstName, user.lastName].filter(Boolean).join(" ") || user.username || "You"

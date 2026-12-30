@@ -7,6 +7,7 @@ import { getAuthRole, requireAdmin, requireSubmitter } from "@/lib/auth";
 import { deleteNotificationsFor, notifyDeletion, notifyStatusChange } from "@/lib/notify";
 import { getUserDisplayInfo, getUserDisplayInfoMap } from "@/lib/clerk-users";
 import { logAudit } from "@/lib/audit";
+import { censorFields } from "@/lib/profanity";
 import { textModel, textModelOptions } from "@/lib/openai";
 import { formatReferenceNumber, referenceNumberSearchPattern } from "@/lib/pages/complaints";
 import { distanceInMeters } from "@/lib/geolocation";
@@ -35,7 +36,8 @@ const TRIAGE_TIMEOUT_MS = 20_000;
 const UNTRIAGED_INSIGHTS: ComplaintInsights = { category: "Others", priority: "High" };
 
 // Called when a complaint is saved instead of by the form, so a resident can't choose their own
-// complaint's priority, which decides its place in the review queue.
+// complaint's priority, which decides its place in the review queue. It gets the text before swear words
+// are censored, so that can't change the result.
 // Returns null if the AI can't be reached, so an outage doesn't stop residents from filing.
 async function analyzeComplaint(
   data: Pick<CreateComplaintInput, "subject" | "description">
@@ -111,9 +113,10 @@ export type CreateComplaintInput = {
 
 export async function createComplaint(input: CreateComplaintInput) {
   const { userId } = await requireSubmitter();
-  const data = complaintFormSchema.parse(input);
+  const original = complaintFormSchema.parse(input);
+  const data = censorFields(original, ["subject", "description"]);
   assertOwnUploads(data.evidence, "complaints/evidence", userId);
-  const insights = (await analyzeComplaint(data)) ?? UNTRIAGED_INSIGHTS;
+  const insights = (await analyzeComplaint(original)) ?? UNTRIAGED_INSIGHTS;
 
   await db.insert(complaintsTable).values({
     complainantId: userId,
@@ -127,7 +130,8 @@ export async function createComplaint(input: CreateComplaintInput) {
 
 export async function updateComplaint(id: number, input: CreateComplaintInput) {
   const { userId } = await requireSubmitter();
-  const data = complaintFormSchema.parse(input);
+  const original = complaintFormSchema.parse(input);
+  const data = censorFields(original, ["subject", "description"]);
 
   const [existing] = await db
     .select({ evidence: complaintsTable.evidence })
@@ -137,7 +141,7 @@ export async function updateComplaint(id: number, input: CreateComplaintInput) {
   assertOwnUploads(data.evidence, "complaints/evidence", userId, existing.evidence);
 
   // Without an answer from the AI, it keeps its category and priority.
-  const insights = await analyzeComplaint(data);
+  const insights = await analyzeComplaint(original);
 
   const [updatedComplaint] = await db
     .update(complaintsTable)
@@ -565,6 +569,7 @@ export async function setComplaintStatus(
   seenUpdatedAt?: Date
 ) {
   const handlerId = await requireAdmin();
+  details = details && censorFields(details, ["message"]);
 
   const [existing] = await db.select().from(complaintsTable).where(eq(complaintsTable.id, id));
   if (!existing) return { error: "This complaint was deleted, so its status can't be changed." };

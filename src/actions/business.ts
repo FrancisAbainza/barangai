@@ -5,6 +5,7 @@ import { getAuthRole, requireAdmin, requireSubmitter } from "@/lib/auth";
 import { notifyDeletion, notifyStatusChange } from "@/lib/notify";
 import { getUserDisplayInfo, getUserDisplayInfoMap } from "@/lib/clerk-users";
 import { getAuditChanges, logAudit } from "@/lib/audit";
+import { censorFields } from "@/lib/profanity";
 import { formatReferenceNumber, referenceNumberSearchPattern } from "@/lib/pages/business";
 import {
   buildReviewQueue,
@@ -25,7 +26,9 @@ type CreateBusinessInput = Omit<BusinessFormValues, "photos" | "permit"> & {
 
 export async function createBusiness(input: CreateBusinessInput) {
   const { userId, isAdmin } = await requireSubmitter();
-  const { photos = [], permit, ...data } = businessFormSchema.parse(input);
+  const { photos = [], permit, ...data } = businessFormSchema.parse(
+    censorFields(input, ["name", "description", "customCategory"])
+  );
   assertOwnUploads(photos, "community-hub/photos", userId);
   assertOwnUploads(permit, "community-hub/permits", userId);
 
@@ -305,6 +308,7 @@ export async function setBusinessStatus(
   seenUpdatedAt?: Date
 ) {
   const handlerId = await requireAdmin();
+  details = details && censorFields(details, ["reason"]);
 
   const [existing] = await db.select().from(businessesTable).where(eq(businessesTable.id, id));
   if (!existing) return { error: "This business was deleted, so its status can't be changed." };
@@ -372,7 +376,9 @@ async function requireBusinessOwnerOrAdmin(id: number) {
 export async function updateBusiness(id: number, input: CreateBusinessInput) {
   await requireSubmitter();
   const { business, userId, isAdmin } = await requireBusinessOwnerOrAdmin(id);
-  const { photos = [], permit, ...data } = businessFormSchema.parse(input);
+  const { photos = [], permit, ...data } = businessFormSchema.parse(
+    censorFields(input, ["name", "description", "customCategory"])
+  );
   assertOwnUploads(photos, "community-hub/photos", userId, business.photos);
   assertOwnUploads(permit, "community-hub/permits", userId, business.permit);
 

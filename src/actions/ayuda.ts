@@ -12,6 +12,7 @@ import {
   type AyudaProgram,
 } from "@/db/schema";
 import { getAuditChanges, logAudit } from "@/lib/audit";
+import { censorFields, censorProfanity } from "@/lib/profanity";
 import { requireAdmin, getAuthRole } from "@/lib/auth";
 import { isGuardError, requireInBatch } from "@/lib/batch-guard";
 import { getAyudaOfUser, type MyAyuda } from "@/lib/ayuda";
@@ -215,7 +216,9 @@ function toProgramColumns(values: AyudaProgramFormValues) {
 export async function createAyudaProgram(values: AyudaProgramFormValues): Promise<{ error: string } | { id: number }> {
   const authorId = await requireAdmin();
 
-  const parsed = ayudaProgramFormSchema.safeParse(values);
+  const parsed = ayudaProgramFormSchema.safeParse(
+    censorFields(values, ["name", "assistance", "description", "venue"])
+  );
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const data = toProgramColumns(parsed.data);
 
@@ -237,7 +240,9 @@ export async function createAyudaProgram(values: AyudaProgramFormValues): Promis
 export async function updateAyudaProgram(id: number, values: AyudaProgramFormValues): Promise<ActionResult> {
   await requireAdmin();
 
-  const parsed = ayudaProgramFormSchema.safeParse(values);
+  const parsed = ayudaProgramFormSchema.safeParse(
+    censorFields(values, ["name", "assistance", "description", "venue"])
+  );
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const data = toProgramColumns(parsed.data);
 
@@ -397,7 +402,7 @@ export async function completeAyudaProgram(id: number): Promise<ActionResult> {
 export async function cancelAyudaProgram(id: number, reason: string): Promise<ActionResult> {
   await requireAdmin();
 
-  const parsed = ayudaReasonSchema.safeParse({ reason });
+  const parsed = ayudaReasonSchema.safeParse({ reason: censorProfanity(reason) });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
   const [program] = await db
@@ -743,7 +748,7 @@ export async function clearAyudaMasterlist(programId: number): Promise<ActionRes
 export async function removeAyudaBeneficiary(id: number, reason: string): Promise<ActionResult> {
   await requireAdmin();
 
-  const parsed = ayudaReasonSchema.safeParse({ reason });
+  const parsed = ayudaReasonSchema.safeParse({ reason: censorProfanity(reason) });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const row = await getBeneficiary(id);
   if (!row) return { error: "This beneficiary no longer exists." };
@@ -836,7 +841,7 @@ function isUnclaimedWithStub(stubNumber: number | null) {
 export async function reissueAyudaStub(id: number, reason: string): Promise<ActionResult> {
   await requireAdmin();
 
-  const parsed = ayudaReasonSchema.safeParse({ reason });
+  const parsed = ayudaReasonSchema.safeParse({ reason: censorProfanity(reason) });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const row = await getBeneficiary(id);
   if (!row) return { error: "This beneficiary no longer exists." };
@@ -884,7 +889,9 @@ type ReleaseInput = Omit<AyudaReleaseValues, "authorizationDocuments"> & {
 export async function releaseAyuda(id: number, { stubNumber, ...values }: ReleaseInput): Promise<ActionResult> {
   const userId = await requireAdmin();
 
-  const parsed = ayudaReleaseSchema.safeParse(values);
+  const parsed = ayudaReleaseSchema.safeParse(
+    censorFields(values, ["verificationNote", "representativeReason"])
+  );
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const { claimant, ...data } = parsed.data;
   const byRepresentative = claimant === "representative";
@@ -961,7 +968,7 @@ export async function releaseAyuda(id: number, { stubNumber, ...values }: Releas
 export async function undoAyudaRelease(id: number, reason: string): Promise<ActionResult> {
   await requireAdmin();
 
-  const parsed = ayudaReasonSchema.safeParse({ reason });
+  const parsed = ayudaReasonSchema.safeParse({ reason: censorProfanity(reason) });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const row = await getBeneficiary(id);
   if (!row) return { error: "This beneficiary no longer exists." };

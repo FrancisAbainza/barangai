@@ -4,6 +4,7 @@ import { auth } from "@clerk/nextjs/server";
 import { getAuthRole, requireAdmin, requireVerified } from "@/lib/auth";
 import { COMMENT_MAX_LENGTH } from "@/lib/comments";
 import { getAuditChanges, logAudit } from "@/lib/audit";
+import { censorFields, censorProfanity } from "@/lib/profanity";
 import { getUserDisplayInfo, getUserDisplayInfoMap } from "@/lib/clerk-users";
 import { db } from "@/db/config";
 import { newsCommentsTable, newsReactionsTable, newsTable, type News, type NewsComment } from "@/db/schema";
@@ -41,6 +42,7 @@ const NEWS_AUDIT_LABELS = {
 
 export async function createNews(data: CreateNewsInput) {
   const userId = await requireAdmin();
+  data = censorFields(data, ["title", "content"]);
 
   const [news] = await db
     .insert(newsTable)
@@ -73,6 +75,7 @@ export async function updateNews(id: number, data: CreateNewsInput) {
   const [existing] = await db.select().from(newsTable).where(eq(newsTable.id, id));
   if (!existing) throw new Error("News post not found");
   if (existing.authorId !== userId && !isSuperAdmin) throw new Error("Forbidden");
+  data = censorFields(data, ["title", "content"]);
 
   await db
     .update(newsTable)
@@ -322,7 +325,7 @@ export async function getNewsComments(newsId: number): Promise<NewsCommentWithAu
 export async function addNewsComment(newsId: number, content: string, parentId?: number) {
   const { userId } = await requireVerified();
 
-  const trimmed = content.trim();
+  const trimmed = censorProfanity(content.trim());
   if (!trimmed) throw new Error("Comment cannot be empty");
   if (trimmed.length > COMMENT_MAX_LENGTH) throw new Error("Comment is too long");
 

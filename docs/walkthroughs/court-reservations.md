@@ -60,9 +60,9 @@ const {
 
 Once there's a date, fetches the times already taken that day. `reservationId` is set only when editing a reservation, so its own time doesn't count as taken. On the server, `getTakenTimeRanges`:
 
-- [court-reservations.ts:53-54](../../src/actions/court-reservations.ts#L53-L54) stops a signed-out caller.
-- [court-reservations.ts:56-62](../../src/actions/court-reservations.ts#L56-L62) `inArray(courtReservationsTable.status, approvedOnly ? ["Approved"] : ["Pending", "Approved"])` **Pending** and **Approved** reservations both take a time, so two residents can't pay for the same slot. Rejected ones don't. Only step 23 passes `approvedOnly`.
-- [court-reservations.ts:64-70](../../src/actions/court-reservations.ts#L64-L70) loads their start times and durations and turns each into a `{ start, end }` range in minutes after midnight (`getReservationRange`, [lib/pages/court-reservations.ts:118-123](../../src/lib/pages/court-reservations.ts#L118-L123)). The 8:00 to 10:00 PM booking is `{ start: 1200, end: 1320 }`.
+- [court-reservations.ts:54-55](../../src/actions/court-reservations.ts#L54-L55) stops a signed-out caller.
+- [court-reservations.ts:57-63](../../src/actions/court-reservations.ts#L57-L63) `inArray(courtReservationsTable.status, approvedOnly ? ["Approved"] : ["Pending", "Approved"])` **Pending** and **Approved** reservations both take a time, so two residents can't pay for the same slot. Rejected ones don't. Only step 23 passes `approvedOnly`.
+- [court-reservations.ts:65-71](../../src/actions/court-reservations.ts#L65-L71) loads their start times and durations and turns each into a `{ start, end }` range in minutes after midnight (`getReservationRange`, [lib/pages/court-reservations.ts:118-123](../../src/lib/pages/court-reservations.ts#L118-L123)). The 8:00 to 10:00 PM booking is `{ start: 1200, end: 1320 }`.
 
 Lines 188-197 then show that day's hours under the date, with the booked times in red (`CourtAvailabilityGraph`), and "Already booked on this date: 8:00 PM - 10:00 PM".
 
@@ -225,28 +225,28 @@ const result = await createCourtReservation({
 if (result?.error) throw new Error(result.error);
 ```
 
-Sends the start as minutes (990). The fee isn't sent: the server works it out itself. The action returns `{ error }` for problems the resident should read, since a production build would replace the message of a thrown error with a generic one (the comment at [court-reservations.ts:154-155](../../src/actions/court-reservations.ts#L154-L155)). Line 43 throws it here in the browser, where the message survives, and step 19 shows it.
+Sends the start as minutes (990). The fee isn't sent: the server works it out itself. The action returns `{ error }` for problems the resident should read, since a production build would replace the message of a thrown error with a generic one (the comment at [court-reservations.ts:155-156](../../src/actions/court-reservations.ts#L155-L156)). Line 43 throws it here in the browser, where the message survives, and step 19 shows it.
 
 ### On the server
 
-**15.** [court-reservations.ts:157](../../src/actions/court-reservations.ts#L157)
+**15.** [court-reservations.ts:158](../../src/actions/court-reservations.ts#L158)
 
 ```ts
 const { userId, isAdmin } = await requireSubmitter();
 ```
 
-Stops a signed-out caller, or a resident whose name and email no longer match the RBIM ([auth.ts:47-75](../../src/lib/auth.ts#L47-L75)). Admins are let through.
+Stops a signed-out caller, or a resident whose name and email no longer match the RBIM ([auth.ts:47-75](../../src/lib/auth.ts#L47-L75)). Admins are let through. The next line masks swear words in the purpose with `censorFields` ([profanity.ts](../../src/lib/profanity.ts)).
 
-**16.** [court-reservations.ts:159-160](../../src/actions/court-reservations.ts#L159-L160)
+**16.** [court-reservations.ts:161-162](../../src/actions/court-reservations.ts#L161-L162)
 
 ```ts
 const detailsError = getReservationDetailsError(data);
 if (detailsError) return { error: detailsError };
 ```
 
-Checks the details again, since anyone can call a server action without the form. `getReservationDetailsError` ([court-reservations.ts:120-151](../../src/actions/court-reservations.ts#L120-L151)) refuses an impossible date, a Friday, a date more than 3 months ahead, a time outside 8:00 AM to 10:00 PM, a start that has passed, and a purpose that's blank or longer than its column. Editing a reservation uses it too. Line 161 then refuses a resident's reservation without a receipt, and line 162 a receipt that isn't their own upload.
+Checks the details again, since anyone can call a server action without the form. `getReservationDetailsError` ([court-reservations.ts:121-152](../../src/actions/court-reservations.ts#L121-L152)) refuses an impossible date, a Friday, a date more than 3 months ahead, a time outside 8:00 AM to 10:00 PM, a start that has passed, and a purpose that's blank or longer than its column. Editing a reservation uses it too. Line 163 then refuses a resident's reservation without a receipt, and line 164 a receipt that isn't their own upload.
 
-**17.** [court-reservations.ts:165-179](../../src/actions/court-reservations.ts#L165-L179)
+**17.** [court-reservations.ts:167-181](../../src/actions/court-reservations.ts#L167-L181)
 
 ```ts
 const settings = await getBarangaySettings();
@@ -268,7 +268,7 @@ if ("error" in payment) return { error: payment.error };
 
 Works out the fee from the current rates with `calculateCourtFee`, which adds up the same hour-by-hour charges as step 8. Then `checkReceipt` has the AI read the resident's receipt, and refuses it if it's for less than that, was sent to another number or was already used, as it does for a document request ([Document requests](document-requests.md), step 11).
 
-**18.** [court-reservations.ts:181-200](../../src/actions/court-reservations.ts#L181-L200)
+**18.** [court-reservations.ts:183-202](../../src/actions/court-reservations.ts#L183-L202)
 
 ```ts
 const insertReservation = db
@@ -290,7 +290,7 @@ if (created === "taken") return { error: TIME_TAKEN_ERROR };
 if (created.length === 0) return { error: PAYMENT_REFERENCE_NUMBER_USED_ERROR };
 ```
 
-Someone may have reserved that time since the form loaded, or be reserving it right now. `writeIfTimeIsFree` ([court-reservations.ts:76-112](../../src/actions/court-reservations.ts#L76-L112)) sends three statements as one transaction: a lock that makes reservations for the same date wait for each other, a check that no Pending or Approved reservation overlaps, and the insert. An overlap fails the check on purpose (`requireInBatch`, [batch-guard.ts](../../src/lib/batch-guard.ts)), which undoes the transaction, so of two people reserving the same time at once, only one gets it. Otherwise it saves ₱250 with the reservation, and a later change to the rates doesn't change it. The resident's reservation starts as Pending ([schema.ts:383](../../src/db/schema.ts#L383)). An admin's is Approved straight away, with them as its handler. Creating one sends no notification and isn't audit logged.
+Someone may have reserved that time since the form loaded, or be reserving it right now. `writeIfTimeIsFree` ([court-reservations.ts:77-113](../../src/actions/court-reservations.ts#L77-L113)) sends three statements as one transaction: a lock that makes reservations for the same date wait for each other, a check that no Pending or Approved reservation overlaps, and the insert. An overlap fails the check on purpose (`requireInBatch`, [batch-guard.ts](../../src/lib/batch-guard.ts)), which undoes the transaction, so of two people reserving the same time at once, only one gets it. Otherwise it saves ₱250 with the reservation, and a later change to the rates doesn't change it. The resident's reservation starts as Pending ([schema.ts:383](../../src/db/schema.ts#L383)). An admin's is Approved straight away, with them as its handler. Creating one sends no notification and isn't audit logged.
 
 ### Back in the browser
 
@@ -331,7 +331,7 @@ const { queue, bannerProps, dialogProps } = useReviewQueue({
 });
 ```
 
-Runs the banner, the dialog it opens and the prompt for the next reservation. All four admin pages share this hook, and [Document requests](document-requests.md#marking-it-processing), steps 13-14, follows it line by line. Only the order differs: `getCourtReservationQueue` ([court-reservations.ts:448-473](../../src/actions/court-reservations.ts#L448-L473)) gets every Pending reservation, the earliest reserved date and time first, so the ones about to happen are reviewed before the rest. After those come the Expired ones that were paid (`awaitingRefundCondition`), and last the Pending ones that are already over (`isReservationOver`), which expire at midnight.
+Runs the banner, the dialog it opens and the prompt for the next reservation. All four admin pages share this hook, and [Document requests](document-requests.md#marking-it-processing), steps 13-14, follows it line by line. Only the order differs: `getCourtReservationQueue` ([court-reservations.ts:451-476](../../src/actions/court-reservations.ts#L451-L476)) gets every Pending reservation, the earliest reserved date and time first, so the ones about to happen are reviewed before the rest. After those come the Expired ones that were paid (`awaitingRefundCondition`), and last the Pending ones that are already over (`isReservationOver`), which expire at midnight.
 
 **21.** [set-court-reservation-status.tsx:24-41](../../src/components/court-reservation/set-court-reservation-status.tsx#L24-L41)
 
@@ -350,7 +350,7 @@ Admins get the **Set Status** tab while the reservation is Pending, or Expired a
 
 ### On the server
 
-**22.** [court-reservations.ts:490-499](../../src/actions/court-reservations.ts#L490-L499)
+**22.** [court-reservations.ts:493-503](../../src/actions/court-reservations.ts#L493-L503)
 
 ```ts
 const handlerId = await requireAdmin();
@@ -367,7 +367,7 @@ if (reservation.status === status) return;
 
 Throws unless the caller is an admin, and loads the reservation as it is before the change. If the resident edited it or another admin handled it while the dialog was open, `updatedAt` is different, so nothing is saved and the admin is told which of the two happened ([review-queue.ts:44-53](../../src/lib/review-queue.ts#L44-L53)).
 
-**23.** [court-reservations.ts:508-510](../../src/actions/court-reservations.ts#L508-L510)
+**23.** [court-reservations.ts:512-514](../../src/actions/court-reservations.ts#L512-L514)
 
 ```ts
 const isTakingTimeBack =
@@ -375,13 +375,13 @@ const isTakingTimeBack =
   (reservation.status === "Rejected" || reservation.status === "Refunded");
 ```
 
-Decides which reservations step 24 compares this one with. Just before this, `canChangeStatus` refuses any change that isn't allowed, such as approving one whose time has already passed ([lines 500-506](../../src/actions/court-reservations.ts#L500-L506)). An approval is compared with the other approved reservations. Pending ones aren't, so two that already overlap don't block each other, and the admin can approve one and reject the other.
+Decides which reservations step 24 compares this one with. Just before this, `canChangeStatus` refuses any change that isn't allowed, such as approving one whose time has already passed ([lines 504-510](../../src/actions/court-reservations.ts#L504-L510)). An approval is compared with the other approved reservations. Pending ones aren't, so two that already overlap don't block each other, and the admin can approve one and reject the other.
 
 A rejected or refunded reservation gave up its time, so setting it back to Pending or Approved is compared with Pending reservations too, and refused if someone has reserved the slot since.
 
-A rejected reservation is also refused here if its payment reference number was used for another submission since ([court-reservations.ts:512-518](../../src/actions/court-reservations.ts#L512-L518)).
+A rejected reservation is also refused here if its payment reference number was used for another submission since ([court-reservations.ts:516-522](../../src/actions/court-reservations.ts#L516-L522)).
 
-**24.** [court-reservations.ts:520-549](../../src/actions/court-reservations.ts#L520-L549)
+**24.** [court-reservations.ts:524-553](../../src/actions/court-reservations.ts#L524-L553)
 
 ```ts
 const updateStatus = db
@@ -408,7 +408,7 @@ if (updated.length === 0) return { error: CHANGED_WHILE_SAVING_ERROR };
 
 Saves Approved with the admin as its handler, and clears any rejection or refund. An approval goes through `writeIfTimeIsFree` as in step 18, with `excludeId` leaving this reservation out. Nothing else is approved for 4:30 to 7:30 PM, so it's saved. If another admin changed the status since step 22, it matches no row, so nothing is saved.
 
-**25.** [court-reservations.ts:551-564](../../src/actions/court-reservations.ts#L551-L564)
+**25.** [court-reservations.ts:555-568](../../src/actions/court-reservations.ts#L555-L568)
 
 ```ts
 const reservationDate = new Date(`${reservation.date}T00:00:00`).toLocaleDateString("en-US", {
@@ -429,7 +429,7 @@ await notifyStatusChange({
 
 Formats the date as "Nov 7, 2026" and notifies the resident: "Your court reservation for Nov 7, 2026 is now Approved.", linking to `/portal/court-reservation?view=<id>`. From here it's the same code as a complaint's status change, line by line in [Phone notifications](phone-notifications.md#sending-a-status-change) (steps 6-20).
 
-**26.** [court-reservations.ts:566-572](../../src/actions/court-reservations.ts#L566-L572)
+**26.** [court-reservations.ts:570-576](../../src/actions/court-reservations.ts#L570-L576)
 
 ```ts
 await logAudit({
@@ -463,7 +463,7 @@ The toast says "Reservation approved." and the dialog closes. Since the reservat
 
 ## Other paths
 
-- **Rejecting.** In the **Set Status** tab, Rejected shows a form for a reason and up to 5 attachments. `useSaveStatus` uploads them under `court-reservations/rejection-attachments`, and step 24 saves them ([lines 525-529](../../src/actions/court-reservations.ts#L525-L529)). Steps 25-26 notify and log with the reason.
+- **Rejecting.** In the **Set Status** tab, Rejected shows a form for a reason and up to 5 attachments. `useSaveStatus` uploads them under `court-reservations/rejection-attachments`, and step 24 saves them ([lines 529-533](../../src/actions/court-reservations.ts#L529-L533)). Steps 25-26 notify and log with the reason.
 - **Editing.** `updateCourtReservation` lets a resident change their own Pending reservation, with the same checks. If the start time and duration stay the same, so does the amount, even if the rates changed since, and the form shows that saved amount (`savedAmount`).
 - **Expiring.** Each midnight in the Philippines, a Vercel cron calls [expire-court-reservations/route.ts](../../src/app/api/cron/expire-court-reservations/route.ts), which sets every Pending reservation from before today to Expired in one update. It takes all of them, not only yesterday's, since Vercel can skip a run. `returning` gives it only the rows it changed, so a repeated run notifies nobody twice. `notifyStatusChange` gets no `actorId`, because no user made the change.
 - **Refunding.** An Expired reservation with a payment (`isAwaitingRefund`) stays in the banner's queue. The admin sends the money outside the portal, then chooses Refunded in the **Set Status** tab and uploads the receipt, with a note if needed. `useSaveStatus` uploads it under `court-reservations/refund-receipts`, and the action refuses Refunded without one. The payment still counts as used, so its receipt can't pay for something else. Any other paid reservation can be refunded too, such as an Approved one whose time the barangay needs for an event, which frees its time. Setting it back to Pending or Approved, while its time hasn't passed, undoes the refund and deletes the receipt. On an Expired one, Rejected is for a payment that isn't owed back, such as a fake receipt.

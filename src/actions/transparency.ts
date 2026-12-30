@@ -5,6 +5,7 @@ import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { getAuthRole, requireAdmin, requireVerified } from "@/lib/auth";
 import { COMMENT_MAX_LENGTH } from "@/lib/comments";
 import { getAuditChanges, logAudit } from "@/lib/audit";
+import { censorFields, censorProfanity } from "@/lib/profanity";
 import { getUserDisplayInfo, getUserDisplayInfoMap } from "@/lib/clerk-users";
 import { db } from "@/db/config";
 import {
@@ -52,6 +53,7 @@ function toAuditValues(data: CreateTransparencyProjectInput) {
 
 export async function createTransparencyProject(data: CreateTransparencyProjectInput) {
   const authorId = await requireAdmin();
+  data = censorFields(data, ["title", "description"]);
 
   const [project] = await db
     .insert(transparencyProjectsTable)
@@ -88,6 +90,7 @@ export async function updateTransparencyProject(id: number, data: CreateTranspar
     .where(eq(transparencyProjectsTable.id, id));
   if (!existing) throw new Error("Project not found");
   if (existing.authorId !== userId && !isSuperAdmin) throw new Error("Forbidden");
+  data = censorFields(data, ["title", "description"]);
 
   await db
     .update(transparencyProjectsTable)
@@ -358,7 +361,7 @@ export async function addTransparencyProjectComment(
 ) {
   const { userId } = await requireVerified();
 
-  const trimmed = content.trim();
+  const trimmed = censorProfanity(content.trim());
   if (!trimmed) throw new Error("Comment cannot be empty");
   if (trimmed.length > COMMENT_MAX_LENGTH) throw new Error("Comment is too long");
 

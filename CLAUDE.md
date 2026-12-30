@@ -48,6 +48,7 @@ Client components call server actions in `src/actions/<domain>.ts` through React
 
 - **Query keys** start with the domain (`["complaints", "admin", "queue"]`), and mutations invalidate the whole prefix (`["complaints"]`). `revalidatePath` is used only for server-rendered settings.
 - **Per domain:** `src/components/<domain>/` (`dialogs/`, `forms/`, tables), a Zod schema in `src/schemas/`, and labels, badge variants and reference numbers in `src/lib/pages/<domain>.ts`. Enum values live in the schema files and feed the `pgEnum`s in `src/db/schema.ts`.
+- **Profanity:** actions mask swear words in typed text with `censorFields` or `censorProfanity` (`src/lib/profanity.ts`, which has the word list) before saving or logging it, so a new free-text field needs it too. Don't mask people's names, which have to match the RBIM. Complaint triage gets the original text.
 - **User names and emails** live in Clerk, not in the tables. Actions join them in memory with `getUserDisplayInfoMap` (`src/lib/clerk-users.ts`), which falls back to `user_snapshots` for deleted users. It fetches at most 100 users per call.
 - **No interactive transactions:** the database client is `neon-http`. Use `db.batch` for writes that must succeed together, with `requireInBatch` (`src/lib/batch-guard.ts`) to undo it all if a condition is false, as in `writeIfTimeIsFree` for court reservations.
 - **`"use server"` files:** don't re-export types with `export type { X }`; it causes a runtime ReferenceError. Declaring types there is fine.

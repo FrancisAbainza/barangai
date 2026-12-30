@@ -154,7 +154,7 @@ return result?.error;
 
 ### On the server
 
-**10.** [document-requests.ts:121](../../src/actions/document-requests.ts#L121)
+**10.** [document-requests.ts:122](../../src/actions/document-requests.ts#L122)
 
 ```ts
 const { userId } = await requireSubmitter();
@@ -166,7 +166,7 @@ Runs `requireSubmitter()`:
 - [auth.ts:50-73](../../src/lib/auth.ts#L50-L73) A resident must have a `resident_profiles` row, or it throws "Resident Credentials required". Their primary email and name must also still match a record in the RBIM (`verifyResidentIdentityAgainstRBIM`). The portal layout already checked that they're verified, but anyone can call a server action directly.
 - [auth.ts:74](../../src/lib/auth.ts#L74) returns the user id.
 
-**11.** [document-requests.ts:122-147](../../src/actions/document-requests.ts#L122-L147)
+**11.** [document-requests.ts:123-148](../../src/actions/document-requests.ts#L123-L148)
 
 ```ts
 const parsed = parseDocumentRequest(documentType, input, userId);
@@ -192,9 +192,9 @@ const [created] = await db
 if (!created) return { error: PAYMENT_REFERENCE_NUMBER_USED_ERROR };
 ```
 
-`parseDocumentRequest` (lines 66-90) checks the request again with the form's own schema (`FORM_SCHEMAS`), since anyone can call a server action without the form. A made-up purpose or a missing receipt is refused, and so is a file that isn't the resident's own upload (`assertOwnUploads`, [submission-files.ts](../../src/lib/submission-files.ts)). After the payment check, it saves the request. The requester is the session's user, not anything the browser sent. `status` defaults to Pending ([schema.ts:212](../../src/db/schema.ts#L212)), with no handler. The fee isn't stored. Submitting sends no notification and isn't audit logged.
+`parseDocumentRequest` (lines 67-91) checks the request again with the form's own schema (`FORM_SCHEMAS`), since anyone can call a server action without the form. It also replaces swear words in the typed fields with asterisks (`censorFields`, [profanity.ts](../../src/lib/profanity.ts)). A made-up purpose or a missing receipt is refused, and so is a file that isn't the resident's own upload (`assertOwnUploads`, [submission-files.ts](../../src/lib/submission-files.ts)). After the payment check, it saves the request. The requester is the session's user, not anything the browser sent. `status` defaults to Pending ([schema.ts:212](../../src/db/schema.ts#L212)), with no handler. The fee isn't stored. Submitting sends no notification and isn't audit logged.
 
-`checkPayment` (lines 92-117) works out the purpose's fee from the settings, and `checkReceipt` ([receipt-check.ts](../../src/lib/receipt-check.ts)) has the AI read the uploaded file and applies the same rules as the form. Both look for the reference number with `findPaymentReferenceUse` ([payment-reference-check.ts](../../src/lib/payment-reference-check.ts)). A receipt that breaks a rule, or was already used for another document request or court reservation by anyone, is returned as `{ error }`, and the dialog shows it. Rejected submissions don't count, since their resident submits again with the same payment. Each table also has a unique index on the number, so of two requests sent at the same moment, only one is saved (`onConflictDoNothing`).
+`checkPayment` (lines 93-118) works out the purpose's fee from the settings, and `checkReceipt` ([receipt-check.ts](../../src/lib/receipt-check.ts)) has the AI read the uploaded file and applies the same rules as the form. Both look for the reference number with `findPaymentReferenceUse` ([payment-reference-check.ts](../../src/lib/payment-reference-check.ts)). A receipt that breaks a rule, or was already used for another document request or court reservation by anyone, is returned as `{ error }`, and the dialog shows it. Rejected submissions don't count, since their resident submits again with the same payment. Each table also has a unique index on the number, so of two requests sent at the same moment, only one is saved (`onConflictDoNothing`).
 
 The reference number is saved with the request. So are the problems the AI is less sure of, such as a recipient name that doesn't match the barangay's GCash account, in `receiptIssues`, which only admins see in the Submission Info. If the AI is unavailable, the resident is asked to try again.
 
@@ -236,7 +236,7 @@ const { data: queue, dataUpdatedAt, refetch } = useQuery({
 
 The page calls this shared hook, `useReviewQueue`, with `getDocumentRequestQueue` as `loadQueue` ([admin-document-request.tsx:156-161](../../src/components/document-request/admin-document-request.tsx#L156-L161)). It loads what the banner and the stat cards below it show, and loads it again every minute.
 
-On the server, `getDocumentRequestQueue` ([document-requests.ts:389-413](../../src/actions/document-requests.ts#L389-L413)) gets every Pending request and the Processing ones that this admin is handling, oldest first. Another admin's are only in the table. If that admin is demoted, banned or deleted, `releaseSubmissions` ([release-submissions.ts:9](../../src/lib/release-submissions.ts#L9)) clears the handler, and the query includes ones without a handler, so theirs come up for every admin. `buildReviewQueue` ([review-queue.ts:15-39](../../src/lib/review-queue.ts#L15-L39)) then picks the next one, the first that isn't in `seenIds`, the requests that the admin already skipped or saved. Otherwise, one that was just set to Processing would come right back. The banner always shows the first one in the queue, and `next` is for the prompt in step 21.
+On the server, `getDocumentRequestQueue` ([document-requests.ts:390-414](../../src/actions/document-requests.ts#L390-L414)) gets every Pending request and the Processing ones that this admin is handling, oldest first. Another admin's are only in the table. If that admin is demoted, banned or deleted, `releaseSubmissions` ([release-submissions.ts:9](../../src/lib/release-submissions.ts#L9)) clears the handler, and the query includes ones without a handler, so theirs come up for every admin. `buildReviewQueue` ([review-queue.ts:15-39](../../src/lib/review-queue.ts#L15-L39)) then picks the next one, the first that isn't in `seenIds`, the requests that the admin already skipped or saved. Otherwise, one that was just set to Processing would come right back. The banner always shows the first one in the queue, and `next` is for the prompt in step 21.
 
 `SubmissionQueueBanner` shows that as "5 requests to review" and "Next: Barangay Clearance for Juan Dela Cruz, submitted December 28, 2026" (`nextRequestLabel`, [lib/pages/document-requests.ts:77-83](../../src/lib/pages/document-requests.ts#L77-L83)).
 
@@ -296,7 +296,7 @@ Processing asks for nothing, so picking it only shows a button, which calls `sav
 
 ### On the server
 
-**17.** [document-requests.ts:461-473](../../src/actions/document-requests.ts#L461-L473)
+**17.** [document-requests.ts:462-475](../../src/actions/document-requests.ts#L462-L475)
 
 ```ts
 const handlerId = await requireAdmin();
@@ -313,7 +313,7 @@ if (existing.status === status) return;
 
 Throws unless the caller is an admin ([auth.ts:16-21](../../src/lib/auth.ts#L16-L21)), and returns their id. Then it loads the request as it is now. Editing a request or changing its status always sets a new `updatedAt`, so a different one means that the resident edited it, or another admin handled it, while the dialog was open. Nothing is saved then, and `getChangedSinceSeenError` ([review-queue.ts:44-53](../../src/lib/review-queue.ts#L44-L53)) tells the admin which of the two happened.
 
-**18.** [document-requests.ts:495-519](../../src/actions/document-requests.ts#L495-L519)
+**18.** [document-requests.ts:497-521](../../src/actions/document-requests.ts#L497-L521)
 
 ```ts
 const [updated] = await db
@@ -334,9 +334,9 @@ const [updated] = await db
   })
 ```
 
-Saves Processing, with the admin as its handler. That's what the "Only show requests I'm handling" filter and the AI assistant's `getHandledSubmissions` go by. Processing is neither Ready for Pickup, Claimed nor Rejected, so the pickup and rejection details are cleared (lines 510 and 497).
+Saves Processing, with the admin as its handler. That's what the "Only show requests I'm handling" filter and the AI assistant's `getHandledSubmissions` go by. Processing is neither Ready for Pickup, Claimed nor Rejected, so the pickup and rejection details are cleared (lines 512 and 517).
 
-**19.** [document-requests.ts:521-529](../../src/actions/document-requests.ts#L521-L529)
+**19.** [document-requests.ts:523-531](../../src/actions/document-requests.ts#L523-L531)
 
 ```ts
 await notifyStatusChange({
@@ -352,7 +352,7 @@ await notifyStatusChange({
 
 Notifies the requester: "Your Barangay Clearance request is now Processing.", linking to `/portal/document-request?view=12`. From here it's the same code as a complaint's status change, line by line in [Phone notifications](phone-notifications.md#sending-a-status-change) (steps 6-20): it saves the in-app notification, and pushes to the resident's phone after the response has gone out.
 
-**20.** [document-requests.ts:531-537](../../src/actions/document-requests.ts#L531-L537)
+**20.** [document-requests.ts:533-539](../../src/actions/document-requests.ts#L533-L539)
 
 ```ts
 await logAudit({
@@ -434,7 +434,7 @@ Uploads the PDF under `document-requests/pickup-attachments`. `uploadAddedFiles`
 
 **26.** Step 17 runs again. Then:
 
-[document-requests.ts:478-485](../../src/actions/document-requests.ts#L478-L485)
+[document-requests.ts:480-487](../../src/actions/document-requests.ts#L480-L487)
 
 ```ts
 if (
@@ -447,9 +447,9 @@ if (
 }
 ```
 
-The server also refuses a soft copy without a file. This one has it, so step 18 saves the message and the PDF's key on the request (line 490).
+The server also refuses a soft copy without a file. This one has it, so step 18 saves the message and the PDF's key on the request (line 510).
 
-**27.** Step 19 notifies the resident: "Your Barangay Clearance request is now Ready for Pickup." Step 20 logs it with the message as a change (line 518), so the Audit Logs page shows what the admin told the resident.
+**27.** Step 19 notifies the resident: "Your Barangay Clearance request is now Ready for Pickup." Step 20 logs it with the message as a change (line 538), so the Audit Logs page shows what the admin told the resident.
 
 **28.** Step 21 runs again: the toast says "Request marked as Ready for Pickup.", the table and the banner load again, and the dialog closes. `NextSubmissionDialog` opens again. After the last one of the round, it only closes, and says how many are still unfinished. If the admin had opened the request from the table instead, nothing would ask about the next one.
 
@@ -470,7 +470,7 @@ const { data: fetchedRequest } = useQuery({
 });
 ```
 
-`useViewParam` reads `12` from `?view=` ([use-view-param.ts:24-26](../../src/hooks/use-view-param.ts#L24-L26)), and the query fetches that request. On the server, `getDocumentRequestById` ([document-requests.ts:301-310](../../src/actions/document-requests.ts#L301-L310)) adds `requesterId = <the user>` for residents (line 288), so a resident can't open someone else's request by changing the number.
+`useViewParam` reads `12` from `?view=` ([use-view-param.ts:24-26](../../src/hooks/use-view-param.ts#L24-L26)), and the query fetches that request. On the server, `getDocumentRequestById` ([document-requests.ts:302-311](../../src/actions/document-requests.ts#L302-L311)) adds `requesterId = <the user>` for residents (line 307), so a resident can't open someone else's request by changing the number.
 
 **30.** [resident-document-request.tsx:136](../../src/components/document-request/resident-document-request.tsx#L136) and [lines 281-283](../../src/components/document-request/resident-document-request.tsx#L281-L283)
 
@@ -502,7 +502,7 @@ The dialog is open, the viewer is the requester, and it's a Ready for Pickup sof
 
 ### On the server
 
-**32.** [document-requests.ts:546-556](../../src/actions/document-requests.ts#L546-L556)
+**32.** [document-requests.ts:548-558](../../src/actions/document-requests.ts#L548-L558)
 
 ```ts
 await db
@@ -540,9 +540,9 @@ The **Ready for Pickup** box shows the admin's message and the PDF. Its link is 
 
 ## Other paths
 
-- **Pickup instead of a soft copy.** At step 5, `isPickup` is true. The receipt is optional, since the resident can pay at the hall. Opening Submission Info doesn't claim a pickup. Instead, when the resident collects it, the admin picks **Set status → Claimed** in the actions menu: step 18 sets `claimedAt` (line 502) and, with no `details`, keeps the pickup message and attachments (line 509).
-- **Expiring.** Step 18 sets `readyForPickupAt` for a pickup (lines 500-501). Once a day, a Vercel cron calls [expire-document-requests/route.ts](../../src/app/api/cron/expire-document-requests/route.ts), which sets every pickup that has been Ready for Pickup for 7 days to Expired. Soft copies don't expire. `returning` gives it only the rows it changed, so a repeated run notifies nobody twice. `notifyStatusChange` gets no `actorId`, because no user made the change.
-- **Rejecting.** In the **Set Status** tab, Rejected works like steps 23-25 with a required reason, optional attachments and the `document-requests/rejection-attachments` prefix. Step 18 saves them as `rejectionReason` and `rejectionAttachments` (lines 511-515).
+- **Pickup instead of a soft copy.** At step 5, `isPickup` is true. The receipt is optional, since the resident can pay at the hall. Opening Submission Info doesn't claim a pickup. Instead, when the resident collects it, the admin picks **Set status → Claimed** in the actions menu: step 18 sets `claimedAt` (line 504) and, with no `details`, keeps the pickup message and attachments (line 511).
+- **Expiring.** Step 18 sets `readyForPickupAt` for a pickup (lines 502-503). Once a day, a Vercel cron calls [expire-document-requests/route.ts](../../src/app/api/cron/expire-document-requests/route.ts), which sets every pickup that has been Ready for Pickup for 7 days to Expired. Soft copies don't expire. `returning` gives it only the rows it changed, so a repeated run notifies nobody twice. `notifyStatusChange` gets no `actorId`, because no user made the change.
+- **Rejecting.** In the **Set Status** tab, Rejected works like steps 23-25 with a required reason, optional attachments and the `document-requests/rejection-attachments` prefix. Step 18 saves them as `rejectionReason` and `rejectionAttachments` (lines 513-517).
 - **From the actions menu.** The ⋯ menu of each row in the table also has **Set status**, even for finished requests, which have no **Set Status** tab. It lists every status but Expired, and Claimed only for a pickup that's Ready for Pickup, since a soft copy is claimed when the resident opens it (step 31). Ready for Pickup and Rejected open their own dialogs, with the same forms. Everything saves through `useSetDocumentRequestStatus`, so step 17 also refuses a change made from an outdated table.
-- **Leaving Ready for Pickup, Claimed or Rejected.** `useSaveStatus` deletes that status's attachments from R2 once the status has changed (`replacedFiles` in `useSetDocumentRequestStatus`), through `DELETE /api/r2` ([r2/route.ts:88-110](../../src/app/api/r2/route.ts#L88-L110)), which lets admins delete any key. Residents can delete only their own uploads, and only once no record uses them (`isResidentFileInUse`). Step 18 clears the message. A rejected request can't leave Rejected if its payment reference number was used for another submission since ([document-requests.ts:487-493](../../src/actions/document-requests.ts#L487-L493)).
-- **Deleting.** `deleteDocumentRequest` ([document-requests.ts:415-445](../../src/actions/document-requests.ts#L415-L445)) lets the requester delete their own Pending request and admins delete any. Only an admin's delete notifies the requester (`notifyDeletion` skips the person deleting) and is audit logged.
+- **Leaving Ready for Pickup, Claimed or Rejected.** `useSaveStatus` deletes that status's attachments from R2 once the status has changed (`replacedFiles` in `useSetDocumentRequestStatus`), through `DELETE /api/r2` ([r2/route.ts:88-110](../../src/app/api/r2/route.ts#L88-L110)), which lets admins delete any key. Residents can delete only their own uploads, and only once no record uses them (`isResidentFileInUse`). Step 18 clears the message. A rejected request can't leave Rejected if its payment reference number was used for another submission since ([document-requests.ts:489-495](../../src/actions/document-requests.ts#L489-L495)).
+- **Deleting.** `deleteDocumentRequest` ([document-requests.ts:416-446](../../src/actions/document-requests.ts#L416-L446)) lets the requester delete their own Pending request and admins delete any. Only an admin's delete notifies the requester (`notifyDeletion` skips the person deleting) and is audit logged.
