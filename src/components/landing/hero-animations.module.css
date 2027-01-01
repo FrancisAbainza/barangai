@@ -1,0 +1,73 @@
+/* The moving parts of the landing page's hero: birds, clouds, flag, palms and window lights.
+   The birds' wings move in hero-sky.tsx. */
+
+.fly {
+  position: absolute;
+  left: 0;
+  animation: fly linear infinite;
+}
+
+/* One strip of the flag. They move one after another, which looks like a wave. */
+.flagStrip {
+  animation: wave 0.8s ease-in-out infinite alternate;
+}
+
+.palm {
+  animation: sway 3.5s ease-in-out infinite alternate;
+}
+
+.windowLight {
+  animation: lights 11s infinite;
+}
+
+@keyframes fly {
+  /* Wider than the widest cloud, so it starts out of sight. */
+  from {
+    transform: translateX(-240px);
+  }
+  to {
+    transform: translateX(100vw);
+  }
+}
+
+@keyframes wave {
+  from {
+    transform: translateY(calc(var(--wave) * -1));
+  }
+  to {
+    transform: translateY(var(--wave));
+  }
+}
+
+@keyframes sway {
+  from {
+    transform: rotate(-1.5deg);
+  }
+  to {
+    transform: rotate(2deg);
+  }
+}
+
+@keyframes lights {
+  0%,
+  70%,
+  98% {
+    opacity: 1;
+  }
+  74%,
+  94% {
+    opacity: 0.15;
+  }
+}
+
+/* Everything flying would stop off screen on the left, so it's hidden instead. */
+@media (prefers-reduced-motion: reduce) {
+  .fly {
+    display: none;
+  }
+  .flagStrip,
+  .palm,
+  .windowLight {
+    animation: none;
+  }
+}

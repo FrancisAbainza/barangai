@@ -1,4 +1,4 @@
-@version 1.31 · December 2026
+@version 1.32 · January 2027
 
 @part Introduction
 
@@ -121,7 +121,7 @@ A resident is a normal portal account used by a person who wants to request bara
 To register as a resident:
 
 1. Open the Barangay Maduya website.
-2. Click **Register** in the top menu. On a phone, open the menu first. You can also use **Register as a resident** in the Home page's services section, or **Log in / Register** in the footer.
+2. Click **Register** in the top menu. On a phone, open the menu first. You can also use **Register as a resident** at the top of the Home page, or **Log in / Register** in the footer.
 3. Follow the steps in the sign-up window to create your account. Every new account starts as a resident.
 4. The portal then opens **Verify your resident identity**.
 5. Enter your **First Name** and **Last Name** exactly as they appear in the barangay's Registry of Barangay Inhabitants and Migrants (RBIM).
@@ -250,7 +250,7 @@ You can delete your own account from **Manage account** in the account menu, and
 
 ## Privacy Policy and Terms of Service
 
-The Barangay Maduya Portal's **Privacy Policy** and **Terms of Service** are public pages that anyone can read, signed in or not. Open them from the **Privacy and Terms** section of the public Home page, from the **Privacy Policy** and **Terms of Service** links at the bottom of the Home page, or from the links in the sign-in and sign-up windows. The Privacy and Terms section also has a **Read** **the law** link to the Data Privacy Act of 2012 on the National Privacy Commission's website, which opens in a new tab. Each page shows the date it was last updated. By creating an account or using the portal, you agree to the Terms of Service and the Privacy Policy.
+The Barangay Maduya Portal's **Privacy Policy** and **Terms of Service** are public pages that anyone can read, signed in or not. Open them from the **Privacy and Terms** section of the public Home page, from the **Privacy Policy** and **Terms of Service** links at the bottom of the Home page, or from the links in the sign-in and sign-up windows. The Privacy and Terms section also has a **Read the law** link to the Data Privacy Act of 2012 on the National Privacy Commission's website, which opens in a new tab. Each page shows the date it was last updated. By creating an account or using the portal, you agree to the Terms of Service and the Privacy Policy.
 
 The Privacy Policy explains, in line with the Data Privacy Act of 2012 (Republic Act No. 10173):
 

@@ -55,18 +55,7 @@ export function RevealItem({ effect = "up", ...props }: HTMLMotionProps<"div"> &
   return <motion.div variants={effects[effect]} {...props} />;
 }
 
-// Bobs gently up and down.
-export function Float(props: HTMLMotionProps<"div">) {
-  return (
-    <motion.div
-      animate={{ y: [0, -12, 0] }}
-      transition={{ duration: 6, ease: "easeInOut", repeat: Infinity }}
-      {...props}
-    />
-  );
-}
-
-// Visitors whose device asks for reduced motion get the fades only, without the sliding, zooming and floating.
+// Visitors whose device asks for reduced motion get the fades only, without the sliding and zooming.
 export function ReducedMotionConfig({ children }: { children: ReactNode }) {
   return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
 }

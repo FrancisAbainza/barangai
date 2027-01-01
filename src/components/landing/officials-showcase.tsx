@@ -92,7 +92,7 @@ export default function OfficialsShowcase() {
   return (
     <div className="flex flex-col gap-10">
       {/* Stacked and centered on phones, photo beside the text from sm up. */}
-      <Reveal className="relative flex flex-col items-center gap-6 overflow-hidden rounded-xl bg-primary/8 p-6 text-center sm:flex-row sm:gap-8 sm:p-8 sm:text-left">
+      <Reveal className="relative flex flex-col items-center gap-6 overflow-hidden rounded-xl border bg-background p-6 text-center sm:flex-row sm:gap-8 sm:p-8 sm:text-left">
         {/* Faded full-height logo on the right on desktop, like the portal home's welcome banner. */}
         <Image
           src={barangayLogoSrc}
