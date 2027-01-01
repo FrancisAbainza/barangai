@@ -44,7 +44,7 @@ import type { CourtReservationWithRequester } from "@/actions/court-reservations
 import type { AyudaBeneficiaryRow, AyudaProgramWithCounts } from "@/actions/ayuda";
 import type { ManagedUser } from "@/actions/user-management";
 import type { MonthlyAnalytics } from "@/actions/analytics";
-import type { AdminPendingCounts, NeedsAttentionItem } from "@/actions/home";
+import type { AdminReviewCounts, NeedsAttentionItem } from "@/actions/home";
 import type { NewsWithAuthor } from "@/actions/news";
 import type { AuditLogWithActor } from "@/lib/audit";
 import type { MyAyuda } from "@/lib/ayuda";
@@ -219,7 +219,7 @@ const attention: NeedsAttentionItem[] = [
   { id: "2", recordId: 31, kind: "document-request", title: "Barangay Clearance", subtitle: "Juan Dela Cruz", badge: "Pending", createdAt: daysAgo(3), href: "#" },
   { id: "3", recordId: 14, kind: "court-reservation", title: "Basketball practice", subtitle: "Carlo Mendoza", badge: "Pending", createdAt: daysAgo(2), href: "#" },
 ];
-const pendingCounts: AdminPendingCounts = { documentRequests: 2, communityHub: 2, courtReservations: 2, complaints: 2 };
+const reviewCounts: AdminReviewCounts = { documentRequests: 2, communityHub: 2, courtReservations: 2, complaints: 2 };
 
 // What the server would answer for each query, by the start of its key.
 function answer(key: QueryKey, isAdmin: boolean): unknown {
@@ -238,7 +238,7 @@ function answer(key: QueryKey, isAdmin: boolean): unknown {
     case "notifications": return kind === "unread-count" ? 2 : list(notifications);
     case "my-activity-summary":
       return { documentRequests: { total: 2, active: 0 }, complaints: { total: 1, active: 1 }, courtReservations: { total: 1, active: 0 } };
-    case "admin-pending-counts": return pendingCounts;
+    case "admin-review-counts": return reviewCounts;
     case "admin-needs-attention": return attention;
     case "news": return list(news);
     case "users": return kind === "stats" ? { residents: 214, admins: 5 } : list(users);

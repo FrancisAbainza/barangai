@@ -6,7 +6,7 @@ import { awaitingRefundCondition } from "@/lib/awaiting-refund";
 import { getUserDisplayInfoMap } from "@/lib/clerk-users";
 import { db } from "@/db/config";
 import { businessesTable, complaintsTable, courtReservationsTable, documentRequestsTable } from "@/db/schema";
-import { and, asc, count, desc, eq, inArray, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, or } from "drizzle-orm";
 
 export type MyActivitySummary = {
   documentRequests: { total: number; active: number };
@@ -178,21 +178,42 @@ export async function getNeedsAttentionQueue(): Promise<NeedsAttentionItem[]> {
     .map(({ rank: _rank, ...item }) => item);
 }
 
-export type AdminPendingCounts = {
+export type AdminReviewCounts = {
   documentRequests: number;
   communityHub: number;
   courtReservations: number;
   complaints: number;
 };
 
-export async function getAdminPendingCounts(): Promise<AdminPendingCounts> {
-  await requireAdmin();
+// Every Pending submission, and only the ongoing ones that this admin is handling or that no longer
+// have a handler.
+function isToReview(
+  table: typeof documentRequestsTable | typeof businessesTable | typeof complaintsTable,
+  ongoingStatus: "Processing" | "In Progress",
+  adminId: string
+) {
+  return or(
+    eq(table.status, "Pending"),
+    and(eq(table.status, ongoingStatus), or(eq(table.handlerId, adminId), isNull(table.handlerId)))
+  );
+}
+
+// The same numbers as the review banners on the admin pages, so keep the conditions the same as in
+// getDocumentRequestQueue, getBusinessQueue, getCourtReservationQueue and getComplaintQueue.
+export async function getAdminReviewCounts(): Promise<AdminReviewCounts> {
+  const adminId = await requireAdmin();
 
   const [documentRequests, communityHub, courtReservations, complaints] = await Promise.all([
-    db.select({ count: count() }).from(documentRequestsTable).where(eq(documentRequestsTable.status, "Pending")),
-    db.select({ count: count() }).from(businessesTable).where(eq(businessesTable.status, "Pending")),
-    db.select({ count: count() }).from(courtReservationsTable).where(eq(courtReservationsTable.status, "Pending")),
-    db.select({ count: count() }).from(complaintsTable).where(eq(complaintsTable.status, "Pending")),
+    db
+      .select({ count: count() })
+      .from(documentRequestsTable)
+      .where(isToReview(documentRequestsTable, "Processing", adminId)),
+    db.select({ count: count() }).from(businessesTable).where(isToReview(businessesTable, "Processing", adminId)),
+    db
+      .select({ count: count() })
+      .from(courtReservationsTable)
+      .where(or(eq(courtReservationsTable.status, "Pending"), awaitingRefundCondition)),
+    db.select({ count: count() }).from(complaintsTable).where(isToReview(complaintsTable, "In Progress", adminId)),
   ]);
 
   return {

@@ -1,4 +1,5 @@
-/* The moving parts of the landing page's hero: birds, clouds, flag, palms and window lights.
+/* The moving parts of the landing page's hero and the portal's welcome banner: birds, clouds, flag,
+   palms, window lights, and the banner's stars.
    The birds' wings move in hero-sky.tsx. */
 
 .fly {
@@ -20,13 +21,17 @@
   animation: lights 11s infinite;
 }
 
+.star {
+  animation: twinkle 4s ease-in-out infinite alternate;
+}
+
 @keyframes fly {
   /* Wider than the widest cloud, so it starts out of sight. */
   from {
     transform: translateX(-240px);
   }
   to {
-    transform: translateX(100vw);
+    transform: translateX(100cqw);
   }
 }
 
@@ -60,6 +65,15 @@
   }
 }
 
+@keyframes twinkle {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.25;
+  }
+}
+
 /* Everything flying would stop off screen on the left, so it's hidden instead. */
 @media (prefers-reduced-motion: reduce) {
   .fly {
@@ -67,7 +81,8 @@
   }
   .flagStrip,
   .palm,
-  .windowLight {
+  .windowLight,
+  .star {
     animation: none;
   }
 }

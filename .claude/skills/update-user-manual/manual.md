@@ -1,4 +1,4 @@
-@version 1.32 · January 2027
+@version 1.33 · January 2027
 
 @part Introduction
 
@@ -535,7 +535,7 @@ Only you and the barangay's authorized admins can see your Resident Credentials,
 
 The Home page is the first page residents see after signing in to the Barangay Maduya Portal. It has:
 
-- **Welcome banner:** a greeting with your first name.
+- **Welcome banner:** today's date and a greeting with your first name, over a drawing of the town. The greeting and the sky change with the time of day: "Good morning", "Good afternoon" or "Good evening".
 - **Quick Actions:** shortcuts to Request a Document, File a Complaint, Reserve the Court, Community Hub, News & Announcements and Transparency.
 - **My Activity:** three cards for Document Requests, Complaints and Court Reservations. Each card shows how many you've submitted in all and how many are still pending, or "All caught up" when none are. Document requests count as pending while their status is Pending or Processing, complaints while Pending or In Progress, and court reservations while Pending. The Complaints card counts only complaints you filed, not ones you follow. Click a card to open that page.
 - **Latest News:** the three most recent news posts, with pinned posts first, and a **View all** link.
@@ -1440,10 +1440,10 @@ Admin accounts don't request documents or file complaints; those forms appear on
 
 The admin Home page in the Barangay Maduya Portal has four parts:
 
-- **Welcome banner:** "Manage barangay services, monitor resident activity, and keep the community informed."
+- **Welcome banner:** today's date and a greeting for the time of day with your first name, such as "Good morning", with the line "Manage barangay services, monitor resident activity, and keep the community informed."
 - **Management Shortcuts:** User Management, Document Requests, Complaints, Court Reservations, Community Hub, and News & Announcements.
-- **Pending Requests:** four cards counting the submissions whose status is Pending, awaiting review: Document Requests, Community Hub, Court Reservations and Complaints. Click a card to open its page.
-- **Needs Attention:** up to 8 open submissions to act on first. It includes document requests that are Pending or Processing, complaints that are Pending or In Progress, court reservations that are Pending, Expired court reservations waiting for a refund, and businesses that are Pending or Processing. Urgent complaints come first; everything else is ordered by how long it has waited, oldest first. Each item shows the document type, complaint subject, reservation purpose or business name, who submitted it, when, and a badge with the complaint's priority or the submission's status. Click an item to open its Submission Info. When nothing is open, it shows "All caught up". Ayuda programs aren't in this list or in Pending Requests; open them from **Ayuda Distribution** in the sidebar.
+- **Requests to Review:** four cards counting the submissions you have to review: Document Requests, Community Hub, Court Reservations and Complaints. Each card has the same number as the review banner on its page: every Pending submission, the Processing or In Progress ones that you're handling or that no longer have a handler, and Expired court reservations waiting for a refund. Click a card to open its page.
+- **Needs Attention:** up to 8 open submissions to act on first. It includes document requests that are Pending or Processing, complaints that are Pending or In Progress, court reservations that are Pending, Expired court reservations waiting for a refund, and businesses that are Pending or Processing. Urgent complaints come first; everything else is ordered by how long it has waited, oldest first. Each item shows the document type, complaint subject, reservation purpose or business name, who submitted it, when, and a badge with the complaint's priority or the submission's status. Click an item to open its Submission Info. When nothing is open, it shows "All caught up". Ayuda programs aren't in this list or in Requests to Review; open them from **Ayuda Distribution** in the sidebar.
 
 ## Review tools shared by all submission pages
 
@@ -1889,7 +1889,7 @@ The month list at the top of the Analytics page picks the month the report is fo
 - **With its status now:** the breakdowns by status show each record's current status, not its status at the end of that month and not when it was reviewed. For example, a document request submitted on October 30 and set to Ready for Pickup on November 2 is counted in October's report, as Ready for Pickup.
 - **Deleted records:** deleted submissions and news posts aren't counted. **New Users** counts the accounts that signed up in the month, including accounts deleted later, unless a Super Admin erased their data with **Delete All User Data**.
 
-Because of this, the Analytics page's numbers are different from the admin Home page's **Pending Requests**, which count every submission that's Pending now, whenever it was submitted.
+Because of this, the Analytics page's numbers are different from the admin Home page's **Requests to Review**, which count the submissions you have to review now, whenever they were submitted.
 
 ## Analytics summary tiles
 
@@ -2863,9 +2863,9 @@ No. Audit log entries can't be edited or deleted in the portal, and they stay ev
 
 ## Analytics
 
-### Why are the Analytics numbers different from the Home page's Pending Requests?
+### Why are the Analytics numbers different from the Home page's Requests to Review?
 
-The admin Home page's Pending Requests count every submission that's Pending now, whenever it was submitted. The Analytics page counts the submissions made in the chosen month, with their status now. A request submitted last month that's still Pending is in the Home page's count and in last month's Analytics report, not this month's.
+The admin Home page's Requests to Review count the submissions you have to review now, whenever they were submitted. The Analytics page counts the submissions made in the chosen month, with their status now. A request submitted last month that's still Pending is in the Home page's count and in last month's Analytics report, not this month's.
 
 ### I approved a request this month. Why isn't it in this month's Analytics report?
 

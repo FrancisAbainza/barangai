@@ -1,7 +1,8 @@
 import type { CSSProperties } from "react";
+import { cn } from "@/lib/utils";
 import styles from "./hero-animations.module.css";
 
-// The town along the bottom of the landing page's hero, after the skyline on the barangay seal.
+// The town along the bottom of the landing page's hero and the portal's welcome banner, after the skyline on the barangay seal.
 // Everything stands on y = 200, and the barangay hall is in the middle because narrow screens
 // crop the drawing at the sides.
 
@@ -179,13 +180,13 @@ const distantBuildings = [
   [1480, 54, 88],
 ];
 
-export default function HeroSkyline() {
+export default function HeroSkyline({ className }: { className?: string }) {
   return (
     <svg
       aria-hidden
       viewBox="0 0 1600 200"
       preserveAspectRatio="xMidYMax slice"
-      className="pointer-events-none absolute inset-x-0 bottom-0 h-40 w-full 2xl:h-50"
+      className={cn("pointer-events-none absolute inset-x-0 bottom-0 h-40 w-full 2xl:h-50", className)}
     >
       <path d="M0 200V100Q260 20 620 92T1180 62T1600 96V200Z" className="fill-white/5" />
       <g className="fill-white/8">

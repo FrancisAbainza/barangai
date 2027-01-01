@@ -63,8 +63,8 @@ function countEach(values: readonly string[], rows: { value: string; count: numb
 // ang kailangan kong asikasuhin?" gets the same submissions as that list. getHandledSubmissions has
 // only the ones the user is handling, so before this, "ilan ang pending na document requests?" got
 // a button to the page instead of a number. Counted per status in one query per table rather than
-// through getAdminPendingCounts and the get*Stats actions, which have only the Pending count and
-// the total. None of them count complaints by priority.
+// through getAdminReviewCounts, which has only what this admin has to review, and the get*Stats
+// actions, which have only the Pending count and the total. None of them count complaints by priority.
 export const getSubmissionOverviewTool = tool({
   description:
     "Get how many of the residents' document requests, complaints, court reservations and Community Hub businesses " +

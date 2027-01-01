@@ -1,12 +1,25 @@
+import { cn } from "@/lib/utils";
 import styles from "./hero-animations.module.css";
 
-// The birds and clouds that cross the landing page's hero, behind its text and the seal.
+// The birds and clouds that cross the landing page's hero, behind its text and the seal, and the
+// portal's welcome banner, which has its own, smaller ones.
 // Each starts partway through its flight (a negative delay), so the sky is never empty at first.
 // Durations and delays are in seconds.
 
+export type SkyBird = {
+  top: string;
+  width: number;
+  duration: number;
+  delay: number;
+  flaps: number;
+  flight: number;
+};
+
+export type SkyCloud = { top: string; width: number; duration: number; delay: number };
+
 // The first two fly near the top, and the other three above the town. Each flaps a few times, then
 // glides, and "flight" is how long that takes.
-const birds = [
+const heroBirds: SkyBird[] = [
   { top: "1%", width: 30, duration: 48, delay: -30, flaps: 4, flight: 4.6 },
   { top: "3.5%", width: 23, duration: 48, delay: -28.6, flaps: 5, flight: 5.3 },
   { top: "71%", width: 36, duration: 38, delay: -14, flaps: 4, flight: 5 },
@@ -14,7 +27,7 @@ const birds = [
   { top: "68%", width: 25, duration: 38, delay: -11.6, flaps: 3, flight: 4.1 },
 ];
 
-const clouds = [
+const heroClouds: SkyCloud[] = [
   { top: "6%", width: 220, duration: 110, delay: -20 },
   { top: "22%", width: 160, duration: 140, delay: -95 },
   { top: "40%", width: 180, duration: 125, delay: -65 },
@@ -81,12 +94,23 @@ function Bird({ width, flaps, flight }: { width: number; flaps: number; flight: 
   );
 }
 
-export default function HeroSky() {
+interface HeroSkyProps {
+  birds?: SkyBird[];
+  clouds?: SkyCloud[];
+  cloudClassName?: string;
+}
+
+export default function HeroSky({
+  birds = heroBirds,
+  clouds = heroClouds,
+  cloudClassName = "fill-white/7",
+}: HeroSkyProps) {
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-0">
+    // A container, since the flights are as long as its width.
+    <div aria-hidden className="@container pointer-events-none absolute inset-0">
       {clouds.map(({ top, width, duration, delay }) => (
         <div key={top} className={styles.fly} style={{ top, animationDuration: `${duration}s`, animationDelay: `${delay}s` }}>
-          <svg viewBox="0 0 200 60" width={width} className="block overflow-visible fill-white/7">
+          <svg viewBox="0 0 200 60" width={width} className={cn("block overflow-visible", cloudClassName)}>
             <path d="M30 60a22 22 0 0 1 4-43 36 36 0 0 1 66-4 28 28 0 0 1 46 14 17 17 0 0 1 24 33Z" />
           </svg>
         </div>
