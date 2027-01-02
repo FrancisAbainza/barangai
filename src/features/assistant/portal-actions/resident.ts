@@ -8,6 +8,7 @@ import { createDocumentRequest, deleteDocumentRequest } from "@/actions/document
 import { getUnreadNotificationCount, markAllNotificationsRead } from "@/actions/notifications";
 import { getBarangaySettings } from "@/actions/settings";
 import type { PortalActionPreview } from "@/features/assistant/portal-actions/catalog";
+import { SITUATION_DRAFT_DESCRIPTION } from "@/features/assistant/portal-dialogs";
 import { defineAction } from "@/features/assistant/portal-actions/define";
 import {
   getSubmission,
@@ -25,11 +26,13 @@ import {
 import {
   formatDocumentRequestFee,
   formatReferenceNumber as formatDocumentRequestReference,
+  ONLINE_SOFT_COPY_DELIVERY_METHOD,
 } from "@/lib/pages/document-requests";
 import {
   CLEARANCE_PURPOSES,
   clearanceDocumentRequestFormSchema,
   isBusinessClearancePurpose,
+  isPaidClearancePurpose,
 } from "@/schemas/clearance-document-request-schema";
 import {
   INDIGENCY_REQUEST_PURPOSES,
@@ -68,17 +71,29 @@ const DOCUMENT_TYPES = {
   },
 } as const;
 
+const PAID_PURPOSES = DOCUMENT_TYPES["Barangay Clearance"].purposes.filter(isPaidClearancePurpose);
+
 type DocumentType = keyof typeof DOCUMENT_TYPES;
 const documentTypes = Object.keys(DOCUMENT_TYPES) as [DocumentType, ...DocumentType[]];
+
+// Becomes an Online Soft Copy. Without this option, the model picked Pickup for users who hadn't said.
+const RECEIVE_VIA_NOT_SAID = "Not said";
 
 const submitDocumentRequest = defineAction({
   description:
     "Submit a document request for the user, when they want you to request it for them and need nothing uploaded. " +
-    "Every required detail has to come from the user: the document, its purpose, how they want to receive it, and for a " +
-    "Certificate of Indigency or Solo Parent Certification, their situation. If only one or two are missing, ask for " +
+    "Every required detail has to come from the user: the document and its purpose. " +
+    `If they didn't say how they want to receive it, don't ask: send "${RECEIVE_VIA_NOT_SAID}", which makes it an Online Soft Copy. ` +
+    "For a Certificate of Indigency or Solo Parent Certification, draft their situation from what they said instead of " +
+    "asking for it, since they can edit it on the card. If only one or two are missing, ask for " +
     "them in one message, listing the options. If you gave them the form's link and they then give the details in the chat, use this. Use getFormLink instead when they only name the document, want the form, " +
     "have a file to attach, are paying by GCash, or need a document that isn't here. " +
-    "A paid clearance can be requested here only for Pickup at Barangay Hall. The purposes:\n" +
+    "If they asked you to request it but haven't said the purpose, ask for it, even if they want an Online Soft Copy: " +
+    "whether it can be requested here depends on the purpose, so don't refuse or give the form before you know it. " +
+    "Free documents can be requested here for either Pickup at Barangay Hall or Online Soft Copy. Only these Barangay " +
+    `Clearance purposes are paid: ${JSON.stringify(PAID_PURPOSES)}. When the purpose is one of those and the ` +
+    "user didn't choose pickup, give the form's link instead, tell them it's because the GCash receipt has to be uploaded there, and " +
+    "offer to request it here for pickup. The purposes:\n" +
     documentTypes.map((type) => `- ${type}: ${JSON.stringify(DOCUMENT_TYPES[type].purposes)}`).join("\n"),
   inputSchema: z.object({
     documentType: z.enum(documentTypes),
@@ -87,15 +102,18 @@ const submitDocumentRequest = defineAction({
     situationDescription: z
       .string()
       .optional()
-      .describe("For a Certificate of Indigency or Solo Parent Certification: the user's situation, only from what they said."),
-    receiveVia: z.enum(RESIDENCY_DELIVERY_METHODS),
+      .describe(`Only for a Certificate of Indigency or Solo Parent Certification: ${SITUATION_DRAFT_DESCRIPTION}.`),
+    receiveVia: z
+      .enum([...RESIDENCY_DELIVERY_METHODS, RECEIVE_VIA_NOT_SAID])
+      .describe(`What the user chose, or "${RECEIVE_VIA_NOT_SAID}" if they haven't said how they want to receive it. Never choose for them.`),
   }),
-  prepare: async ({ documentType, purpose, otherPurpose, situationDescription, receiveVia }) => {
+  prepare: async ({ documentType, purpose, otherPurpose, situationDescription, receiveVia: chosenReceiveVia }) => {
+    const isDefaultReceiveVia = chosenReceiveVia === RECEIVE_VIA_NOT_SAID;
+    const receiveVia = isDefaultReceiveVia ? ONLINE_SOFT_COPY_DELIVERY_METHOD : chosenReceiveVia;
     const { schema, purposes } = DOCUMENT_TYPES[documentType];
     if (!(purposes as readonly string[]).includes(purpose)) {
       return { error: `${documentType} can't be requested here for "${purpose}". The purposes are: ${purposes.join(", ")}.` };
     }
-
     const hasSituation = documentType === "Certificate of Indigency" || documentType === "Solo Parent Certification";
     // The form's own rules. A paid soft copy fails here, since it needs a receipt.
     const parsed = schema.safeParse({
@@ -127,7 +145,12 @@ const submitDocumentRequest = defineAction({
         fields: hasSituation
           ? [{ name: "situationDescription", label: "Your situation", value: situationDescription ?? "", multiline: true }]
           : [],
-        note: fee > 0 ? "To pay by GCash or attach a file, use the form instead." : undefined,
+        note:
+          fee > 0
+            ? "To pay by GCash or attach a file, use the form instead."
+            : isDefaultReceiveVia
+              ? "You'll get a soft copy since you didn't say how to receive it. To pick it up instead, tap Not Now and say so."
+              : undefined,
         confirmLabel: "Submit Request",
       },
       run: async () => {

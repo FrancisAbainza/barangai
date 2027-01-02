@@ -6,7 +6,7 @@ const FORM_REQUEST_PATTERNS: [PortalDialogTargetId, RegExp][] = [
   ["report-complaint", /\b(?:complaints?|reklamo|ireklamo|magreklamo|blotter|street ?lights?)\b/i],
   ["clearance-request", /\bclearances?\b/i],
   ["residency-request", /\b(?:residency|certificate of residency)\b/i],
-  ["no-objection-request", /\bno objection\b/i],
+  ["no-objection-request", /\b(?:no|of) objection\b/i],
   ["indigency-request", /\bindigency\b/i],
   ["solo-parent-request", /\bsolo parent\b/i],
   ["medical-assistance-request", /\b(?:medical|laboratory|lab assistance)\b/i],

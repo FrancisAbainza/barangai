@@ -142,9 +142,9 @@ A user who asks for a page they can't open is told who can open it.
 | Request Barangay Clearance | "I need a clearance for my new job." (purpose: Clearance for Local Employment) | Purpose, how to receive it |
 | Request Certificate of Residency | "Kailangan ko ng residency certificate." | Purpose, how to receive it |
 | Request Certificate of No Objection | "Pa-request ng certificate of no objection." | Purpose, how to receive it |
-| Request Certificate of Indigency | "Kailangan ko ng indigency para sa scholarship." | Purpose, the user's situation, how to receive it |
-| Request Solo Parent Certification | "Pa-request ng solo parent certificate." | Purpose, the user's situation, how to receive it |
-| Request Medical / Lab Assistance | "Kailangan ko ng tulong sa gastos sa laboratory." | Purpose, the user's situation, how to receive it |
+| Request Certificate of Indigency | "Kailangan ko ng indigency para sa scholarship." | Purpose, a drafted description of the user's situation, how to receive it |
+| Request Solo Parent Certification | "Pa-request ng solo parent certificate." | Purpose, a drafted description of the user's situation, how to receive it |
+| Request Medical / Lab Assistance | "Kailangan ko ng tulong sa gastos sa laboratory." | Purpose, a drafted description of the user's situation, how to receive it |
 | Request Additional Transactions | "Kailangan ko ng permit para sa fiber optic cable." | Purpose, how to receive it |
 | Submit a Business | "Gusto kong i-submit ang sari-sari store ko." | Name, description, category, contact number, social media link |
 

@@ -25,6 +25,15 @@ import {
 } from "@/schemas/solo-parent-document-request-schema";
 import { TRANSPARENCY_CATEGORIES } from "@/schemas/transparency-schema";
 
+// Written by the assistant, like a complaint's subject and description below. The user reviews it on the form or the confirmation card.
+export const SITUATION_DRAFT_DESCRIPTION =
+  "the user's situation, which you draft for them whenever they said what the document is for, even in a word or two: " +
+  "one or two polite first-person sentences saying what they need it for and every related detail they gave. Write it in " +
+  'the language of their own message: "para sa DOST scholarship" gives "Kailangan ko po ang sertipikong ito para sa aking ' +
+  'aplikasyon sa DOST Scholarship.", and "I need it for my DOST scholarship" gives "I need this certificate for my DOST ' +
+  'Scholarship application." Never add a fact they didn\'t say, such as their income, job, school, illness or family, even if the ' +
+  "document implies it";
+
 // Form dialogs the AI assistant can link to. Shared between the getFormLink tool
 // (tools/shared/get-form-link.ts, for its input schema, description and links) and the components hosting
 // each dialog, whose open state lives in the URL (`?dialog=<id>`, via useDialogParam in
@@ -46,8 +55,17 @@ export const PORTAL_DIALOG_TARGETS = {
     description: "Report a non-emergency community concern or incident to the barangay.",
     audience: "resident",
     prefill: z.object({
-      subject: z.string(),
-      description: z.string(),
+      // Without "always", it often sent neither for "gusto ko ireklamo yung sirang kalsada samin".
+      subject: z
+        .string()
+        .describe('the problem in a few words, always sent once they named one, e.g. "Sirang kalsada" or "Broken streetlight"'),
+      description: z
+        .string()
+        .describe(
+          "always sent once they named a problem, even in a word or two: one to three polite first-person sentences in the " +
+            'language of their message, with every detail they gave, e.g. "Nais ko pong i-report ang sirang kalsada sa aming ' +
+            'lugar." Never add a detail, effect or feeling they didn\'t say, or a [placeholder]',
+        ),
     }),
   },
   "court-reservation": {
@@ -113,7 +131,7 @@ export const PORTAL_DIALOG_TARGETS = {
     prefill: z.object({
       purpose: z.enum(INDIGENCY_REQUEST_PURPOSES),
       otherPurpose: z.string().describe('only when purpose is "Other"'),
-      situationDescription: z.string(),
+      situationDescription: z.string().describe(SITUATION_DRAFT_DESCRIPTION),
       receiveVia: z.enum(INDIGENCY_DELIVERY_METHODS),
     }),
   },
@@ -125,7 +143,7 @@ export const PORTAL_DIALOG_TARGETS = {
     prefill: z.object({
       purpose: z.enum(SOLO_PARENT_REQUEST_PURPOSES),
       otherPurpose: z.string().describe('only when purpose is "Other"'),
-      situationDescription: z.string(),
+      situationDescription: z.string().describe(SITUATION_DRAFT_DESCRIPTION),
       receiveVia: z.enum(SOLO_PARENT_DELIVERY_METHODS),
     }),
   },
@@ -137,7 +155,7 @@ export const PORTAL_DIALOG_TARGETS = {
     prefill: z.object({
       purpose: z.enum(MEDICAL_ASSISTANCE_REQUEST_PURPOSES),
       otherPurpose: z.string().describe('only when purpose is "Other"'),
-      situationDescription: z.string(),
+      situationDescription: z.string().describe(SITUATION_DRAFT_DESCRIPTION),
       receiveVia: z.enum(MEDICAL_ASSISTANCE_DELIVERY_METHODS),
     }),
   },

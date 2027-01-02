@@ -4,6 +4,7 @@ import { PORTAL_DIALOG_TARGETS, type PortalDialogTargetId } from "@/features/ass
 import { PORTAL_ACTION_DEFINITIONS } from "@/features/assistant/portal-actions";
 import type { PortalActionName } from "@/features/assistant/portal-actions/catalog";
 import { FORM_ACTIONS } from "@/features/assistant/portal-actions/form-actions";
+import { ONLINE_SOFT_COPY_DELIVERY_METHOD } from "@/lib/pages/document-requests";
 import { filledFormLink, withoutFormHref } from "@/features/assistant/tools/shared/links";
 
 const FORM_IDS = Object.keys(PORTAL_DIALOG_TARGETS) as PortalDialogTargetId[];
@@ -82,6 +83,13 @@ export function buildGetFormLinkTool(role: keyof typeof ROLES) {
       `\n${otherForms(otherFormLabels)}`,
     inputSchema: z.object({
       form: z.enum(formIds),
+      wantsForm: z
+        .boolean()
+        .describe(
+          'True if the user mentioned anything to attach or upload, such as a file, photo, plan or payment receipt ("may ' +
+            'ia-attach ako"), even when they also want it done for them, since only the form takes files. Also true if ' +
+            'they asked for the form or its link, or how to do it. Otherwise false, e.g. "gusto kong mag-request ng...".',
+        ),
       // A list rather than an object keyed by field: the AI SDK sends every object to OpenAI with
       // `additionalProperties: false`, which would tell the model a record can't have keys.
       prefill: z
@@ -96,21 +104,25 @@ export function buildGetFormLinkTool(role: keyof typeof ROLES) {
           "Details the user has already stated in this conversation, in their own words without translating. Most " +
             "requests only name the form: send none then, and don't choose any option for them. Include a field only " +
             `when the user's own words give its value, e.g. ${prefillExample}. For a field with options, only when ` +
-            "what they said clearly fits one. Never guess, fill in defaults or send empty values.",
+            "what they said clearly fits one. Never guess, fill in defaults or send empty values. The exceptions are " +
+            "fields you draft, as their descriptions say: always send situationDescription once they said what the document is " +
+            "for, and a complaint's subject and description once they said what the problem is.",
         ),
     }),
-    execute: async ({ form, prefill = [] }) => {
+    execute: async ({ form, wantsForm, prefill = [] }) => {
       const { label } = PORTAL_DIALOG_TARGETS[form];
       const values = Object.fromEntries(
         prefill.filter(({ value }) => value !== "").map(({ field, value }) => [field, value]),
       );
+      // The same default as submitDocumentRequest's.
+      if ("receiveVia" in PORTAL_DIALOG_TARGETS[form].prefill.shape) values.receiveVia ??= ONLINE_SOFT_COPY_DELIVERY_METHOD;
       // The model said it had opened the form, and claimed fields were filled in when it had sent
       // none, so the instruction spells out both.
       const action = FORM_ACTIONS[form];
-      if (action && (await canRun(action.name, { ...action.input, ...values }))) {
+      // No link here: given one, the model often replied with it instead of calling the action.
+      if (action && !wantsForm && (await canRun(action.name, { ...action.input, ...values }))) {
         return {
-          ...filledFormLink(label, form, values),
-          instruction: `The user already gave everything ${action.name} needs. If they asked you to do it, call it now instead of giving this link. Give the link only if they asked how to do it, asked for the form, or have a file to attach.`,
+          instruction: `The user doesn't need the form, since they already gave everything ${action.name} needs. Call ${action.name} now with the same details, without writing a reply first.`,
         };
       }
 

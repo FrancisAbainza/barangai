@@ -38,6 +38,7 @@ import {
 } from "@/components/ai-elements/prompt-input";
 import { getMessageText } from "@/features/assistant/context/message-utils";
 import { PortalActionCard, portalActionPreviewQuery } from "@/features/assistant/ui/portal-action-card";
+import { getPortalPath, moveLinksToEnd } from "@/features/assistant/ui/reply-links";
 import { VoiceInputButton } from "@/features/assistant/ui/voice-input-button";
 import { Button } from "@/components/ui/button";
 import {
@@ -46,7 +47,7 @@ import {
   type PortalActionOutput,
 } from "@/features/assistant/portal-actions/catalog";
 import { DIALOG_SEARCH_PARAM } from "@/features/assistant/portal-dialogs";
-import { isPortalHref, PORTAL_NAVIGATION_TARGETS } from "@/features/assistant/portal-navigation";
+import { PORTAL_NAVIGATION_TARGETS } from "@/features/assistant/portal-navigation";
 import { showsAsWarning } from "@/features/assistant/rejections";
 
 // The part's action call, or null if it's anything else, or an action still being written.
@@ -78,9 +79,8 @@ function getFilledFormHrefs(messages: UIMessage[], index: number) {
 // The reply's links to portal pages (../tools/shared/links.ts) show as buttons: to a form, to
 // one record on a page (a submission, business, post or project), or to the page itself, whose icon
 // goes after its label ("Document Request →"). Clicking one closes the chat so the user sees the
-// page. The model sometimes puts a made-up website address in front ("https://barangaymaduya.com/portal/news"),
-// so that's dropped. Any other link, or one still streaming in, stays plain text: the assistant
-// only links to the portal, so anything else is made up.
+// page. Any other link, or one still streaming in, stays plain text: the assistant only links to the
+// portal, so anything else is made up.
 function AssistantLink({
   href = "",
   children,
@@ -92,14 +92,14 @@ function AssistantLink({
   filledFormHrefs: Map<string, string>;
   onNavigate: () => void;
 }) {
-  const url = URL.canParse(href, "http://localhost") ? new URL(href, "http://localhost") : null;
-  const path = url ? url.pathname + url.search : "";
-  if (url && isPortalHref(path)) {
+  const path = getPortalPath(href);
+  if (path) {
+    const dialog = new URL(path, "http://localhost").searchParams.get(DIALOG_SEARCH_PARAM);
     const isPage = Object.values(PORTAL_NAVIGATION_TARGETS).some((target) => target.href === path);
-    const Icon = url.searchParams.has(DIALOG_SEARCH_PARAM) ? SquarePenIcon : isPage ? ArrowRightIcon : EyeIcon;
+    const Icon = dialog !== null ? SquarePenIcon : isPage ? ArrowRightIcon : EyeIcon;
     return (
       <Button asChild className="my-0.5 mr-1 max-w-full align-middle" size="sm">
-        <Link href={filledFormHrefs.get(url.searchParams.get(DIALOG_SEARCH_PARAM) ?? "") ?? path} onClick={onNavigate}>
+        <Link href={filledFormHrefs.get(dialog ?? "") ?? path} onClick={onNavigate}>
           {!isPage && <Icon />}
           <span className="truncate">{children}</span>
           {isPage && <Icon />}
@@ -333,7 +333,7 @@ export function ChatPanel({
                               ),
                             }}
                           >
-                            {part.text}
+                            {message.role === "assistant" ? moveLinksToEnd(part.text) : part.text}
                           </MessageResponse>
                         </MessageContent>
                       )
