@@ -131,13 +131,8 @@ const submitDocumentRequest = defineAction({
         confirmLabel: "Submit Request",
       },
       run: async () => {
-        const result = await createDocumentRequest({
-          documentType,
-          purpose,
-          otherPurpose: purpose === "Other" ? otherPurpose : undefined,
-          situationDescription: hasSituation ? situationDescription : undefined,
-          receiveVia,
-        });
+        // The parsed values, since createDocumentRequest checks the same schema, empty file lists included.
+        const result = await createDocumentRequest({ documentType, ...parsed.data });
         if (result?.error) return { error: result.error };
         return { message: `The ${documentType} request was submitted and is now Pending.` };
       },
