@@ -41,7 +41,8 @@ export default function ComplaintActionsMenu({
   const { user } = useUser();
   const isAdmin = isAdminRole(user?.publicMetadata?.role as string | undefined);
   const isSuperAdmin = isSuperAdminRole(user?.publicMetadata?.role as string | undefined);
-  const isOwnComplaint = complaint.complainantId === user?.id;
+  // Not one that staff encoded for them, whose details the barangay recorded.
+  const isOwnComplaint = complaint.complainantId === user?.id && !complaint.encodedBy;
 
   const { saveStatus, isSaving } = useSetComplaintStatus(complaint);
 

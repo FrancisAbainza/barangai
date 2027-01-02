@@ -186,6 +186,7 @@ function toDeletable({ kind, record }: Submission): DeletableSubmission {
           ...record.proofOfEligibility,
           ...record.pickupAttachments,
           ...record.rejectionAttachments,
+          ...(record.excessRefund?.receipt ?? []),
         ],
         remove: () => deleteDocumentRequest(record.id),
       };
@@ -209,7 +210,12 @@ function toDeletable({ kind, record }: Submission): DeletableSubmission {
           { label: "Time", value: formatReservationTime(record) },
           { label: "Status", value: record.status },
         ],
-        files: [...record.gcashPayment, ...record.rejectionAttachments, ...record.refundReceipt],
+        files: [
+          ...record.gcashPayment,
+          ...record.rejectionAttachments,
+          ...record.refundReceipt,
+          ...(record.excessRefund?.receipt ?? []),
+        ],
         remove: () => deleteCourtReservation(record.id),
       };
     case "business":
@@ -242,6 +248,9 @@ const deleteSubmission = defineAction({
     }
     if (kind === "complaint" && record.followerCount > 0) {
       return { error: "Other residents are following this complaint, so it can't be deleted." };
+    }
+    if (kind !== "business" && record.encodedBy) {
+      return { error: "The barangay's staff encoded this for the user, so only they can delete it." };
     }
     if (kind !== "business" && record.status !== "Pending") {
       return { error: `It's already ${record.status}. Only a Pending one can be deleted.` };

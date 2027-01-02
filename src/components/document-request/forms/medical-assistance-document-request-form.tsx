@@ -3,7 +3,7 @@
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
-  medicalAssistanceDocumentRequestFormSchema,
+  getMedicalAssistanceDocumentRequestFormSchema,
   MedicalAssistanceDocumentRequestFormValues,
   MEDICAL_ASSISTANCE_REQUEST_PURPOSES,
   MEDICAL_ASSISTANCE_DELIVERY_METHODS,
@@ -23,6 +23,8 @@ import {
 } from "@/components/ui/select";
 
 interface MedicalAssistanceDocumentRequestFormProps {
+  // For an admin encoding a resident who came in person.
+  isWalkIn?: boolean;
   defaultValues?: Partial<MedicalAssistanceDocumentRequestFormValues>;
   onSubmit: (data: MedicalAssistanceDocumentRequestFormValues) => Promise<void>;
   onCancel?: () => void;
@@ -39,6 +41,7 @@ const baseDefaults: MedicalAssistanceDocumentRequestFormValues = {
 };
 
 export default function MedicalAssistanceDocumentRequestForm({
+  isWalkIn = false,
   defaultValues,
   onSubmit,
   onCancel,
@@ -52,7 +55,7 @@ export default function MedicalAssistanceDocumentRequestForm({
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<MedicalAssistanceDocumentRequestFormValues>({
-    resolver: zodResolver(medicalAssistanceDocumentRequestFormSchema),
+    resolver: zodResolver(getMedicalAssistanceDocumentRequestFormSchema(isWalkIn)),
     defaultValues: { ...baseDefaults, ...defaultValues },
   });
 
@@ -115,7 +118,7 @@ export default function MedicalAssistanceDocumentRequestForm({
           control={control}
           render={({ field, fieldState }) => (
             <FileUploadField
-              label="Supporting Documents (Required)"
+              label={`Supporting Documents (${isWalkIn ? "Optional" : "Required"})`}
               description="Upload both your Barangay Clearance and Certificate of Indigency. Images or documents, up to 5 files."
               files={field.value}
               onFilesChange={field.onChange}
@@ -124,28 +127,31 @@ export default function MedicalAssistanceDocumentRequestForm({
           )}
         />
 
-        <Controller
-          name="receiveVia"
-          control={control}
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel>Receive Document Via</FieldLabel>
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger aria-invalid={fieldState.invalid}>
-                  <SelectValue placeholder="Select delivery method" />
-                </SelectTrigger>
-                <SelectContent>
-                  {MEDICAL_ASSISTANCE_DELIVERY_METHODS.map((method) => (
-                    <SelectItem key={method} value={method}>
-                      {method}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FieldError errors={[fieldState.error]} />
-            </Field>
-          )}
-        />
+        {/* Walk-ins pick theirs up. */}
+        {!isWalkIn && (
+          <Controller
+            name="receiveVia"
+            control={control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel>Receive Document Via</FieldLabel>
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <SelectTrigger aria-invalid={fieldState.invalid}>
+                    <SelectValue placeholder="Select delivery method" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {MEDICAL_ASSISTANCE_DELIVERY_METHODS.map((method) => (
+                      <SelectItem key={method} value={method}>
+                        {method}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FieldError errors={[fieldState.error]} />
+              </Field>
+            )}
+          />
+        )}
 
         <div className="flex justify-end gap-2">
           {onCancel && (

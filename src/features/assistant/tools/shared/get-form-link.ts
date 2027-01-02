@@ -48,7 +48,8 @@ const ROLES = {
     otherForms: (forms: string) =>
       `These forms are only for residents: ${forms}. If the user asks for one, don't call this tool or pick a ` +
       "different form: in a sentence or two, tell them that residents submit it from their own accounts, so admin " +
-      "accounts can't, and that they review residents' ones on its page.",
+      "accounts can't, and that they review residents' ones on its page. The exception is a request for a resident " +
+      "who is at the barangay hall: that's what the encode-walk-in forms above are for.",
     prefillExample: '"add Juan dela Cruz as a kagawad" gives the name "Juan dela Cruz" and the position "Kagawad"',
   },
 } as const;

@@ -23,6 +23,8 @@ import {
 } from "@/components/ui/select";
 
 interface IndigencyDocumentRequestFormProps {
+  // For an admin encoding a resident who came in person.
+  isWalkIn?: boolean;
   defaultValues?: Partial<IndigencyDocumentRequestFormValues>;
   onSubmit: (data: IndigencyDocumentRequestFormValues) => Promise<void>;
   onCancel?: () => void;
@@ -39,6 +41,7 @@ const baseDefaults: IndigencyDocumentRequestFormValues = {
 };
 
 export default function IndigencyDocumentRequestForm({
+  isWalkIn = false,
   defaultValues,
   onSubmit,
   onCancel,
@@ -124,28 +127,31 @@ export default function IndigencyDocumentRequestForm({
           )}
         />
 
-        <Controller
-          name="receiveVia"
-          control={control}
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel>Receive Document Via</FieldLabel>
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger aria-invalid={fieldState.invalid}>
-                  <SelectValue placeholder="Select delivery method" />
-                </SelectTrigger>
-                <SelectContent>
-                  {INDIGENCY_DELIVERY_METHODS.map((method) => (
-                    <SelectItem key={method} value={method}>
-                      {method}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FieldError errors={[fieldState.error]} />
-            </Field>
-          )}
-        />
+        {/* Walk-ins pick theirs up. */}
+        {!isWalkIn && (
+          <Controller
+            name="receiveVia"
+            control={control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel>Receive Document Via</FieldLabel>
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <SelectTrigger aria-invalid={fieldState.invalid}>
+                    <SelectValue placeholder="Select delivery method" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {INDIGENCY_DELIVERY_METHODS.map((method) => (
+                      <SelectItem key={method} value={method}>
+                        {method}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FieldError errors={[fieldState.error]} />
+              </Field>
+            )}
+          />
+        )}
 
         <div className="flex justify-end gap-2">
           {onCancel && (

@@ -64,6 +64,7 @@ Everything above, plus:
 
 - [ ] `createReferenceNumbers("<PREFIX>")` in `src/lib/pages/<domain>.ts`.
 - [ ] `notificationTypeEnum` in `src/db/schema.ts`, and `NOTIFICATION_TYPE_CONFIG` in `src/lib/pages/notifications.ts`.
+- [ ] Walk-ins: an `encode<Type>` action using `resolveWalkInAuthor`, the `encodedBy` column, its statuses in `WALK_IN_STATUSES`, and an `EncodeWalkInDialog` on the admin page (see **Walk-in residents** in `CLAUDE.md`).
 - [ ] `useViewParam` on the page, so `?view=<id>` links open the record.
 - [ ] Home page: `src/actions/home.ts` and `src/components/home/`.
 - [ ] Profile: a tab in `src/components/profile/profile-tabs.tsx`.

@@ -40,6 +40,8 @@ import MultiSelect from "@/components/multi-select";
 import StatCard from "@/components/stat-card";
 import SubmissionQueueBanner from "@/components/submission-queue-banner";
 import DocumentRequestActionsMenu from "@/components/document-request/document-request-actions-menu";
+import { WalkInBadge } from "@/components/walk-in/walk-in-details";
+import EncodeDocumentRequestDialog from "@/components/document-request/dialogs/encode-document-request-dialog";
 import ViewDocumentRequestDialog from "@/components/document-request/dialogs/view-document-request-dialog";
 import { latestCopy, useReviewQueue } from "@/hooks/use-review-queue";
 import { useViewParam } from "@/hooks/use-view-param";
@@ -242,6 +244,8 @@ export default function AdminDocumentRequest() {
             </SelectContent>
           </Select>
 
+          <EncodeDocumentRequestDialog />
+
           <Dialog open={filtersOpen} onOpenChange={setFiltersOpen}>
             <DialogTrigger asChild>
               <Button variant="outline" className="shrink-0">
@@ -365,7 +369,10 @@ export default function AdminDocumentRequest() {
                     <TableRow key={request.id} className="cursor-pointer" onClick={() => setViewId(request.id)}>
                       <TableCell className="font-medium">{formatReferenceNumber(request.id)}</TableCell>
                       <TableCell>
-                        <p className="font-medium truncate">{request.requesterName}</p>
+                        <div className="flex items-center gap-2">
+                          <p className="font-medium truncate">{request.requesterName}</p>
+                          <WalkInBadge encodedBy={request.encodedBy} />
+                        </div>
                         <p className="text-xs text-muted-foreground truncate">{request.requesterEmail}</p>
                       </TableCell>
                       <TableCell>{request.documentType}</TableCell>

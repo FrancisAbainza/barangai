@@ -39,6 +39,7 @@ export default function DeleteDocumentRequestDialog({
         ...(request.proofOfEligibility as MediaItem[]),
         ...(request.pickupAttachments as MediaItem[]),
         ...(request.rejectionAttachments as MediaItem[]),
+        ...(request.excessRefund?.receipt ?? []),
       ], []);
     },
     onSuccess: (cleanupFailed) => {
@@ -60,8 +61,8 @@ export default function DeleteDocumentRequestDialog({
           <AlertDialogDescription>
             This will permanently delete this {request.documentType} request and all its files.
             This action cannot be undone.
-            {request.paymentReceipt.length > 0 &&
-              " It was already paid, and deleting it also deletes the receipt and doesn't refund the payment."}
+            {(request.paymentReceipt.length > 0 || request.officialReceiptNumber) &&
+              " It was already paid, and deleting it also deletes the payment's record and doesn't refund it."}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

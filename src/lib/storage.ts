@@ -20,6 +20,7 @@ export const PRIVATE_UPLOAD_PREFIXES = [
   "document-requests/eligibility-proofs",
   "document-requests/pickup-attachments",
   "document-requests/rejection-attachments",
+  "document-requests/refund-receipts",
   "court-reservations/gcash-payments",
   "court-reservations/rejection-attachments",
   "court-reservations/refund-receipts",

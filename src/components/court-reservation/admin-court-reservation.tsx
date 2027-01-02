@@ -42,6 +42,8 @@ import SubmissionQueueBanner from "@/components/submission-queue-banner";
 import CourtReservationActionsMenu from "@/components/court-reservation/court-reservation-actions-menu";
 import CourtReservationDialog from "@/components/court-reservation/dialogs/court-reservation-dialog";
 import { useDialogParam } from "@/hooks/use-dialog-param";
+import { WalkInBadge } from "@/components/walk-in/walk-in-details";
+import EncodeCourtReservationDialog from "@/components/court-reservation/dialogs/encode-court-reservation-dialog";
 import ViewCourtReservationDialog from "@/components/court-reservation/dialogs/view-court-reservation-dialog";
 import { latestCopy, useReviewQueue } from "@/hooks/use-review-queue";
 import { useViewParam } from "@/hooks/use-view-param";
@@ -246,6 +248,8 @@ export default function AdminCourtReservation() {
             </SelectContent>
           </Select>
 
+          <EncodeCourtReservationDialog />
+
           <Dialog open={filtersOpen} onOpenChange={setFiltersOpen}>
             <DialogTrigger asChild>
               <Button variant="outline" className="shrink-0">
@@ -340,7 +344,10 @@ export default function AdminCourtReservation() {
                     <TableRow key={reservation.id} className="cursor-pointer" onClick={() => setViewId(reservation.id)}>
                       <TableCell className="font-medium">{formatReferenceNumber(reservation.id)}</TableCell>
                       <TableCell>
-                        <p className="font-medium truncate">{reservation.requesterName}</p>
+                        <div className="flex items-center gap-2">
+                          <p className="font-medium truncate">{reservation.requesterName}</p>
+                          <WalkInBadge encodedBy={reservation.encodedBy} />
+                        </div>
                         <p className="text-xs text-muted-foreground truncate">{reservation.requesterEmail}</p>
                       </TableCell>
                       <TableCell>

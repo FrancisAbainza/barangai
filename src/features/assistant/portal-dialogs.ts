@@ -173,7 +173,7 @@ export const PORTAL_DIALOG_TARGETS = {
     label: "Submit a Business",
     page: "community-hub",
     description: "Submit a local business to the community hub directory for approval.",
-    audience: "all",
+    audience: "resident",
     prefill: z.object({
       name: z.string(),
       description: z.string(),
@@ -181,6 +181,38 @@ export const PORTAL_DIALOG_TARGETS = {
       contactNumber: z.string(),
       socialMediaLink: z.string(),
     }),
+  },
+  "encode-walk-in-request": {
+    label: "Encode a Walk-in Document Request",
+    page: "document-request",
+    description: "Submit a document request for a resident who came to the barangay hall in person, chosen from the RBIM.",
+    audience: "admin",
+    // The resident has to be chosen first.
+    prefill: z.object({}),
+  },
+  "encode-walk-in-complaint": {
+    label: "Encode a Walk-in Complaint",
+    page: "complaint",
+    description: "File a complaint for a resident who came to the barangay hall in person, chosen from the RBIM.",
+    audience: "admin",
+    // The resident has to be chosen first.
+    prefill: z.object({}),
+  },
+  "encode-walk-in-reservation": {
+    label: "Encode a Walk-in Court Reservation",
+    page: "court-reservation",
+    description: "Reserve the court for a resident who came to the barangay hall in person, chosen from the RBIM.",
+    audience: "admin",
+    // The resident has to be chosen first.
+    prefill: z.object({}),
+  },
+  "encode-walk-in-business": {
+    label: "Encode a Walk-in Business",
+    page: "community-hub",
+    description: "Add a business for a resident who came to the barangay hall in person, chosen from the RBIM.",
+    audience: "admin",
+    // The resident has to be chosen first.
+    prefill: z.object({}),
   },
   "create-ayuda-program": {
     label: "Create an Ayuda Program",

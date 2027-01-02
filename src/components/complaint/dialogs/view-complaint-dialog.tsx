@@ -37,6 +37,8 @@ import MapView from "@/components/map-view";
 import { useScrollReset } from "@/hooks/use-scroll-reset";
 import { fetchFile } from "@/lib/storage";
 import { isAdminRole } from "@/lib/roles";
+import { isWalkInId } from "@/lib/walk-in-id";
+import { EncodedByNote, WalkInResidentInfo } from "@/components/walk-in/walk-in-details";
 import {
   statusBadgeVariant,
   priorityBadgeVariant,
@@ -186,6 +188,8 @@ export default function ViewComplaintDialog({
               </Field>
             </div>
 
+            <EncodedByNote encoderName={complaint.encoderName} />
+
             {complaint.handlerName && (
               <div className="flex items-center gap-2 rounded-lg border bg-muted/40 p-3">
                 <UserCog className="size-4 shrink-0 text-primary" />
@@ -293,7 +297,9 @@ export default function ViewComplaintDialog({
           </TabsContent>
 
           <TabsContent value="complainant" className="space-y-4 pt-2">
-            {complaint.isFollowing ? null : isProfileLoading ? (
+            {complaint.isFollowing ? null : isWalkInId(complaint.complainantId) ? (
+              <WalkInResidentInfo id={complaint.complainantId} />
+            ) : isProfileLoading ? (
               <div className="space-y-3">
                 <Skeleton className="h-4 w-full" />
                 <Skeleton className="h-4 w-full" />
@@ -373,7 +379,7 @@ export default function ViewComplaintDialog({
               </>
             )}
 
-            {!complaint.isFollowing && (
+            {!complaint.isFollowing && !isWalkInId(complaint.complainantId) && (
               <DialogFooter>
                 <Button asChild variant="outline">
                   <Link href={`/portal/profile/${complaint.complainantId}`} target="_blank" rel="noopener">

@@ -11,7 +11,10 @@ import {
   formatReservationTime,
   isAwaitingRefund,
 } from "@/lib/pages/court-reservations";
-import { formatReferenceNumber as formatDocumentRequestReference } from "@/lib/pages/document-requests";
+import {
+  formatDocumentRequestFee,
+  formatReferenceNumber as formatDocumentRequestReference,
+} from "@/lib/pages/document-requests";
 import { formatPhilippineDate } from "@/lib/utils";
 
 // What the residents' getMySubmissions (resident/) and the admins' getHandledSubmissions (admin/)
@@ -44,6 +47,17 @@ function truncate(text: string | null) {
   return text.length > MAX_MESSAGE_LENGTH ? `${text.slice(0, MAX_MESSAGE_LENGTH)}…` : text;
 }
 
+// The excess of an overpayment that the barangay returned.
+function formatExcessRefund({ excessRefund }: Pick<DocumentRequest, "excessRefund">) {
+  return (
+    excessRefund && {
+      amount: formatDocumentRequestFee(excessRefund.amount),
+      note: truncate(excessRefund.note),
+      recorded: formatPhilippineDate(new Date(excessRefund.refundedAt)),
+    }
+  ) ?? undefined;
+}
+
 // What the model gets for each kind of submission.
 export function formatDocumentRequest(request: DocumentRequest) {
   const referenceNumber = formatDocumentRequestReference(request.id);
@@ -55,6 +69,7 @@ export function formatDocumentRequest(request: DocumentRequest) {
     status: request.status,
     pickupMessage: truncate(request.pickupMessage),
     rejectionReason: truncate(request.rejectionReason),
+    excessPaymentReturned: formatExcessRefund(request),
     claimedAt: request.claimedAt ? formatPhilippineDate(request.claimedAt, true) : undefined,
     submitted: formatPhilippineDate(request.createdAt),
     lastUpdated: formatPhilippineDate(request.updatedAt),
@@ -90,6 +105,7 @@ export function formatCourtReservation(reservation: CourtReservation) {
     // Expired means its date passed before the barangay reviewed it.
     waitingForRefund: isAwaitingRefund(reservation) || undefined,
     refundNote: truncate(reservation.refundNote),
+    excessPaymentReturned: formatExcessRefund(reservation),
     rejectionReason: truncate(reservation.rejectionReason),
     submitted: formatPhilippineDate(reservation.createdAt),
     link: submissionLink(`${referenceNumber}: Court reservation on ${date}`, "court-reservation", reservation.id),

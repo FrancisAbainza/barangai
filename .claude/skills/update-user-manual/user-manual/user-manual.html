@@ -85,6 +85,7 @@
     <h2>For admins</h2>
     <a href="#admin-start">Get started as an admin</a>
     <a href="#admin-review">Review submissions</a>
+    <a href="#admin-walk-in">Encode for a walk-in resident</a>
     <a href="#admin-documents">Process a document request</a>
     <a href="#admin-payment">Check payments and give refunds</a>
     <a href="#admin-complaints">Handle complaints</a>
@@ -300,7 +301,7 @@
         <li>Hours that go past 6:00 PM cost the night rate.</li>
         <li>You can edit or delete a reservation only while it's <b>Pending</b>.</li>
       </ul>
-      <div class="note"><b>Refunds:</b> if the date passes before the barangay reviews your reservation, it becomes <b>Expired</b> and the barangay returns your payment. You don't need to do anything in the portal.</div>
+      <div class="note"><b>Refunds:</b> if the date passes before the barangay reviews your reservation, it becomes <b>Expired</b> and the barangay returns your payment. You don't need to do anything in the portal. If you only paid too much, the barangay can return the excess, and your reservation stays Approved.</div>
     </div>
     <div>
       <figure><img class="shot" src="images/court-form.png" alt="The court reservation form"><figcaption>The rates here are samples. The form shows the current ones.</figcaption></figure>
@@ -470,6 +471,44 @@
   </div>
 </section>
 
+<section class="page" id="admin-walk-in">
+  <p class="part">For admins</p>
+  <h1>Encode for a walk-in resident</h1>
+  <p class="lead">When a resident comes to the Barangay Hall, you can submit a document request, complaint, court reservation or business for them. They don't need an account.</p>
+  <div class="cols admin">
+    <div>
+      <ol class="steps">
+        <li>Open the page for what they need and click <b>Encode Walk-in</b>, beside Filters.</li>
+        <li>For a document, choose the <b>Document Type</b>.</li>
+        <li>Search for the resident's name and click it. Check the birthdate and address.</li>
+        <li>Fill in the form. Uploads are optional, since you can check the papers in person.</li>
+        <li>Choose the <b>Status</b>, and how they paid if there's a fee.</li>
+        <li>Click the button at the bottom, then give them the <b>reference number</b>.</li>
+      </ol>
+    </div>
+    <figure><img class="shot" src="images/admin-walk-in.png" alt="The window for choosing a walk-in resident"><figcaption>Choosing the resident from the RBIM</figcaption></figure>
+  </div>
+  <div class="halves">
+    <div>
+      <h2>Payment</h2>
+      <table class="narrow">
+        <tr><td>Cash</td><td>Enter the number on the official receipt you issued</td></tr>
+        <tr><td>GCash</td><td>Upload their receipt</td></tr>
+        <tr><td>Pay when claiming</td><td>Documents only</td></tr>
+      </table>
+    </div>
+    <div>
+      <h2>Status</h2>
+      <ul>
+        <li>Already handled it? Pick its status now, such as <b>Claimed</b> or <b>Resolved</b>.</li>
+        <li>Otherwise, leave it. Documents and complaints start as <b>Pending</b>, court reservations as <b>Approved</b> and businesses as <b>Verified</b>.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="note"><b>Has an account:</b> the submission also shows up in their portal, and they're notified of later status changes. Without one, tell them when to come back.</div>
+  <div class="note warn"><b>Can't find the resident?</b> Only people in the RBIM can be chosen. Try just the last name, or update the RBIM (<a href="#admin-settings"></a>).</div>
+</section>
+
 <section class="page" id="admin-documents">
   <p class="part">For admins</p>
   <h1>Process a document request</h1>
@@ -513,7 +552,7 @@
         <li>If you see <b>Check this payment</b>, read the problems listed.</li>
         <li>Find the <b>Payment Reference Number</b> in the barangay's GCash history to confirm that the money arrived.</li>
       </ol>
-      <p>A pickup request may have no receipt, because the resident can pay when claiming it.</p>
+      <p>A pickup request may have no receipt, because the resident can pay when claiming it. A walk-in who paid in cash has an official receipt number instead.</p>
     </div>
     <figure><img class="shot" src="images/admin-payment.png" alt="A document request with a payment to check"><figcaption>A payment that needs a closer look</figcaption></figure>
   </div>
@@ -522,9 +561,11 @@
   <ol class="steps" style="margin-top: 3mm">
     <li>Send the money back outside the portal, for example with GCash. The resident's mobile number is in <b>Requester Info</b>.</li>
     <li>In <b>Set Status</b>, choose <b>Refunded</b>. If it's already Approved or Rejected, use the three dots on its row, then <b>Set status</b>.</li>
-    <li>Upload the refund receipt and click <b>Mark as Refunded</b>.</li>
+    <li>Upload the refund receipt, or a photo of the signed refund slip for cash, and click <b>Mark as Refunded</b>.</li>
   </ol>
   <div class="note warn"><b>The portal doesn't send the money.</b> Marking it Refunded only records what you've already sent.</div>
+  <h2>Return an overpayment</h2>
+  <p>If a resident only paid too much, don't use Refunded, which cancels the reservation. Send back the excess, then use the three dots on the row and choose <b>Record excess refund</b>. The status stays the same. This works for document requests too, once they're no longer Pending.</p>
 </section>
 
 <section class="page" id="admin-complaints">
@@ -569,7 +610,7 @@
     </div>
     <div>
       <h2>Reserve for the barangay</h2>
-      <p>Click <b>Reserve Court</b>. Your reservation is free and approved right away.</p>
+      <p>Click <b>Reserve Court</b>. Your reservation is free and approved right away. For a resident, use <b>Encode Walk-in</b> (<a href="#admin-walk-in"></a>).</p>
       <p>If a resident's pending reservation has the time you need, reject or refund it first.</p>
       <h2>To Refund card</h2>
       <p>Counts the paid reservations that expired and still need a refund. They also come up in <b>Review next</b>.</p>
@@ -596,8 +637,8 @@
       <h2>Good to know</h2>
       <ul>
         <li>When a resident edits a business, it goes back to <b>Pending</b>. Review it again.</li>
-        <li>You can delete a business, but only its owner can edit it.</li>
-        <li>A business you add yourself is verified right away.</li>
+        <li>You can delete any business. You can edit one only if its owner has no account.</li>
+        <li>To add a business, use <b>Encode Walk-in</b> (<a href="#admin-walk-in"></a>). It's <b>Verified</b> unless you choose another status.</li>
       </ul>
     </div>
   </div>

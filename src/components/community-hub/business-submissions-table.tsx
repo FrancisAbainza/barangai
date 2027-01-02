@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/table";
 import EmptyState from "@/components/empty-state";
 import LoadMoreTrigger from "@/components/load-more-trigger";
+import { WalkInBadge } from "@/components/walk-in/walk-in-details";
 import BusinessActionsMenu from "@/components/community-hub/business-actions-menu";
 import { businessCategoryLabel, statusBadgeVariant, formatDate, formatReferenceNumber } from "@/lib/pages/business";
 import type { BusinessWithOwner } from "@/actions/business";
@@ -109,7 +110,10 @@ export default function BusinessSubmissionsTable({
                 >
                   <TableCell className="font-medium">{formatReferenceNumber(business.id)}</TableCell>
                   <TableCell>
-                    <p className="font-medium truncate">{business.name}</p>
+                    <div className="flex items-center gap-2">
+                      <p className="font-medium truncate">{business.name}</p>
+                      <WalkInBadge encodedBy={business.encodedBy} />
+                    </div>
                     <p className="text-xs text-muted-foreground truncate">{business.ownerName}</p>
                   </TableCell>
                   <TableCell>{businessCategoryLabel(business.category, business.customCategory)}</TableCell>

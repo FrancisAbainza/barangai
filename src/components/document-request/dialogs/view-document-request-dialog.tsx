@@ -21,11 +21,14 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import MediaLightbox from "@/components/media-lightbox";
 import MediaPreviewList from "@/components/media-preview-list";
+import ExcessRefundDetails from "@/components/excess-refund/excess-refund-details";
 import ReceiptCheckResult from "@/components/receipt-check-result";
 import SetDocumentRequestStatus from "@/components/document-request/set-document-request-status";
 import { useScrollReset } from "@/hooks/use-scroll-reset";
 import { formatPaymentReferenceNumber } from "@/lib/payment-receipt";
 import { isAdminRole } from "@/lib/roles";
+import { isWalkInId } from "@/lib/walk-in-id";
+import { CashPaymentInfo, EncodedByNote, WalkInResidentInfo } from "@/components/walk-in/walk-in-details";
 import { fetchFile } from "@/lib/storage";
 import {
   statusBadgeVariant,
@@ -158,6 +161,8 @@ export default function ViewDocumentRequestDialog({
               </Field>
             </div>
 
+            <EncodedByNote encoderName={request.encoderName} />
+
             {request.handlerName && (
               <div className="flex items-center gap-2 rounded-lg border bg-muted/40 p-3">
                 <UserCog className="size-4 shrink-0 text-primary" />
@@ -192,6 +197,11 @@ export default function ViewDocumentRequestDialog({
               </Field>
             )}
 
+            <CashPaymentInfo
+              officialReceiptNumber={request.officialReceiptNumber}
+              cashAmount={request.cashAmount}
+            />
+
             {paymentReceipt.length > 0 && (
               <Field>
                 <FieldLabel>Payment Receipt</FieldLabel>
@@ -207,6 +217,8 @@ export default function ViewDocumentRequestDialog({
             )}
 
             {isAdmin && paymentReceipt.length > 0 && <ReceiptCheckResult issues={request.receiptIssues} />}
+
+            <ExcessRefundDetails excessRefund={request.excessRefund} />
 
             {supportingDocuments.length > 0 && (
               <Field>
@@ -279,7 +291,9 @@ export default function ViewDocumentRequestDialog({
           </TabsContent>
 
           <TabsContent value="requester" className="space-y-4 pt-2">
-            {isProfileLoading ? (
+            {isWalkInId(request.requesterId) ? (
+              <WalkInResidentInfo id={request.requesterId} />
+            ) : isProfileLoading ? (
               <div className="space-y-3">
                 <Skeleton className="h-4 w-full" />
                 <Skeleton className="h-4 w-full" />
@@ -359,14 +373,16 @@ export default function ViewDocumentRequestDialog({
               </>
             )}
 
-            <DialogFooter>
-              <Button asChild variant="outline">
-                <Link href={`/portal/profile/${request.requesterId}`} target="_blank" rel="noopener">
-                  <UserRound />
-                  View Profile
-                </Link>
-              </Button>
-            </DialogFooter>
+            {!isWalkInId(request.requesterId) && (
+              <DialogFooter>
+                <Button asChild variant="outline">
+                  <Link href={`/portal/profile/${request.requesterId}`} target="_blank" rel="noopener">
+                    <UserRound />
+                    View Profile
+                  </Link>
+                </Button>
+              </DialogFooter>
+            )}
           </TabsContent>
 
           {canSetStatus && (

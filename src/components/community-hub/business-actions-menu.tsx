@@ -19,6 +19,7 @@ import { businessStatusEnum, type Business } from "@/db/schema";
 import { isAdminRole, isSuperAdminRole } from "@/lib/roles";
 import { useSetBusinessStatus } from "@/hooks/use-set-business-status";
 import ViewSubmissionDialog from "@/components/community-hub/dialogs/view-submission-dialog";
+import { isWalkInId } from "@/lib/walk-in-id";
 import EditBusinessDialog from "@/components/community-hub/dialogs/edit-business-dialog";
 import DeleteBusinessDialog from "@/components/community-hub/dialogs/delete-business-dialog";
 import RejectBusinessDialog from "@/components/community-hub/dialogs/reject-business-dialog";
@@ -42,6 +43,8 @@ export default function BusinessActionsMenu({
   const isAdmin = isAdminRole(user?.publicMetadata?.role as string | undefined);
   const isSuperAdmin = isSuperAdminRole(user?.publicMetadata?.role as string | undefined);
   const isOwnBusiness = business.ownerId === user?.id;
+  // A walk-in owner without an account can't edit it themselves.
+  const canEdit = isOwnBusiness || (isAdmin && isWalkInId(business.ownerId));
 
   const { saveStatus, isSaving } = useSetBusinessStatus(business);
 
@@ -79,7 +82,7 @@ export default function BusinessActionsMenu({
             </DropdownMenuItem>
           )}
 
-          {isOwnBusiness && (
+          {canEdit && (
             <DropdownMenuItem onSelect={() => setEditOpen(true)}>
               <Pencil />
               Edit
@@ -118,7 +121,7 @@ export default function BusinessActionsMenu({
       {showSubmissionInfo && (
         <ViewSubmissionDialog business={business} open={viewOpen} onOpenChange={setViewOpen} />
       )}
-      {isOwnBusiness && (
+      {canEdit && (
         <EditBusinessDialog business={business} open={editOpen} onOpenChange={setEditOpen} />
       )}
       <DeleteBusinessDialog business={business} open={deleteOpen} onOpenChange={setDeleteOpen} />

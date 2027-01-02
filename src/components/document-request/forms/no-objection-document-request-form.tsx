@@ -22,6 +22,8 @@ import {
 } from "@/components/ui/select";
 
 interface NoObjectionDocumentRequestFormProps {
+  // For an admin encoding a resident who came in person.
+  isWalkIn?: boolean;
   defaultValues?: Partial<NoObjectionDocumentRequestFormValues>;
   onSubmit: (data: NoObjectionDocumentRequestFormValues) => Promise<void>;
   onCancel?: () => void;
@@ -37,6 +39,7 @@ const baseDefaults: NoObjectionDocumentRequestFormValues = {
 };
 
 export default function NoObjectionDocumentRequestForm({
+  isWalkIn = false,
   defaultValues,
   onSubmit,
   onCancel,
@@ -109,28 +112,31 @@ export default function NoObjectionDocumentRequestForm({
           )}
         />
 
-        <Controller
-          name="receiveVia"
-          control={control}
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel>Receive Document Via</FieldLabel>
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger aria-invalid={fieldState.invalid}>
-                  <SelectValue placeholder="Select delivery method" />
-                </SelectTrigger>
-                <SelectContent>
-                  {NO_OBJECTION_DELIVERY_METHODS.map((method) => (
-                    <SelectItem key={method} value={method}>
-                      {method}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FieldError errors={[fieldState.error]} />
-            </Field>
-          )}
-        />
+        {/* Walk-ins pick theirs up. */}
+        {!isWalkIn && (
+          <Controller
+            name="receiveVia"
+            control={control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel>Receive Document Via</FieldLabel>
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <SelectTrigger aria-invalid={fieldState.invalid}>
+                    <SelectValue placeholder="Select delivery method" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {NO_OBJECTION_DELIVERY_METHODS.map((method) => (
+                      <SelectItem key={method} value={method}>
+                        {method}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FieldError errors={[fieldState.error]} />
+              </Field>
+            )}
+          />
+        )}
 
         <div className="flex justify-end gap-2">
           {onCancel && (

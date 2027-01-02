@@ -27,7 +27,6 @@ import {
   formatSchedule,
   formatStubNumber,
   getGroupNoun,
-  getPersonKey,
   getScheduleError,
   getSeparateHouseholds,
   groupPeople,
@@ -39,7 +38,7 @@ import {
   splitSectors,
   type PersonGroup,
 } from "@/lib/pages/ayuda";
-import { formatResidentialAddress } from "@/lib/resident-address";
+import { getRbimPeople, type RbimMatch } from "@/lib/rbim-people";
 import { getPhilippineTime } from "@/lib/utils";
 import {
   ayudaCriteriaSchema,
@@ -449,41 +448,6 @@ export async function remindUnclaimedAyuda(id: number): Promise<ActionResult> {
 }
 
 /* -------------------------------------------------------------- Masterlist */
-
-type RbimMatch = Awaited<ReturnType<typeof getRbimPeople>>[number];
-
-async function getRbimPeople() {
-  // Not the whole record, which also has details such as their health.
-  const records = await db
-    .select({
-      firstName: rbimRecordsTable.firstName,
-      middleName: rbimRecordsTable.middleName,
-      lastName: rbimRecordsTable.lastName,
-      extensionName: rbimRecordsTable.extensionName,
-      email: rbimRecordsTable.email,
-      mobileNumber: rbimRecordsTable.mobileNumber,
-      dateOfBirth: rbimRecordsTable.dateOfBirth,
-      relationshipToHouseholdHead: rbimRecordsTable.relationshipToHouseholdHead,
-      householdNumber: rbimRecordsTable.householdNumber,
-      familyNumber: rbimRecordsTable.familyNumber,
-      sectorCode: rbimRecordsTable.sectorCode,
-      monthlyIncome: rbimRecordsTable.monthlyIncome,
-      houseNumber: rbimRecordsTable.houseNumber,
-      streetName: rbimRecordsTable.streetName,
-      subdivisionOrPurok: rbimRecordsTable.subdivisionOrPurok,
-      barangay: rbimRecordsTable.barangay,
-      cityMunicipality: rbimRecordsTable.cityMunicipality,
-      province: rbimRecordsTable.province,
-    })
-    .from(rbimRecordsTable);
-  return records
-    .filter((record) => record.firstName && record.lastName)
-    .map((record) => {
-      const address = formatResidentialAddress(record);
-      const person = { ...record, firstName: record.firstName!, lastName: record.lastName!, address };
-      return { ...person, key: getPersonKey(person) };
-    });
-}
 
 export type AyudaCriteriaOptions = { sectors: string[]; puroks: string[] };
 

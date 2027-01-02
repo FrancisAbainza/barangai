@@ -24,6 +24,8 @@ import SetBusinessStatus from "@/components/community-hub/set-business-status";
 import MapView from "@/components/map-view";
 import { useScrollReset } from "@/hooks/use-scroll-reset";
 import { isAdminRole } from "@/lib/roles";
+import { isWalkInId } from "@/lib/walk-in-id";
+import { EncodedByNote, WalkInResidentInfo } from "@/components/walk-in/walk-in-details";
 import { fetchFile } from "@/lib/storage";
 import {
   businessCategoryLabel,
@@ -134,6 +136,8 @@ export default function ViewSubmissionDialog({
               </Field>
             </div>
 
+            <EncodedByNote encoderName={business.encoderName} />
+
             {business.handlerName && (
               <div className="flex items-center gap-2 rounded-lg border bg-muted/40 p-3">
                 <UserCog className="size-4 shrink-0 text-primary" />
@@ -231,7 +235,9 @@ export default function ViewSubmissionDialog({
           </TabsContent>
 
           <TabsContent value="owner" className="space-y-4 pt-2">
-            {isProfileLoading ? (
+            {isWalkInId(business.ownerId) ? (
+              <WalkInResidentInfo id={business.ownerId} />
+            ) : isProfileLoading ? (
               <div className="space-y-3">
                 <Skeleton className="h-4 w-full" />
                 <Skeleton className="h-4 w-full" />
@@ -311,14 +317,16 @@ export default function ViewSubmissionDialog({
               </>
             )}
 
-            <DialogFooter>
-              <Button asChild variant="outline">
-                <Link href={`/portal/profile/${business.ownerId}`} target="_blank" rel="noopener">
-                  <UserRound />
-                  View Profile
-                </Link>
-              </Button>
-            </DialogFooter>
+            {!isWalkInId(business.ownerId) && (
+              <DialogFooter>
+                <Button asChild variant="outline">
+                  <Link href={`/portal/profile/${business.ownerId}`} target="_blank" rel="noopener">
+                    <UserRound />
+                    View Profile
+                  </Link>
+                </Button>
+              </DialogFooter>
+            )}
           </TabsContent>
 
           {canSetStatus && (

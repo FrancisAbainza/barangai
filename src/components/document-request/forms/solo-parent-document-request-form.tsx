@@ -23,6 +23,8 @@ import {
 } from "@/components/ui/select";
 
 interface SoloParentDocumentRequestFormProps {
+  // For an admin encoding a resident who came in person.
+  isWalkIn?: boolean;
   defaultValues?: Partial<SoloParentDocumentRequestFormValues>;
   onSubmit: (data: SoloParentDocumentRequestFormValues) => Promise<void>;
   onCancel?: () => void;
@@ -39,6 +41,7 @@ const baseDefaults: SoloParentDocumentRequestFormValues = {
 };
 
 export default function SoloParentDocumentRequestForm({
+  isWalkIn = false,
   defaultValues,
   onSubmit,
   onCancel,
@@ -124,28 +127,31 @@ export default function SoloParentDocumentRequestForm({
           )}
         />
 
-        <Controller
-          name="receiveVia"
-          control={control}
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel>Receive Document Via</FieldLabel>
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger aria-invalid={fieldState.invalid}>
-                  <SelectValue placeholder="Select delivery method" />
-                </SelectTrigger>
-                <SelectContent>
-                  {SOLO_PARENT_DELIVERY_METHODS.map((method) => (
-                    <SelectItem key={method} value={method}>
-                      {method}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FieldError errors={[fieldState.error]} />
-            </Field>
-          )}
-        />
+        {/* Walk-ins pick theirs up. */}
+        {!isWalkIn && (
+          <Controller
+            name="receiveVia"
+            control={control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel>Receive Document Via</FieldLabel>
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <SelectTrigger aria-invalid={fieldState.invalid}>
+                    <SelectValue placeholder="Select delivery method" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SOLO_PARENT_DELIVERY_METHODS.map((method) => (
+                      <SelectItem key={method} value={method}>
+                        {method}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FieldError errors={[fieldState.error]} />
+              </Field>
+            )}
+          />
+        )}
 
         <div className="flex justify-end gap-2">
           {onCancel && (

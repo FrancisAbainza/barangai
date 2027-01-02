@@ -12,6 +12,7 @@ const FORM_REQUEST_PATTERNS: [PortalDialogTargetId, RegExp][] = [
   ["medical-assistance-request", /\b(?:medical|laboratory|lab assistance)\b/i],
   ["additional-transactions-request", /\b(?:tel net tower|fiber optic cable)\b/i],
   ["submit-business", /\bbusiness(?:es)?\b/i],
+  ["encode-walk-in-business", /\bbusiness(?:es)?\b/i],
   ["create-ayuda-program", /\b(?:ayuda|assistance)\b[^.?!]*\b(?:program|distribution)\b|\b(?:program|distribution)\b[^.?!]*\bayuda\b/i],
   ["create-news", /\b(?:news|announcement)\b/i],
   ["create-transparency-project", /\btransparency project\b/i],

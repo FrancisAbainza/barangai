@@ -37,6 +37,12 @@ export function handlerLabel(status: DocumentRequest["status"]) {
   return "Being processed by";
 }
 
+// Whether an admin can record returning the excess of a GCash overpayment. Not while it's Pending, since the
+// payment can still change, or once Rejected, since the receipt can be used again.
+export function canRecordExcessRefund(request: Pick<DocumentRequest, "status" | "paymentReceipt">): boolean {
+  return request.status !== "Pending" && request.status !== "Rejected" && request.paymentReceipt.length > 0;
+}
+
 // e.g. 123 → "DR-123"
 export const { formatReferenceNumber, referenceNumberSearchPattern } = createReferenceNumbers("DR");
 

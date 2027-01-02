@@ -1,4 +1,4 @@
-@version 1.33 · January 2027
+@version 1.36 · January 2027
 
 @part Introduction
 
@@ -16,7 +16,7 @@ This manual explains how to use the Barangay Maduya Portal, the official website
 
 - **Part I, Introduction:** what the Barangay Maduya Portal is, user roles, accounts and how to get around the portal.
 - **Part II, Resident Guide:** every service residents use, step by step: Resident Credentials and Verification, Document Requests, Complaints, Court Reservation, Ayuda Distribution, Community Hub, News and Announcements, Transparency, Notifications, the How-To Guide for walk-in services, About Us and the AI Assistant.
-- **Part III, Administrator Guide:** how barangay admins review submissions, run ayuda distributions, manage news and projects, read the monthly reports on the Analytics page, and manage users, Barangay Settings, the Audit Logs and the AI Assistant's knowledge base.
+- **Part III, Administrator Guide:** how barangay admins review submissions, encode them for walk-in residents, run ayuda distributions, manage news and projects, read the monthly reports on the Analytics page, and manage users, Barangay Settings, the Audit Logs and the AI Assistant's knowledge base.
 - **Part IV, Reference:** status meanings, reference numbers, upload limits, option lists, frequently asked questions and a glossary.
 
 ## Information this manual does not list
@@ -102,7 +102,7 @@ Every new account starts as a Resident, because public registration can't create
 | AI Assistant Knowledge Base (in Barangay Settings) | No | Yes | Yes |
 | Audit Logs | No | Own changes, on their profile | Every admin's changes |
 
-Admin accounts don't request documents or file complaints, because residents submit those from their own accounts and admins handle them. Admins can still reserve the court and submit a business without Resident Credentials. Their court reservations are approved automatically without a GCash payment, and their businesses are verified automatically.
+Admin accounts don't request documents or file complaints, because residents submit those from their own accounts and admins handle them. Admins can still reserve the court without Resident Credentials, and their court reservations are approved automatically without a GCash payment. Admins can also encode a document request, complaint, court reservation or business for a resident who comes to the Barangay Hall (see the Encoding Walk-in Submissions chapter).
 
 # Accounts and Signing In
 
@@ -214,7 +214,7 @@ A Super Admin can assign the roles Resident, Admin and Super Admin. Only a Super
 
 Making an account an Admin or Super Admin removes its resident profile. This includes the RBIM-derived resident information, the resident status, the valid ID type, and the front and back valid ID photos. The account no longer needs Resident Credentials.
 
-A promoted account doesn't use the resident document request forms, complaint filing or the resident payment rules for court reservations. It can reserve the court (admin reservations are approved automatically and need no GCash payment), submit a Community Hub business (verified automatically), review and manage submissions, prepare ayuda distributions, publish news and transparency projects, and use any other feature its role allows.
+A promoted account doesn't use the resident document request forms, complaint filing or the resident payment rules for court reservations. It can reserve the court (admin reservations are approved automatically and need no GCash payment), review and manage submissions, encode submissions for walk-in residents, prepare ayuda distributions, publish news and transparency projects, and use any other feature its role allows.
 
 ## Re-verification after an RBIM update
 
@@ -477,7 +477,7 @@ Resident Credentials are your resident profile in the Barangay Maduya Portal: yo
 
 Anyone who isn't signed in can still read the public website: Home, News & Announcements, Transparency, the How-To Guide and About Us. While you're signed in but not yet verified, those pages open the **Verify your resident identity** page instead, so sign out first if you want to read them. The Community Hub directory, Notifications and the AI Assistant are part of the portal, so they need a Verified profile too.
 
-Resident Credentials are only for residents. Admin accounts don't have them and don't need them to reserve the court or add a business. When an account is made an Admin or Super Admin, any resident profile it has, including the uploaded valid ID photos, is deleted.
+Resident Credentials are only for residents. Admin accounts don't have them and don't need them to reserve the court or encode submissions for walk-in residents. When an account is made an Admin or Super Admin, any resident profile it has, including the uploaded valid ID photos, is deleted.
 
 ## How to verify your resident identity
 
@@ -636,6 +636,12 @@ GCash hides part of the recipient's number and name on its receipts. That's fine
 
 You can pay from GCash, another e-wallet or a bank, as long as the money goes to the barangay's GCash number.
 
+## If you paid more than the amount due
+
+The portal accepts a GCash receipt for more than the amount due on a document request or court reservation, and tells the barangay about the extra amount. The barangay can send the excess back to you outside the portal, for example through GCash, then record it in the portal. Your document request or court reservation continues as usual, and its status stays the same.
+
+When the barangay records it, you get a notification with an **Excess Refunded** badge. Open the submission's Submission Info to see the **Excess Payment Refunded** box, with the amount returned, the refund receipt and the barangay's note, if there is one. If you paid too much and haven't received the excess, contact the barangay using the hotlines or email shown on the public website.
+
 ## Certificate of Residency request
 
 The Certificate of Residency request form asks for a **Purpose** and **Receive Document Via**. It has no payment step, and **Supporting Documents** is optional. Certificate of Residency purposes:
@@ -709,7 +715,7 @@ You get a notification in the portal each time your document request's status ch
 
 To view a document request, click its row in **My Requests**. The Submission Info window has two tabs:
 
-- **Request Info:** Reference No., Status, who is handling it, Purpose, Brief Description of the Situation, Eligible for Free Certification, Proof of Eligibility, Payment Receipt, Payment Reference Number, Supporting Documents, Receive Document Via, Submission Date, Claimed On, and the barangay's pickup message or rejection reason. It shows only the details that apply to the request.
+- **Request Info:** Reference No., Status, who is handling it, Purpose, Brief Description of the Situation, Eligible for Free Certification, Proof of Eligibility, Payment Receipt, Payment Reference Number, Supporting Documents, Receive Document Via, Submission Date, Claimed On, any excess payment the barangay returned, and the barangay's pickup message or rejection reason. It shows only the details that apply to the request.
 - **Requester Info:** a summary of the requester's Resident Credentials, with a **View Profile** button for the full profile.
 
 ## Deleting, changing or resubmitting a document request
@@ -888,9 +894,11 @@ The barangay can also refund a court reservation that is Pending, Approved or Re
 
 You can't use the GCash receipt of an Expired or Refunded court reservation for another submission. To reserve the court again, make a new reservation with a new payment.
 
+If you only paid too much for a court reservation, the barangay can return just the excess. The court reservation stays **Approved** and keeps its time (see If you paid more than the amount due in the Document Requests chapter).
+
 ## Viewing, deleting or changing a court reservation
 
-Click a reservation's row to open its **Submission Info**, which has its **Reservation Info** (Reference No., Status, Date, Time, Purpose, Total Amount, GCash Payment, Payment Reference Number, Submission Date and any rejection reason or refund) and **Requester Info** (a summary of the requester's Resident Credentials).
+Click a reservation's row to open its **Submission Info**, which has its **Reservation Info** (Reference No., Status, Date, Time, Purpose, Total Amount, GCash Payment, Payment Reference Number, Submission Date and any rejection reason, refund or returned excess payment) and **Requester Info** (a summary of the requester's Resident Credentials).
 
 You can edit your own court reservation while it's **Pending**: open its actions menu, choose **Edit reservation**, change the details, and click **Save Changes**. If you keep the same start time and duration, the amount stays the same even if the court rates changed. The message "Reservation updated successfully." confirms it. Once a reservation is Approved, Rejected, Expired or Refunded, it can't be edited. You can delete a court reservation only while it's **Pending**: open its actions menu, choose **Delete** **reservation**, and confirm. Editing and deleting are separate actions, so you don't need to delete a Pending reservation just to change it. If a reservation was rejected, make a new reservation. You can use the same GCash receipt again if there was nothing wrong with it.
 
@@ -1115,6 +1123,7 @@ Each notification names the submission and its new status, for example:
 - "Your court reservation for Nov 8, 2026 is now Approved."
 - "Your business "Aling Nena's Karinderya" is now Verified."
 - "A complaint “Broken streetlight” you're following is now Resolved."
+- "Your court reservation for Nov 8, 2026 was overpaid, so the barangay returned the excess ₱120.00."
 - "You're a beneficiary of Rice Assistance. Your stub number is AYD-3-12." followed by the schedule and venue.
 
 Each notification also shows its type (Document Request, Community Hub, Court Reservation, Complaint or Ayuda Distribution) and how long ago it was sent, such as "5 minutes ago". Notifications older than a week show their date. Unread notifications are highlighted with a dot.
@@ -1423,7 +1432,8 @@ Barangay admins use the Barangay Maduya Portal to handle residents' submissions 
 - See monthly reports on document requests, complaints, court reservations, Community Hub businesses, news posts and new users on the **Analytics** page.
 - Manage Barangay Settings: fees, the GCash number and account name, the goal, mission and vision, contact information, the Barangay and SK officials, the AI Assistant's knowledge base documents, and the RBIM upload.
 - View all users in User Management and ban or unban resident accounts.
-- Reserve the court (approved automatically, no payment) and submit businesses (verified automatically).
+- Encode document requests, complaints, court reservations and businesses for residents who come to the Barangay Hall in person.
+- Reserve the court (approved automatically, no payment).
 - See the changes they made themselves in the **Audit Logs** tab of their profile.
 
 **Super Admins** can do everything Admins can, and also:
@@ -1453,7 +1463,8 @@ The admin views of the Document Request, Complaint, Court Reservation and Commun
 - **Stat cards:** the total number of submissions and how many are pending.
 - **Search box** and a **sort** list: Newest first or Oldest first, by submission date.
 - **Filters:** a window of filters with a count of active filters, **Clear filters** and **Done**. Every page has an "Only show ... I'm handling" option.
-- **Submission Info:** click a row to see all details, including a summary of the resident's Resident Credentials and valid ID photos in the Requester Info, Complainant Info or Owner Info tab. The **View Profile** button at the bottom of that tab opens the resident's profile page with their full Resident Credentials and all their submissions. For a submission an admin sent, the tab says "This account belongs to an admin."
+- **Encode Walk-in:** the button beside Filters, for submitting something for a resident who came to the Barangay Hall (see the Encoding Walk-in Submissions chapter). Submissions made this way have a **Walk-in** badge in the table.
+- **Submission Info:** click a row to see all details, including a summary of the resident's Resident Credentials and valid ID photos in the Requester Info, Complainant Info or Owner Info tab. The **View Profile** button at the bottom of that tab opens the resident's profile page with their full Resident Credentials and all their submissions. For a submission an admin sent, the tab says "This account belongs to an admin." For a walk-in resident without a portal account, it shows their details from the RBIM instead, without View Profile.
 - **Set Status tab:** the last tab in Submission Info, where you set the submission's status after checking its details. It appears only while the submission is unfinished: Pending, Processing or In Progress. On a phone, the tabs show only their icons.
 - **Set status** in the row's actions menu: has every status you can choose, so use it to correct a submission that's already finished, set one back to Pending, or mark a document request as Claimed. Choosing a status that needs a message, such as Ready for Pickup, Rejected, Resolved or Dismissed, opens a window for it first.
 - **Delete:** admins can delete any submission at any status. Deleting is permanent and also removes the submission's files. The resident gets a notification that it was deleted (for a complaint, its followers too), and the submission's earlier notifications stay on their Notifications page.
@@ -1504,6 +1515,72 @@ If a submission changed while you had it open, your status change isn't saved an
 
 Moving a submission away from a status removes that status's reply: leaving Rejected removes the rejection reason and its attachments, leaving Resolved or Dismissed removes the resolution message or dismissal reason and attachments, and setting a document request to anything other than Ready for Pickup or Claimed removes its pickup message and attachments. Those attached files are deleted.
 
+# Encoding Walk-in Submissions
+
+## What Encode Walk-in is for
+
+Not every resident uses the portal. With **Encode Walk-in**, a barangay admin submits a document request, complaint, court reservation or Community Hub business for a resident who came to the Barangay Hall in person. The submission is recorded under the resident's name, not the admin's. The **Encode Walk-in** button is beside **Filters** on the admin Document Request, Complaint, Court Reservation and Community Hub pages.
+
+The resident has to be in the RBIM (Registry of Barangay Inhabitants and Migrants). They don't need a portal account. Someone who isn't in the RBIM can't be chosen.
+
+## How to encode a walk-in submission
+
+1. Open the page for what the resident needs (**Document Request**, **Complaint**, **Court Reservation** or **Community Hub**) and click **Encode Walk-in**.
+2. For a document request, choose the **Document Type** first.
+3. Type the resident's name in **Resident** and click the right person in the list. Check the birthdate and address, since some residents have similar names. The list shows up to 20 people, so type more of the name if the person isn't there.
+4. The resident's name appears at the top of the form. If you chose the wrong person, click **Change**.
+5. Fill in the form with the resident. It's almost the same form that residents use in the portal.
+6. Choose the **Status**. If the barangay already handled it, pick the status it has now, such as **Claimed** or **Resolved** (see Choosing the status of a walk-in submission).
+7. For a paid document request or a court reservation, choose the **Payment Method** (see Payments for walk-in submissions).
+8. Click the button at the bottom of the form. The message "Walk-in encoded successfully." confirms it.
+
+Supporting documents, proof of eligibility and the business permit are optional for walk-ins, because you can check the original papers in person. You can still upload copies.
+
+## What happens to an encoded walk-in submission
+
+| Submission | Status if you don't change it | What's different |
+|---|---|---|
+| Document request | Pending | Always Pickup at Barangay Hall. It's reviewed like any other request. |
+| Complaint | Pending | The portal sets its category and priority, but doesn't ask if it's the same issue as another complaint. |
+| Court reservation | Approved | The normal court rates apply. It can't overlap another Pending or Approved reservation. |
+| Community Hub business | Verified | It appears in the Community Hub right away. |
+
+An encoded submission has a **Walk-in** badge in the admin table, and its Submission Info says "Walk-in, encoded by" with the admin's name. It gets a reference number like any other submission, so give that number to the resident. Encoding a submission is recorded in the Audit Logs.
+
+## Choosing the status of a walk-in submission
+
+The **Status** field is at the top of the encoding form. Change it when the barangay already handled the request and you only need to record it. You don't need to encode it as Pending first.
+
+| Submission | Statuses you can choose |
+|---|---|
+| Document request | Pending, Processing, Ready for Pickup, Claimed, Rejected |
+| Complaint | Pending, In Progress, Resolved, Dismissed |
+| Court reservation | Approved, Pending |
+| Community Hub business | Verified, Pending, Processing, Rejected |
+
+- **Rejected and Dismissed** need a **Reason**, and **Resolved** needs a **Message** about how the complaint was resolved.
+- **Ready for Pickup** starts the 7 days the resident has to claim the document.
+- **Claimed** records the day you encoded it as the day it was claimed. A paid document has to be paid by Cash or GCash, not Pay when claiming.
+
+Choosing a status while encoding doesn't send the resident a notification. Later status changes do, if they have an account. You can still change the status afterwards in the Set Status tab.
+
+A walk-in court reservation's start time still has to be in the future, so a reservation that already took place can't be encoded.
+
+## Payments for walk-in submissions
+
+- **Cash:** enter the **Official Receipt Number** of the receipt you issued. The portal records the amount from the current fees or court rates.
+- **GCash:** upload the resident's GCash receipt. The portal checks it the same way as receipts that residents upload, so a receipt that was already used, or is for less than the amount due, is refused.
+- **Pay when claiming:** for paid document requests only. The resident pays when they pick up the document.
+
+A walk-in court reservation has to be paid by cash or GCash before it's encoded. A document that's free, or a resident who is eligible for free certification, needs no payment. Cash payments appear in Submission Info as **Paid in Cash**, with the official receipt number.
+
+## Walk-in residents with and without a portal account
+
+- **With a verified account:** the search list shows "Has an account". The encoded submission appears in the resident's own portal account, and they get notifications when its status changes later. They can view an encoded document request, complaint or court reservation, but can't edit or delete it. An encoded business works like their other businesses: they can edit or delete it.
+- **Without an account:** the submission is kept under the resident's name from the RBIM. They don't get notifications, so tell them when to come back or how to follow up. If they register later, submissions encoded before that aren't added to their account.
+
+Admins can edit an encoded business whose owner has no portal account: open its actions menu and choose **Edit**. Admins can't edit encoded document requests, complaints or court reservations. If one has a mistake, delete it and encode it again. If a court reservation was already paid, keep the payment details before you delete it.
+
 # Managing Document Requests
 
 ## The admin Document Request page
@@ -1515,11 +1592,12 @@ The admin view of the Document Request page lists every resident's document requ
 - **Search:** by requester name, requester email or reference number (for example DR-12).
 - **Sort:** Newest first or Oldest first.
 - **Filters:** Document Type, Status, Receive Document Via (Pickup at Barangay Hall or Online Soft Copy), From and To dates (submission date), and "Only show requests I'm handling". Document Type, Status and Receive Document Via let you select multiple values.
+- **Encode Walk-in** button, for a request by a resident who came to the Barangay Hall (see the Encoding Walk-in Submissions chapter).
 - **Table columns:** Reference No., Requester (name and email), Document Type, Submission Date, Status and Action.
 
 ## Reviewing a document request
 
-Open the request's Submission Info by clicking **Review next** in the review banner, or by clicking the request's row. In **Request Info**, check the purpose, the description of the situation, the payment receipt (for a paid Barangay Clearance or Additional Transactions request), any proof of eligibility uploaded for free certification, the supporting documents, and how the resident wants to receive it. In **Requester Info**, check the resident's details and valid ID. Any request can have supporting documents, but they're required for two kinds: a business clearance needs a photocopy of the lease contract and the DTI or SEC registration, and a Medical / Lab Assistance request needs the Barangay Clearance and Certificate of Indigency. The portal only checks that at least one file was uploaded, so check that both documents are there. A paid request for pickup may have no receipt, because the resident can pay when they claim it. A request for free certification needs no payment. When you're done checking, set the request's status in the **Set Status** tab.
+Open the request's Submission Info by clicking **Review next** in the review banner, or by clicking the request's row. In **Request Info**, check the purpose, the description of the situation, the payment receipt (for a paid Barangay Clearance or Additional Transactions request), any proof of eligibility uploaded for free certification, the supporting documents, and how the resident wants to receive it. In **Requester Info**, check the resident's details and valid ID. Any request can have supporting documents, but they're required for two kinds: a business clearance needs a photocopy of the lease contract and the DTI or SEC registration, and a Medical / Lab Assistance request needs the Barangay Clearance and Certificate of Indigency. The portal only checks that at least one file was uploaded, so check that both documents are there. A paid request for pickup may have no receipt, because the resident can pay when they claim it. A walk-in request paid in cash shows **Paid in Cash** and the official receipt number instead. An encoded walk-in request may also have no uploads, because they're optional when an admin encodes it. A request for free certification needs no payment. When you're done checking, set the request's status in the **Set Status** tab.
 
 ## Checking a payment receipt as an admin
 
@@ -1530,6 +1608,24 @@ The portal's artificial intelligence reads the GCash receipt of every paid docum
 - **"The AI didn't check this receipt."** The receipt was uploaded before the portal checked receipts.
 
 The AI can misread a receipt, and it can't confirm that a payment arrived. Compare the **Payment Reference Number** with GCash's transaction history before you decide.
+
+## Returning the excess when a resident overpaid
+
+When a resident paid more than the amount due through GCash, an admin can return only the excess and record it with **Record excess refund**. The status of the document request or court reservation stays the same. Don't set a court reservation to **Refunded** for this: Refunded is for returning the whole payment, and it cancels the reservation and gives up its time.
+
+The portal doesn't send the money. To return an excess payment:
+
+1. Confirm in GCash's transaction history how much the resident paid.
+2. Send the excess back to the resident outside the portal, for example through GCash, and save the receipt.
+3. On the Document Request or Court Reservation page, open the submission's actions menu (the three-dots button at the end of its row) and choose **Record excess refund**.
+4. Enter the **Amount Returned**, which is only the excess and not the whole payment. Upload the **Refund Receipt** (required, 1 image or document). Add a **Note** if needed.
+5. Click **Save Refund**. The resident gets a notification and can see the amount, the receipt and the note in Submission Info.
+
+**Record excess refund** appears only for a submission paid through GCash. A court reservation has to be **Approved**. A document request can have any status except **Pending** and **Rejected**. Review a Pending submission first, since the resident can still change its payment.
+
+To correct the amount, receipt or note, choose **Edit excess refund** in the same actions menu. The resident is notified again only if the amount changed. If a submission with an excess refund is set back to Pending, the resident can't edit it, because part of its payment was already returned.
+
+If you reject a submission after returning its excess, the resident can use the same GCash receipt again, and the receipt still shows the full amount. Check the **Payment Reference Number** of the resident's next submission, so the returned amount isn't counted as paid.
 
 ## Document request workflow
 
@@ -1555,6 +1651,7 @@ The admin view of the Complaint page lists every resident's complaint.
 - **Table** and **Map** tabs. The Map tab shows every complaint that matches the search and filters, as pins colored by status (yellow Pending, blue In Progress, green Resolved, red Dismissed), with **Directions** to each one.
 - **Search:** by subject, complainant name or email, or reference number (for example CP-3).
 - **Filters:** Category, Priority, Status, From and To dates, and "Only show complaints I'm handling". Category, Priority and Status let you select multiple values.
+- **Encode Walk-in** button, for a complaint by a resident who came to the Barangay Hall (see the Encoding Walk-in Submissions chapter).
 - **Table columns:** Reference No., Subject (with the complainant's name, and how many other residents follow it), Category, Priority, Submission Date, Status and Action.
 
 ## Complaint workflow
@@ -1590,6 +1687,7 @@ The admin view of the Court Reservation page lists every court reservation.
 - **Review banner:** how many reservations are waiting for you and which one is next, with **Review next** to open them one after another (see Reviewing submissions one after another in the chapter Admin Roles and the Admin Home Page).
 - **Stat cards:** Pending, To Refund (Expired reservations whose payment has to be returned) and Total Reservations.
 - **Reserve Court** button, which opens a form that also shows the court's availability on the date you pick.
+- **Encode Walk-in** button, for a reservation by a resident who came to the Barangay Hall and paid in cash or by GCash (see the Encoding Walk-in Submissions chapter).
 - **Search:** by requester name or email, or reference number (for example CR-7).
 - **Filters:** Reservation Date, Status, and "Only show reservations I'm handling". Status lets you select multiple values.
 - **Table columns:** Reference No., Requester, Schedule (date and time), Purpose, Status and Action.
@@ -1614,6 +1712,8 @@ An admin can refund any court reservation that was paid: an **Expired** one, or 
 
 A court reservation that is still **Pending** when its date passes is marked **Expired** automatically, shortly after midnight. The resident gets a notification. Approved court reservations don't expire, and admins can't set a court reservation to Expired themselves. An Expired court reservation that was paid stays in the review banner and in the **To Refund** card until an admin refunds or rejects it. Admins' own reservations have no payment, so they never need a refund.
 
+If the resident only paid too much, don't use Refunded. Use **Record excess refund** instead, which keeps the reservation Approved (see Returning the excess when a resident overpaid).
+
 The portal doesn't send the money. To refund a court reservation:
 
 1. Open the reservation's Submission Info by clicking **Review next** or its row. In **Reservation Info**, check the payment and the **Total Amount**. The resident's **Mobile Number** is in **Requester Info**.
@@ -1622,11 +1722,13 @@ The portal doesn't send the money. To refund a court reservation:
 4. Upload the **Refund Receipt** (required, 1 image or document). Add a **Note** if needed, such as why the reservation was cancelled.
 5. Click **Mark as Refunded**. The resident gets a notification and can see the receipt and the note.
 
-If no refund is due for an Expired court reservation, for example because the GCash receipt was fake, choose **Rejected** instead and enter the reason. If you marked the wrong reservation as Refunded, use **Set status** in its actions menu to set it back to **Pending** or **Approved**, which removes the refund receipt and note. This works only while the reserved time hasn't passed and no other reservation has taken it. Once the time has passed, Refunded is final, so check the reference number first. A Rejected court reservation can't be refunded if its GCash receipt was already used for another submission.
+If no refund is due for an Expired court reservation, for example because the GCash receipt was fake, choose **Rejected** instead and enter the reason. For a walk-in court reservation that was paid in cash, return the cash in person, then upload a photo of the signed refund slip as the **Refund Receipt**.
+
+If you marked the wrong reservation as Refunded, use **Set status** in its actions menu to set it back to **Pending** or **Approved**, which removes the refund receipt and note. This works only while the reserved time hasn't passed and no other reservation has taken it. Once the time has passed, Refunded is final, so check the reference number first. A Rejected court reservation can't be refunded if its GCash receipt was already used for another submission.
 
 ## Reserving the court as an admin
 
-Admins can reserve the court directly with **Reserve Court**. The page says: "Need to reserve the court? Create a reservation directly — it will be approved automatically." The admin's reservation form has no GCash payment upload. The reservation is created as **Approved** with the admin as its handler. It still can't overlap a Pending or Approved reservation. If the barangay needs a time that a Pending reservation holds, reject that reservation first. The admin's reservation has no payment, and its total amount is still calculated from the rates and shown.
+Admins can reserve the court directly with **Reserve Court**. The page says: "Need to reserve the court? Create a reservation directly — it will be approved automatically." The admin's reservation form has no GCash payment upload. The reservation is created as **Approved** with the admin as its handler. It still can't overlap a Pending or Approved reservation. If the barangay needs a time that a Pending reservation holds, reject that reservation first. The admin's reservation has no payment, and its total amount is still calculated from the rates and shown. **Reserve Court** is for the barangay's own use. For a resident at the Barangay Hall, use **Encode Walk-in** instead, which charges the normal rates.
 
 # Managing Ayuda Distribution
 
@@ -1806,6 +1908,7 @@ The admin view of the Community Hub lists every business, in every status.
 - **Table**, **Grid** and **Map** tabs.
 - **Search:** by business name or reference number (for example CH-5).
 - **Filters:** Category, Status, From and To dates, "Only show businesses I'm handling" and "Only show my businesses". Category and Status let you select multiple values.
+- **Encode Walk-in** button, for adding a business for its owner (see the Encoding Walk-in Submissions chapter).
 - **Table columns:** Reference No., Business, Category, Contact, Submitted, Status and Action.
 
 ## Verifying and rejecting businesses
@@ -1816,7 +1919,7 @@ To verify or reject a resident's business, open its Submission Info by clicking 
 - **Verified:** click **Verify Business**. The business appears in the Community Hub for all users.
 - **Rejected:** enter a **Reason** (required), for example "The submitted business permit is unreadable. Please resubmit a clearer copy." Optionally attach up to 5 images or documents. Click **Reject Business**.
 
-Businesses submitted by an admin with **Add Business** are verified automatically. Only a business's owner can edit it; admins can't edit residents' businesses, but they can delete any business.
+To add a business as an admin, use **Encode Walk-in** and choose its owner from the RBIM, even if the business is your own. It's Verified unless you choose another status, and the permit is optional. The **Add Business** button is only for residents. A business's owner can edit it. Admins can't edit a business whose owner has a portal account, except their own, but they can edit an encoded one whose owner has no account, and they can delete any business.
 
 ## Businesses that come back after an edit
 
@@ -1885,7 +1988,7 @@ The month list at the top of the Analytics page picks the month the report is fo
 
 ## How the Analytics page counts records
 
-- **By the month it was created:** a record counts toward the month, in Philippine time, when a submission was submitted, a news post was posted or a user signed up. Court reservations and businesses that admins submitted are counted too.
+- **By the month it was created:** a record counts toward the month, in Philippine time, when a submission was submitted, a news post was posted or a user signed up. Court reservations that admins made and submissions encoded for walk-in residents are counted too.
 - **With its status now:** the breakdowns by status show each record's current status, not its status at the end of that month and not when it was reviewed. For example, a document request submitted on October 30 and set to Ready for Pickup on November 2 is counted in October's report, as Ready for Pickup.
 - **Deleted records:** deleted submissions and news posts aren't counted. **New Users** counts the accounts that signed up in the month, including accounts deleted later, unless a Super Admin erased their data with **Delete All User Data**.
 
@@ -1914,7 +2017,7 @@ Below the chart, four cards on the Analytics page break down the submissions mad
 
 - **By status** and **By priority** are a bar split into colored parts, with a legend that lists every status or priority with its count, including those with 0.
 - **By document type** and **By category** are a ring chart of the types or categories that came up that month, most first, with a legend of their counts. The five most frequent have their own colors, and any others are gray.
-- **Hours booked** and **Fees** on the Court Reservations card add up the reservations submitted that month that are now Approved. Fees is the total of their fees as calculated when they were made. Admins' own reservations count toward Hours booked but not toward Fees, because admins reserve for free. Fees comes from the reservations' amounts, so it isn't a record of payments received.
+- **Hours booked** and **Fees** on the Court Reservations card add up the reservations submitted that month that are now Approved. Fees is the total of their fees as calculated when they were made, whether paid by GCash or in cash. Admins' own reservations count toward Hours booked but not toward Fees, because admins reserve for free. Fees comes from the reservations' amounts, so it isn't a record of payments received.
 
 ## Asking the AI Assistant about Analytics
 
@@ -2082,7 +2185,7 @@ The Audit Logs are the Barangay Maduya Portal's record of the changes admins mak
 - **Admins** can see only their own changes, in the **Audit Logs** tab of their profile. The Audit Logs page is only for Super Admins; an admin who opens its link is sent back to the Home page.
 - **Residents** can't see the Audit Logs. Residents' own actions, such as submitting a request or posting a comment, aren't recorded in them.
 
-Some things admins do in the portal aren't recorded either: reserving the court or editing their own reservation, adding their own business, changing their own name, and commenting on or reacting to posts. Changes the portal makes automatically, such as marking a document request or court reservation Expired, aren't recorded.
+Some things admins do in the portal aren't recorded either: reserving the court or editing their own reservation, changing their own name, and commenting on or reacting to posts. Changes the portal makes automatically, such as marking a document request or court reservation Expired, aren't recorded.
 
 Audit log entries can't be edited or deleted in the portal. They stay even after the admin's account is deleted, with "(Deleted)" after the admin's name.
 
@@ -2092,10 +2195,10 @@ Each entry has a **Category**, what the change was about, and an **Action**, wha
 
 | Category | What's recorded |
 |---|---|
-| Document Request | Status changes, and deletions by admins |
-| Complaint | Status changes, and deletions by admins |
-| Court Reservation | Status changes, and deletions by admins |
-| Community Hub | Status changes, admins' edits to their own businesses, and deletions by admins |
+| Document Request | Encoded walk-in requests, status changes, excess refunds, and deletions by admins |
+| Complaint | Encoded walk-in complaints, status changes, and deletions by admins |
+| Court Reservation | Encoded walk-in reservations, status changes, excess refunds, and deletions by admins |
+| Community Hub | Encoded walk-in businesses, status changes, admins' edits, and deletions by admins |
 | Ayuda Distribution | Creating, editing, publishing, completing and cancelling ayuda programs, deleting drafts, changes to a masterlist, releases and undone releases, reissued stubs, and reminders |
 | News & Announcements | Posting, editing and deleting news posts, and deleting other users' comments on them |
 | Transparency | Posting, editing and deleting transparency projects, and deleting other users' comments on them |
@@ -2104,7 +2207,7 @@ Each entry has a **Category**, what the change was about, and an **Action**, wha
 | AI Knowledge Base | Adding and removing knowledge base documents. Older entries, from when each upload replaced the previous document, have the action Replaced |
 | User | Role changes, bans and unbans, account deletions, and erasing a deleted user's data |
 
-The actions are Created, Updated, Deleted, Status Changed, Reordered, Replaced, Released, Reissued, Role Changed, Banned, Unbanned and Data Deleted.
+The actions are Created, Updated, Deleted, Status Changed, Reordered, Replaced, Excess Refunded, Released, Reissued, Role Changed, Banned, Unbanned and Data Deleted.
 
 Each entry's **Details** is a one-line description that names the record, for example:
 
@@ -2167,12 +2270,12 @@ Admins have their own AI Assistant in the Barangay Maduya Portal, with these abi
 - **Writing:** drafts of announcements, replies to residents and rejection reasons. For example: "Basahin mo ang CP-1 at i-draft mo ng reply." Check the draft and fill in the details in [brackets].
 - **Doing some tasks for you**, after you confirm (see Letting the AI Assistant do admin tasks).
 - **The Audit Logs:** who posted, added, changed, reviewed or deleted something and when, what an admin did on a day, and how many changes of a kind were made in a period. For example: "Sino ang nag-reject ng DR-12?", "Sino ang nag-post ng announcement tungkol sa brownout?", "Ano ang mga binago ko kahapon?", "Who changed the clearance fees?" or "Ilang complaint ang na-resolve ngayong linggo?". The assistant counts the matching changes for you, and its answers give who did each change, when, and the values before and after.
-- **Admin forms:** Create an Ayuda Program, Create a News Post, Add a Transparency Project, Add a Barangay Official, Add an SK Official, Reserve the Court and Submit a Business, filled in from your message. For example, "Add Juan dela Cruz as a kagawad" opens the Add Official form with the name and position filled in.
+- **Admin forms:** Create an Ayuda Program, Create a News Post, Add a Transparency Project, Add a Barangay Official, Add an SK Official, Reserve the Court, and the **Encode Walk-in** forms for a document request, complaint, court reservation or business. Most are filled in from your message, but the Encode Walk-in forms open blank, because you choose the resident first. For example, "Add Juan dela Cruz as a kagawad" opens the Add Official form with the name and position filled in.
 - **Pages:** for example, "Gusto kong palitan ang clearance fees" shows a button to Barangay Settings, "Patingin ng analytics" shows a button to the Analytics page, and for Super Admins, "Pakita yung audit logs page" shows a button to the Audit Logs page.
 
 Like the residents' assistant, it ends its reply with these buttons (see Buttons in the AI Assistant's replies in the residents' AI Assistant chapter). It shows up to 3 record buttons per reply, and when an answer covers more submissions than that, it tells you to open them from their page instead.
 
-The admin assistant doesn't open residents' forms, such as document requests or the complaint form, because admin accounts don't submit those.
+The admin assistant doesn't open residents' forms, such as document requests or the complaint form, because admin accounts don't submit those. For a resident at the Barangay Hall, it opens the Encode Walk-in form instead.
 
 What the assistant can see in the Audit Logs depends on your role, the same as in the portal:
 
@@ -2202,7 +2305,7 @@ Before you click the card's button:
 
 These changes are recorded in the Audit Logs under your name, the same as when you make them on the pages.
 
-Do these on their own pages, since the assistant can't: deleting records, changing user roles, changing Barangay Settings or the list of officials, sending a soft copy, setting a reservation to Refunded, and releasing ayuda, since you need to check the claimant's ID. It opens the right page for you.
+Do these on their own pages, since the assistant can't: deleting records, changing user roles, changing Barangay Settings or the list of officials, sending a soft copy, setting a reservation to Refunded, recording an excess refund, and releasing ayuda, since you need to check the claimant's ID. It opens the right page for you.
 
 ## Example questions for admins
 
@@ -2295,9 +2398,9 @@ Tips for knowledge base documents that work well:
 
 ## Who can delete a submission, and when
 
-- **Document request:** the requester while it's Pending; admins at any status.
-- **Complaint:** the complainant while it's Pending and no other residents follow it; admins at any status.
-- **Court reservation:** the requester while it's Pending; admins at any status.
+- **Document request:** the requester while it's Pending, unless an admin encoded it for them; admins at any status.
+- **Complaint:** the complainant while it's Pending and no other residents follow it, unless an admin encoded it for them; admins at any status.
+- **Court reservation:** the requester while it's Pending, unless an admin encoded it for them; admins at any status.
 - **Community Hub business:** the owner at any status; admins at any status.
 
 When an admin deletes a resident's submission, the resident (and, for a complaint, its followers) gets a notification that it was deleted.
@@ -2307,7 +2410,8 @@ When an admin deletes a resident's submission, the resident (and, for a complain
 - **Document request:** the requester while it's **Pending**. Once the barangay starts processing it (Processing or later), it can't be edited. Admins can't edit document requests.
 - **Complaint:** the complainant while it's **Pending**. A complaint a resident only follows is read-only. Admins can't edit complaints.
 - **Court reservation:** the requester while it's **Pending**. In any other status, it can't be edited. Admins can't edit residents' reservations, and an admin's own reservation is approved automatically, so it can't be edited unless it's set back to Pending.
-- **Community Hub business:** the owner at any status. Admins can't edit residents' businesses.
+- **Community Hub business:** the owner at any status. Admins can't edit residents' businesses, except an encoded one whose owner has no portal account.
+- **Walk-in submissions:** a document request, complaint or court reservation that an admin encoded for a resident can't be edited by anyone. The resident can ask the barangay to delete it and encode a new one.
 
 To edit a submission, open its actions menu on the page where it is listed and choose **Edit request**, **Edit complaint**, **Edit reservation** or, for a business, **Edit**. Then change the details and click **Save Changes**. Editing a complaint makes the portal assign its category and priority again. When a resident edits a Community Hub business, it goes back to Pending for the barangay to review again. Editing and deleting are separate actions: a Pending submission can be edited or deleted, and the delete rules are in the previous section.
 
@@ -2368,6 +2472,7 @@ In an ayuda program's masterlist, the search box accepts the whole stub number, 
 | Official | Photo | Yes | 1 | Images |
 | Admin replies (pickup, rejection, resolution, dismissal) | Attachments | No | 5 | Images, documents |
 | Refund of a court reservation | Refund Receipt | Yes | 1 | Images, documents |
+| Excess refund of a document request or court reservation (admins) | Refund Receipt | Yes | 1 | Images, documents |
 | Release Ayuda (admins) | Authorization Documents | For a representative | 3 | Images, documents |
 | AI Assistant Knowledge Base (Barangay Settings) | Knowledge base documents | No | No limit | PDF only, up to 15 MB each |
 | Barangay Settings | Registry of Barangay Inhabitants and Migrants (RBIM) | No | 1 | Excel (.xls, .xlsx), up to 15 MB |
@@ -2375,6 +2480,8 @@ In an ayuda program's masterlist, the search box accepts the whole stub number, 
 ## File size and type limits
 
 Uploads in the Barangay Maduya Portal can be images up to 15 MB each, videos up to 100 MB each, and documents up to 15 MB each, depending on what the field accepts. Valid ID photos must be JPG, PNG or WebP images. Accepted document types are PDF (.pdf), Word (.doc, .docx), Excel (.xls, .xlsx), PowerPoint (.ppt, .pptx) and plain text (.txt). If a file is too large, isn't a supported type, or there are more files than the field allows, the portal shows a message and doesn't add it.
+
+For a submission that an admin encodes for a walk-in resident, only the GCash receipt is required, and only when the resident pays by GCash. All its other uploads are optional.
 
 ## Other form limits
 
@@ -2453,7 +2560,7 @@ These values come from the RBIM and are read-only for residents. These are sourc
 ## Audit log options
 
 - **Audit log categories:** Document Request, Complaint, Court Reservation, Community Hub, Ayuda Distribution, News & Announcements, Transparency, Officials, Barangay Settings, AI Knowledge Base, User.
-- **Audit log actions:** Created, Updated, Deleted, Status Changed, Reordered, Replaced, Released, Reissued, Role Changed, Banned, Unbanned, Data Deleted.
+- **Audit log actions:** Created, Updated, Deleted, Status Changed, Reordered, Replaced, Excess Refunded, Released, Reissued, Role Changed, Banned, Unbanned, Data Deleted.
 
 # Frequently Asked Questions and Troubleshooting
 
@@ -2578,6 +2685,10 @@ Pay with GCash. Send the amount to the barangay's GCash number shown on the form
 ### Why won't the form accept my GCash receipt? (Bakit ayaw tanggapin ang resibo ko?)
 
 The form shows the reason below the receipt. The portal refuses a receipt if it can't read the amount or reference number, if the amount is less than the amount due, if the money was sent to someone other than the barangay's GCash account, if the receipt doesn't show who the money was sent to, or if the receipt was already used for another request or reservation. Upload a clear screenshot of the whole receipt. If you sent the money to the wrong number, the barangay didn't receive it, so contact GCash or your bank about that payment. If your receipt is correct and still isn't accepted, contact the barangay.
+
+### I paid more than the amount due. Can I get the excess back? (Sobra ang nabayad ko, maibabalik ba?)
+
+The barangay can send the excess back outside the portal, for example through GCash. Your document request or court reservation isn't cancelled, and its status stays the same. When the barangay records the refund, you get a notification, and the amount and receipt are in the **Excess Payment Refunded** box in Submission Info. If you haven't received it, contact the barangay using the hotlines or email shown on the public website.
 
 ### My GCash receipt hides part of the number and name. Is that a problem?
 
@@ -2791,6 +2902,22 @@ Its reserved time has already passed, or it overlaps another approved reservatio
 
 The submission changed while you had it open: the resident edited or deleted it, or another admin set its status first. Check the submission again, then set its status if it still needs one.
 
+### How do I submit a request for a resident who has no account? (Paano mag-encode para sa walk-in?)
+
+Click **Encode Walk-in** on the admin Document Request, Complaint, Court Reservation or Community Hub page, search for the resident in the RBIM, and fill in the form. See the Encoding Walk-in Submissions chapter.
+
+### Can I encode a request that was already processed or claimed?
+
+Yes. In the Encode Walk-in form, set the **Status** to what it already is, such as **Claimed** for a document the resident already has or **Resolved** for a complaint that was settled. See the Encoding Walk-in Submissions chapter.
+
+### Why can't I find a walk-in resident to encode for?
+
+They aren't in the RBIM, or their name is spelled differently there. Try only their last name. If they aren't listed, add them to the RBIM workbook and upload the complete file again in Barangay Settings.
+
+### How do I add a business as an admin? Where is the Add Business button?
+
+Use **Encode Walk-in** on the Community Hub page and choose the owner from the RBIM. Choose yourself if it's your own business. The **Add Business** button is only for residents.
+
 ## Managing ayuda as an admin
 
 ### Why can't I publish my ayuda program?
@@ -2810,6 +2937,18 @@ Open the actions menu on their row, choose **Undo release**, and enter the reaso
 Only drafts can be deleted. A published ayuda program is a record of who received ayuda, so it can only be completed or cancelled.
 
 ## Walk-in services at the Barangay Hall
+
+### Can the barangay submit a request for me if I don't have an account? (Wala akong account, puwede ba akong pumunta na lang sa barangay?)
+
+Yes. Go to the Barangay Hall, and the staff can submit a document request, complaint, court reservation or business for you in the portal, as long as you're in the barangay's list of residents (RBIM). You can pay in cash or by GCash. Without an account, you won't get notifications, so ask the staff when to come back and keep your reference number.
+
+### Why can't I edit or delete a submission the barangay encoded for me?
+
+The barangay's staff recorded its details and payment, so only they can delete it. If something is wrong, contact the Barangay Hall. This applies to document requests, complaints and court reservations. You can still edit or delete an encoded business.
+
+### I made an account after going to the Barangay Hall. Where are my earlier requests?
+
+Submissions that the staff encoded before you had a verified account aren't added to your account. Ask the Barangay Hall about them using their reference numbers.
 
 ### What do I need to bring to the Barangay Hall? (Ano ang dadalhin sa barangay?)
 
@@ -2929,6 +3068,7 @@ Check the file's size and type: images up to 15 MB, videos up to 100 MB, documen
 - **Certificate of No Objection:** a statement that the barangay has no objection to a specific activity, such as construction, an event or a business permit application.
 - **Certificate of Residency:** confirmation that a person currently lives in the barangay.
 - **Community Hub:** the portal's directory of verified local businesses.
+- **Encode Walk-in:** the admins' button for submitting a document request, complaint, court reservation or business for a resident who came to the Barangay Hall, chosen from the RBIM.
 - **Expired:** the status of a Pickup at Barangay Hall request that stayed Ready for Pickup for seven days, or of a court reservation that was still Pending when its date passed.
 - **Free certification:** a Barangay Clearance or Additional Transactions certification with no payment, for PWDs, Senior Citizens, 4Ps beneficiaries, Solo Parents and Pregnant Women who upload proof of eligibility.
 - **GCash:** the mobile wallet used to pay for paid Barangay Clearances, Additional Transactions and court reservations.
@@ -2938,6 +3078,7 @@ Check the file's size and type: images up to 15 MB, videos up to 100 MB, documen
 - **Knowledge Base:** the PDF reference documents admins upload in Barangay Settings for the AI Assistant to answer questions from.
 - **Masterlist:** the list of beneficiaries of an ayuda program, made by admins from the RBIM.
 - **MSWDO:** the local government's social welfare office, which handles Solo Parent IDs and helps with VAWC cases.
+- **Official receipt number:** the number on the receipt the barangay issues for a cash payment, recorded when an admin encodes a walk-in submission.
 - **Online Soft Copy:** a digital copy of a requested document, received through the request's Submission Info.
 - **PAO (Public Attorney's Office):** the government office that provides free legal assistance; a free Barangay Clearance purpose.
 - **Phone notifications:** alerts on a resident's phone or computer for each of their notifications, turned on separately on each device from the Notifications page.
@@ -2955,6 +3096,7 @@ Check the file's size and type: images up to 15 MB, videos up to 100 MB, documen
 - **Stub number:** the code used to claim ayuda, such as AYD-3-12. It can be used only once.
 - **Submission Info:** the window with all details, status and the barangay's reply for one submission.
 - **Super Admin:** an admin who can also manage roles, delete accounts and user data, edit or delete any admin's posts, and view every admin's changes in the Audit Logs.
+- **Walk-in:** a resident who comes to the Barangay Hall in person. In the portal, a submission with a Walk-in badge was encoded by an admin for that resident.
 - **Unverified:** the status of a resident profile that doesn't match the RBIM. The resident can't send new submissions, and is sent to the Verify your resident identity page instead of the portal.
 - **VAWC:** violence against women and their children. It's reported in person at the Barangay VAW Desk or to the police, not on the portal's Complaint page.
 - **Verified:** the status of a resident profile that matches the RBIM, or of a Community Hub business the barangay approved, making it visible in the directory.

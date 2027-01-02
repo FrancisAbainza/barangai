@@ -18,7 +18,7 @@ If they choose **Others**, the form asks for a custom category ([business-form.t
 const [open, setOpen] = useDialogParam("submit-business");
 ```
 
-The dialog is on the Community Hub page for both roles ([page.tsx:23](../../src/app/portal/community-hub/page.tsx#L23)). Its open state lives in the URL as `?dialog=submit-business`, like the other services' forms, so the AI assistant can link to it.
+The dialog is on the Community Hub page for residents only, since admins use **Encode Walk-in** ([page.tsx:23](../../src/app/portal/community-hub/page.tsx#L23)). Its open state lives in the URL as `?dialog=submit-business`, like the other services' forms, so the AI assistant can link to it.
 
 **2.** [create-business-dialog.tsx:25-29](../../src/components/community-hub/dialogs/create-business-dialog.tsx#L25-L29) and [line 67](../../src/components/community-hub/dialogs/create-business-dialog.tsx#L67)
 
@@ -26,13 +26,13 @@ The dialog is on the Community Hub page for both roles ([page.tsx:23](../../src/
 const { data: residentProfile, isLoading: isResidentProfileLoading } = useQuery({
   queryKey: ["resident-profile", user?.id],
   queryFn: () => getResidentProfile(user!.id),
-  enabled: !!user?.id && !isAdmin,
+  enabled: !!user?.id,
 });
 // …
-const canSubmit = isAdmin || (!isResidentProfileLoading && !!residentProfile);
+const canSubmit = !isResidentProfileLoading && !!residentProfile;
 ```
 
-Residents need a saved profile (Resident Credentials) to submit, and admins don't. Everyone who can enter the portal has one, so this only matters while it's loading. Without one, the **Add Business** button is disabled (line 73) with a link to fill them in (lines 78-85), and line 70 keeps the dialog shut even on a `?dialog=` link. `createBusiness` doesn't check this (step 8).
+Residents need a saved profile (Resident Credentials) to submit. Everyone who can enter the portal has one, so this only matters while it's loading. Without one, the **Add Business** button is disabled (line 73) with a link to fill them in (lines 78-85), and line 70 keeps the dialog shut even on a `?dialog=` link. `createBusiness` doesn't check this (step 8).
 
 **3.** [create-business-dialog.tsx:72-77](../../src/components/community-hub/dialogs/create-business-dialog.tsx#L72-L77)
 
@@ -127,11 +127,10 @@ await db.insert(businessesTable).values({
   permit: data.permit,
   location: data.location || null,
   ownerId: userId,
-  ...(isAdmin ? { status: "Verified" as const, handlerId: userId } : {}),
 });
 ```
 
-Saves the business, with the session's user as its owner. A resident's starts as Pending ([schema.ts:351](../../src/db/schema.ts#L351)). An admin's is Verified straight away, with them as its handler. Submitting sends no notification and isn't audit logged.
+Saves the business, with the session's user as its owner. It starts as Pending. Admins are refused, since they use `encodeBusiness`. Submitting sends no notification and isn't audit logged.
 
 ### Back in the browser
 
@@ -407,3 +406,4 @@ Deletes from R2 the photos the owner removed and a permit they replaced, now tha
 - **From the actions menu.** The ⋯ menu in the table and on each card also has **Set status**, even for finished businesses, which have no **Set Status** tab. Rejected opens `RejectBusinessDialog`, with the same form and hook. The other statuses save through the same hook right away, so an outdated table can't overwrite another admin's change. When that leaves Rejected, the hook deletes the rejection's attachments from R2 (`replacedFiles`), but only after the server accepted the change.
 - **Opening a business from a link.** `?business=<id>` opens the details dialog everyone sees, and `?view=<id>` opens the Submission Info with the permit and review status, for the owner and admins. How the AI assistant's `?business=` links open is in [AI assistant](ai-assistant.md#asking-for-the-nearest-business), step 19.
 - **Deleting.** `deleteBusiness` lets the owner delete their business in any status and admins delete any. It deletes the barangay's rejection attachments itself, as `updateBusiness` does when the owner edits, because residents can't delete files that admins uploaded. The browser then deletes the photos and permit. Only an admin's delete notifies the owner and is audit logged.
+- **Encoding a walk-in.** With **Encode Walk-in**, an admin searches the RBIM for the resident in `EncodeWalkInDialog` ([encode-walk-in-dialog.tsx](../../src/components/walk-in/encode-walk-in-dialog.tsx)), then fills in the same form with `isWalkIn`, where the permit is optional. `encodeBusiness` saves it as Verified unless the admin picks another status. Who it belongs to works as in [Document requests](document-requests.md#other-paths). An owner with an account can edit and delete it as usual, without having to add a permit. Admins edit it for an owner without one.

@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { deleteRemovedFiles } from "@/lib/storage";
 import { deleteCourtReservation, type CourtReservationWithRequester } from "@/actions/court-reservations";
+import { isPaid } from "@/lib/pages/court-reservations";
 import type { MediaItem } from "@/components/file-uploader";
 import {
   AlertDialog,
@@ -29,7 +30,7 @@ export default function DeleteCourtReservationDialog({
 }: DeleteCourtReservationDialogProps) {
   const queryClient = useQueryClient();
 
-  const isPaid = reservation.gcashPayment.length > 0 && reservation.status !== "Refunded";
+  const needsRefund = isPaid(reservation) && reservation.status !== "Refunded";
 
   const { mutate: handleDelete, isPending } = useMutation({
     mutationFn: async () => {
@@ -38,6 +39,7 @@ export default function DeleteCourtReservationDialog({
         ...(reservation.gcashPayment as MediaItem[]),
         ...(reservation.rejectionAttachments as MediaItem[]),
         ...(reservation.refundReceipt as MediaItem[]),
+        ...(reservation.excessRefund?.receipt ?? []),
       ], []);
     },
     onSuccess: (cleanupFailed) => {
@@ -60,7 +62,8 @@ export default function DeleteCourtReservationDialog({
           <AlertDialogDescription>
             This will permanently delete this court reservation and all its files. This action cannot be
             undone.
-            {isPaid && " It was already paid, and deleting it also deletes the receipt and doesn't refund the payment."}
+            {needsRefund &&
+              " It was already paid, and deleting it also deletes the payment's record and doesn't refund it."}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

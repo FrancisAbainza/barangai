@@ -21,10 +21,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import MediaLightbox from "@/components/media-lightbox";
 import MediaPreviewList from "@/components/media-preview-list";
 import SetCourtReservationStatus from "@/components/court-reservation/set-court-reservation-status";
+import ExcessRefundDetails from "@/components/excess-refund/excess-refund-details";
 import ReceiptCheckResult from "@/components/receipt-check-result";
 import { useScrollReset } from "@/hooks/use-scroll-reset";
 import { formatPaymentReferenceNumber } from "@/lib/payment-receipt";
 import { isAdminRole } from "@/lib/roles";
+import { isWalkInId } from "@/lib/walk-in-id";
+import { CashPaymentInfo, EncodedByNote, WalkInResidentInfo } from "@/components/walk-in/walk-in-details";
 import { fetchFile } from "@/lib/storage";
 import { getResidentProfile } from "@/actions/resident-profile";
 import { formatResidentialAddress } from "@/lib/resident-address";
@@ -153,6 +156,8 @@ export default function ViewCourtReservationDialog({
               </div>
             )}
 
+            <EncodedByNote encoderName={reservation.encoderName} />
+
             {reservation.handlerName && (
               <div className="flex items-center gap-2 rounded-lg border bg-muted/40 p-3">
                 <UserCog className="size-4 shrink-0 text-primary" />
@@ -183,6 +188,11 @@ export default function ViewCourtReservationDialog({
               <p className="text-sm">{formatFee(Number(reservation.totalAmount))}</p>
             </Field>
 
+            <CashPaymentInfo
+              officialReceiptNumber={reservation.officialReceiptNumber}
+              cashAmount={reservation.cashAmount}
+            />
+
             {gcashPayment.length > 0 && (
               <Field>
                 <FieldLabel>GCash Payment</FieldLabel>
@@ -198,6 +208,8 @@ export default function ViewCourtReservationDialog({
             )}
 
             {isAdmin && gcashPayment.length > 0 && <ReceiptCheckResult issues={reservation.receiptIssues} />}
+
+            <ExcessRefundDetails excessRefund={reservation.excessRefund} />
 
             <Field>
               <FieldLabel>Submission Date</FieldLabel>
@@ -240,7 +252,9 @@ export default function ViewCourtReservationDialog({
           </TabsContent>
 
           <TabsContent value="requester" className="space-y-4 pt-2">
-            {isProfileLoading ? (
+            {isWalkInId(reservation.requesterId) ? (
+              <WalkInResidentInfo id={reservation.requesterId} />
+            ) : isProfileLoading ? (
               <div className="space-y-3">
                 <Skeleton className="h-4 w-full" />
                 <Skeleton className="h-4 w-full" />
@@ -324,14 +338,16 @@ export default function ViewCourtReservationDialog({
               </>
             )}
 
-            <DialogFooter>
-              <Button asChild variant="outline">
-                <Link href={`/portal/profile/${reservation.requesterId}`} target="_blank" rel="noopener">
-                  <UserRound />
-                  View Profile
-                </Link>
-              </Button>
-            </DialogFooter>
+            {!isWalkInId(reservation.requesterId) && (
+              <DialogFooter>
+                <Button asChild variant="outline">
+                  <Link href={`/portal/profile/${reservation.requesterId}`} target="_blank" rel="noopener">
+                    <UserRound />
+                    View Profile
+                  </Link>
+                </Button>
+              </DialogFooter>
+            )}
           </TabsContent>
 
           {canSetStatus && (

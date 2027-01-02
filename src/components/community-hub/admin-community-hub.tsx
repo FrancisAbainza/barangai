@@ -33,6 +33,7 @@ import SubmissionQueueBanner from "@/components/submission-queue-banner";
 import BusinessSubmissionsTable from "@/components/community-hub/business-submissions-table";
 import BusinessGrid from "@/components/community-hub/business-grid";
 import BusinessesMapView from "@/components/community-hub/businesses-map-view";
+import EncodeBusinessDialog from "@/components/community-hub/dialogs/encode-business-dialog";
 import ViewSubmissionDialog from "@/components/community-hub/dialogs/view-submission-dialog";
 import { latestCopy, useReviewQueue } from "@/hooks/use-review-queue";
 import { useViewParam } from "@/hooks/use-view-param";
@@ -229,6 +230,8 @@ export default function AdminCommunityHub() {
                 </SelectContent>
               </Select>
             )}
+
+            <EncodeBusinessDialog />
 
             <Dialog open={filtersOpen} onOpenChange={setFiltersOpen}>
               <DialogTrigger asChild>

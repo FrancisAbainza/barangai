@@ -27,6 +27,7 @@ import {
 import { TRANSPARENCY_CATEGORIES } from "@/schemas/transparency-schema";
 import { BUSINESS_CATEGORIES, BUSINESS_STATUSES, type OperatingHours } from "@/schemas/business-schema";
 import { COURT_RESERVATION_STATUSES } from "@/schemas/court-reservation-schema";
+import type { ExcessRefund } from "@/schemas/excess-refund-schema";
 import {
   AYUDA_BENEFICIARY_STATUSES,
   AYUDA_PROGRAM_STATUSES,
@@ -190,6 +191,35 @@ export const residentProfilesTable = pgTable("resident_profiles", {
 
 export type ResidentProfile = typeof residentProfilesTable.$inferSelect;
 
+// People without an account whom an admin encoded a submission for. `id` ("walkin_…") goes in the
+// submission's requesterId, complainantId or ownerId, in place of a Clerk userId. The details are copied
+// from the RBIM each time one is encoded for them, since its records have no id and every upload replaces
+// them (see src/lib/walk-ins.ts).
+export const walkInResidentsTable = pgTable(
+  "walk_in_residents",
+  {
+    id: varchar({ length: 255 }).primaryKey(),
+    // See getPersonKey in src/lib/pages/ayuda.ts.
+    personKey: text().notNull(),
+    firstName: text().notNull(),
+    middleName: text(),
+    lastName: text().notNull(),
+    extensionName: text(),
+    email: text(),
+    mobileNumber: text(),
+    dateOfBirth: date(),
+    sex: text(),
+    civilStatus: text(),
+    sectorCode: text(),
+    address: text().notNull(),
+    createdAt: timestamp().notNull().defaultNow(),
+    updatedAt: timestamp().notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("walk_in_residents_person_key_idx").on(table.personKey)]
+);
+
+export type WalkInResident = typeof walkInResidentsTable.$inferSelect;
+
 export const officialSectionEnum = pgEnum("official_section", ["barangay", "sk"]);
 
 export const officialsTable = pgTable("officials", {
@@ -231,6 +261,11 @@ export const documentRequestsTable = pgTable(
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
     documentType: documentRequestTypeEnum().notNull(),
     requesterId: varchar({ length: 255 }).notNull(),
+    // The admin who encoded it for a walk-in resident. Null if it was submitted online.
+    encodedBy: varchar({ length: 255 }),
+    // Only set when a walk-in resident paid in cash. One official receipt can cover several submissions.
+    officialReceiptNumber: varchar({ length: 40 }),
+    cashAmount: numeric({ precision: 10, scale: 2 }),
     purpose: varchar({ length: 255 }).notNull(),
     otherPurpose: varchar({ length: 255 }),
     situationDescription: text(),
@@ -240,6 +275,8 @@ export const documentRequestsTable = pgTable(
     // Problems the AI found on the receipt, for admins only. Empty if it found none, and null if it
     // didn't check (see src/lib/receipt-check.ts).
     receiptIssues: json().$type<string[]>(),
+    // The excess of an overpayment that the barangay sent back. The status stays the same.
+    excessRefund: json().$type<ExcessRefund>(),
     supportingDocuments: json().$type<Omit<MediaItem, "file">[]>().notNull().default([]),
     proofOfEligibility: json().$type<Omit<MediaItem, "file">[]>().notNull().default([]),
     eligibleForFreeCertification: boolean().notNull().default(false),
@@ -274,6 +311,8 @@ export const complaintStatusEnum = pgEnum("complaint_status", COMPLAINT_STATUSES
 export const complaintsTable = pgTable("complaints", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
   complainantId: varchar({ length: 255 }).notNull(),
+  // The admin who encoded it for a walk-in resident. Null if it was submitted online.
+  encodedBy: varchar({ length: 255 }),
   subject: varchar({ length: 255 }).notNull(),
   description: text().notNull(),
   location: json().$type<LocationValue>().notNull(),
@@ -384,6 +423,8 @@ export const businessesTable = pgTable("businesses", {
   permit: json().$type<Omit<MediaItem, "file">[]>().notNull().default([]),
   location: json().$type<LocationValue | null>(),
   ownerId: varchar({ length: 255 }).notNull(),
+  // The admin who encoded it for a walk-in resident. Null if it was submitted online.
+  encodedBy: varchar({ length: 255 }),
   status: businessStatusEnum().notNull().default("Pending"),
   handlerId: varchar({ length: 255 }),
   rejectionReason: text(),
@@ -401,6 +442,11 @@ export const courtReservationsTable = pgTable(
   {
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
     requesterId: varchar({ length: 255 }).notNull(),
+    // The admin who encoded it for a walk-in resident. Null if it was submitted online.
+    encodedBy: varchar({ length: 255 }),
+    // Only set when a walk-in resident paid in cash. One official receipt can cover several submissions.
+    officialReceiptNumber: varchar({ length: 40 }),
+    cashAmount: numeric({ precision: 10, scale: 2 }),
     date: date().notNull(),
     // Minutes after midnight (0-1439); the reservation runs for `durationHours` whole hours
     // from there and must end by 10:00 PM (see src/lib/court-reservations.ts).
@@ -414,6 +460,8 @@ export const courtReservationsTable = pgTable(
     // Problems the AI found on the receipt, for admins only. Empty if it found none, and null if it
     // didn't check (see src/lib/receipt-check.ts).
     receiptIssues: json().$type<string[]>(),
+    // The excess of an overpayment that the barangay sent back. The status stays the same.
+    excessRefund: json().$type<ExcessRefund>(),
     // Pending ones become Expired when their date passes (see the expire-court-reservations cron route).
     // An Expired one that was paid waits for an admin to refund it.
     status: courtReservationStatusEnum().notNull().default("Pending"),

@@ -16,7 +16,9 @@ import {
 import { db } from "@/db/config";
 import { businessesTable, type Business } from "@/db/schema";
 import { assertOwnUploads, deleteStoredFiles } from "@/lib/submission-files";
-import { businessFormSchema, type BusinessFormValues } from "@/schemas/business-schema";
+import { resolveWalkInAuthor, WALK_IN_NOT_FOUND_ERROR } from "@/lib/walk-ins";
+import { getBusinessFormSchema, type BusinessFormValues } from "@/schemas/business-schema";
+import { getWalkInStatusError, type WalkInStatus } from "@/schemas/walk-in-schema";
 import type { MediaItem } from "@/components/file-uploader";
 
 type CreateBusinessInput = Omit<BusinessFormValues, "photos" | "permit"> & {
@@ -26,13 +28,53 @@ type CreateBusinessInput = Omit<BusinessFormValues, "photos" | "permit"> & {
 
 export async function createBusiness(input: CreateBusinessInput) {
   const { userId, isAdmin } = await requireSubmitter();
-  const { photos = [], permit, ...data } = businessFormSchema.parse(
+  // Admins add one with encodeBusiness, which records who owns it.
+  if (isAdmin) throw new Error("Forbidden");
+  await insertBusiness(input, userId, { ownerId: userId });
+}
+
+// Saves a business for a resident who came to the barangay hall, chosen from the RBIM by their
+// key (see getPersonKey).
+export async function encodeBusiness(
+  personKey: string,
+  input: CreateBusinessInput,
+  walkInStatus: WalkInStatus<"business">
+) {
+  const userId = await requireAdmin();
+  const statusError = getWalkInStatusError("business", walkInStatus);
+  if (statusError) return { error: statusError };
+  const { status, message } = censorFields(walkInStatus, ["message"]);
+  const author = await resolveWalkInAuthor(personKey);
+  if (!author) return { error: WALK_IN_NOT_FOUND_ERROR };
+
+  const { id, name } = await insertBusiness(input, userId, {
+    ownerId: author.id,
+    encodedBy: userId,
+    status,
+    handlerId: status === "Pending" ? null : userId,
+    rejectionReason: status === "Rejected" ? message : null,
+  });
+  await logAudit({
+    action: "created",
+    entityType: "business",
+    entityId: id,
+    summary: `Encoded ${formatReferenceNumber(id)} "${name}" as ${status} for walk-in resident ${author.name}`,
+  });
+}
+
+// `uploaderId` is who uploaded the files.
+async function insertBusiness(
+  input: CreateBusinessInput,
+  uploaderId: string,
+  owner: Pick<typeof businessesTable.$inferInsert, "ownerId" | "encodedBy" | "status" | "handlerId" | "rejectionReason">
+) {
+  const { photos = [], permit, ...data } = getBusinessFormSchema(!!owner.encodedBy).parse(
     censorFields(input, ["name", "description", "customCategory"])
   );
-  assertOwnUploads(photos, "community-hub/photos", userId);
-  assertOwnUploads(permit, "community-hub/permits", userId);
+  assertOwnUploads(photos, "community-hub/photos", uploaderId);
+  assertOwnUploads(permit, "community-hub/permits", uploaderId);
 
-  await db.insert(businessesTable).values({
+  const [created] = await db.insert(businessesTable).values({
     name: data.name,
     description: data.description,
     category: data.category,
@@ -43,15 +85,16 @@ export async function createBusiness(input: CreateBusinessInput) {
     photos,
     permit,
     location: data.location || null,
-    ownerId: userId,
-    ...(isAdmin ? { status: "Verified" as const, handlerId: userId } : {}),
-  });
+    ...owner,
+  }).returning({ id: businessesTable.id, name: businessesTable.name });
+  return created;
 }
 
 export type BusinessWithOwner = Business & {
   ownerName: string;
   ownerEmail: string;
   handlerName: string | null;
+  encoderName: string | null;
 };
 
 const BUSINESSES_PAGE_SIZE = 20;
@@ -85,7 +128,8 @@ async function fetchBusinessesPage(
   // Owner/handler display info lives in Clerk, not the DB, so batch-fetch and join in memory.
   const uniqueOwnerIds = [...new Set(businesses.map((b) => b.ownerId))];
   const uniqueHandlerIds = [...new Set(businesses.map((b) => b.handlerId).filter((id) => id !== null))];
-  const displayMap = await getUserDisplayInfoMap([...uniqueOwnerIds, ...uniqueHandlerIds]);
+  const encoderIds = businesses.flatMap((b) => b.encodedBy ?? []);
+  const displayMap = await getUserDisplayInfoMap([...uniqueOwnerIds, ...uniqueHandlerIds, ...encoderIds]);
 
   return {
     items: businesses.map((business) => {
@@ -98,6 +142,7 @@ async function fetchBusinessesPage(
         ownerName: info.fullName,
         ownerEmail: info.email,
         handlerName,
+        encoderName: business.encodedBy ? displayMap.get(business.encodedBy)!.fullName : null,
       };
     }),
     nextOffset: businesses.length < BUSINESSES_PAGE_SIZE ? null : offset + businesses.length,
@@ -112,6 +157,8 @@ function hideOwnerDetails(business: BusinessWithOwner): BusinessWithOwner {
     permit: [],
     handlerId: null,
     handlerName: null,
+    encodedBy: null,
+    encoderName: null,
     rejectionReason: null,
     rejectionAttachments: [],
   };
@@ -376,7 +423,7 @@ async function requireBusinessOwnerOrAdmin(id: number) {
 export async function updateBusiness(id: number, input: CreateBusinessInput) {
   await requireSubmitter();
   const { business, userId, isAdmin } = await requireBusinessOwnerOrAdmin(id);
-  const { photos = [], permit, ...data } = businessFormSchema.parse(
+  const { photos = [], permit, ...data } = getBusinessFormSchema(!!business.encodedBy).parse(
     censorFields(input, ["name", "description", "customCategory"])
   );
   assertOwnUploads(photos, "community-hub/photos", userId, business.photos);

@@ -1,20 +1,25 @@
 "use server";
 
-import { auth, clerkClient } from "@clerk/nextjs/server";
+import { auth } from "@clerk/nextjs/server";
 import { getAuthRole, requireAdmin, requireSubmitter } from "@/lib/auth";
 import { getUserDisplayInfo, getUserDisplayInfoMap } from "@/lib/clerk-users";
 import { db } from "@/db/config";
-import { documentRequestsTable, type DocumentRequest } from "@/db/schema";
+import { documentRequestsTable, type BarangaySettings, type DocumentRequest } from "@/db/schema";
 import { and, asc, count, desc, eq, gte, inArray, isNull, like, lte, or, sql } from "drizzle-orm";
-import { notifyDeletion, notifyStatusChange } from "@/lib/notify";
-import { logAudit } from "@/lib/audit";
+import { notifyDeletion, notifyExcessRefund, notifyStatusChange } from "@/lib/notify";
+import { getAuditChanges, logAudit } from "@/lib/audit";
 import { censorFields } from "@/lib/profanity";
 import {
+  canRecordExcessRefund,
+  formatDocumentRequestFee,
   formatReferenceNumber,
   ONLINE_SOFT_COPY_DELIVERY_METHOD,
   PICKUP_DELIVERY_METHOD,
   referenceNumberSearchPattern,
+  defaultPickupMessage,
 } from "@/lib/pages/document-requests";
+import { parseExcessRefund } from "@/lib/excess-refund";
+import type { ExcessRefundFormValues } from "@/schemas/excess-refund-schema";
 import { PAYMENT_REFERENCE_NUMBER_USED_ERROR } from "@/lib/payment-receipt";
 import { findPaymentReferenceUse } from "@/lib/payment-reference-check";
 import { checkReceipt, type PaymentCheckResult } from "@/lib/receipt-check";
@@ -28,16 +33,18 @@ import { getBarangaySettings } from "@/actions/settings";
 import type { MediaItem } from "@/components/file-uploader";
 import type z from "zod";
 import { assertOwnUploads } from "@/lib/submission-files";
-import { additionalTransactionsDocumentRequestFormSchema } from "@/schemas/additional-transactions-document-request-schema";
+import { findSubmitterIds, resolveWalkInAuthor, WALK_IN_NOT_FOUND_ERROR } from "@/lib/walk-ins";
+import { getAdditionalTransactionsDocumentRequestFormSchema } from "@/schemas/additional-transactions-document-request-schema";
 import {
-  clearanceDocumentRequestFormSchema,
+  getClearanceDocumentRequestFormSchema,
   normalizeClearanceRequestValues,
 } from "@/schemas/clearance-document-request-schema";
 import { indigencyDocumentRequestFormSchema } from "@/schemas/indigency-document-request-schema";
-import { medicalAssistanceDocumentRequestFormSchema } from "@/schemas/medical-assistance-document-request-schema";
+import { getMedicalAssistanceDocumentRequestFormSchema } from "@/schemas/medical-assistance-document-request-schema";
 import { noObjectionDocumentRequestFormSchema } from "@/schemas/no-objection-document-request-schema";
 import { residencyDocumentRequestFormSchema } from "@/schemas/residency-document-request-schema";
 import { soloParentDocumentRequestFormSchema } from "@/schemas/solo-parent-document-request-schema";
+import { getWalkInStatusError, type WalkInPayment, type WalkInStatus } from "@/schemas/walk-in-schema";
 import { SOFT_COPY_REQUIRED_ERROR } from "@/schemas/document-request-pickup-schema";
 
 export type CreateDocumentRequestInput = {
@@ -50,17 +57,19 @@ export type CreateDocumentRequestInput = {
   proofOfEligibility?: Omit<MediaItem, "file">[];
   eligibleForFreeCertification?: boolean;
   receiveVia: string;
+  // Only for a walk-in.
+  walkInPayment?: WalkInPayment;
 };
 
-const FORM_SCHEMAS = {
-  "Barangay Clearance": clearanceDocumentRequestFormSchema.transform(normalizeClearanceRequestValues),
-  "Additional Transactions": additionalTransactionsDocumentRequestFormSchema,
+const getFormSchemas = (isWalkIn: boolean) => ({
+  "Barangay Clearance": getClearanceDocumentRequestFormSchema(isWalkIn).transform(normalizeClearanceRequestValues),
+  "Additional Transactions": getAdditionalTransactionsDocumentRequestFormSchema(isWalkIn),
   "Certificate of Residency": residencyDocumentRequestFormSchema,
   "Certificate of No Objection": noObjectionDocumentRequestFormSchema,
   "Certificate of Indigency": indigencyDocumentRequestFormSchema,
   "Solo Parent Certification": soloParentDocumentRequestFormSchema,
-  "Medical / Lab Assistance": medicalAssistanceDocumentRequestFormSchema,
-} satisfies Record<DocumentRequest["documentType"], z.ZodType>;
+  "Medical / Lab Assistance": getMedicalAssistanceDocumentRequestFormSchema(isWalkIn),
+}) satisfies Record<DocumentRequest["documentType"], z.ZodType>;
 
 // Checks a request against its form's schema, since the action can be called without the form. Fields
 // that the document type doesn't have are dropped.
@@ -68,9 +77,14 @@ function parseDocumentRequest(
   documentType: DocumentRequest["documentType"],
   data: UpdateDocumentRequestInput,
   userId: string,
-  saved?: Pick<DocumentRequest, "paymentReceipt" | "supportingDocuments" | "proofOfEligibility">
+  { saved, isWalkIn = false }: {
+    saved?: Pick<DocumentRequest, "paymentReceipt" | "supportingDocuments" | "proofOfEligibility">;
+    isWalkIn?: boolean;
+  } = {}
 ): { error: string } | { values: UpdateDocumentRequestInput } {
-  const result = FORM_SCHEMAS[documentType].safeParse(censorFields(data, ["otherPurpose", "situationDescription"]));
+  const result = getFormSchemas(isWalkIn)[documentType].safeParse(
+    censorFields(data, ["otherPurpose", "situationDescription"])
+  );
   if (!result.success) return { error: `${result.error.issues[0].message}.` };
 
   const values: UpdateDocumentRequestInput = result.data;
@@ -90,6 +104,17 @@ function parseDocumentRequest(
   return { values };
 }
 
+function getAmountDue(
+  data: Pick<UpdateDocumentRequestInput, "purpose" | "eligibleForFreeCertification">,
+  {
+    clearancePurposeFees,
+    additionalTransactionsPurposeFees,
+  }: Pick<BarangaySettings, "clearancePurposeFees" | "additionalTransactionsPurposeFees">
+) {
+  const fees: Record<string, number> = { ...clearancePurposeFees, ...additionalTransactionsPurposeFees };
+  return data.eligibleForFreeCertification ? 0 : fees[data.purpose] ?? 0;
+}
+
 async function checkPayment(
   data: UpdateDocumentRequestInput,
   current?: Pick<DocumentRequest, "id" | "purpose" | "paymentReceipt" | "eligibleForFreeCertification">
@@ -105,14 +130,12 @@ async function checkPayment(
     return {};
   }
 
-  const { clearancePurposeFees, additionalTransactionsPurposeFees, gcashNumber, gcashAccountName } =
-    await getBarangaySettings();
-  const fees: Record<string, number> = { ...clearancePurposeFees, ...additionalTransactionsPurposeFees };
+  const settings = await getBarangaySettings();
   return checkReceipt({
     receipt,
-    amountDue: data.eligibleForFreeCertification ? 0 : fees[data.purpose] ?? 0,
-    gcashNumber,
-    gcashAccountName,
+    amountDue: getAmountDue(data, settings),
+    gcashNumber: settings.gcashNumber,
+    gcashAccountName: settings.gcashAccountName,
     current: current && { type: "document-request", id: current.id },
   });
 }
@@ -148,6 +171,77 @@ export async function createDocumentRequest({ documentType, ...input }: CreateDo
   if (!created) return { error: PAYMENT_REFERENCE_NUMBER_USED_ERROR };
 }
 
+// Saves a request for a resident who came to the barangay hall, chosen from the RBIM by their key (see
+// getPersonKey). It's always picked up there, and can also be paid in cash or when it's claimed. It can be
+// saved with the status it already has.
+export async function encodeDocumentRequest(
+  personKey: string,
+  { documentType, ...input }: CreateDocumentRequestInput,
+  walkInStatus: WalkInStatus<"document-request">
+) {
+  const userId = await requireAdmin();
+  const statusError = getWalkInStatusError("document-request", walkInStatus);
+  if (statusError) return { error: statusError };
+  const { status, message } = censorFields(walkInStatus, ["message"]);
+  const parsed = parseDocumentRequest(
+    documentType,
+    { ...input, receiveVia: PICKUP_DELIVERY_METHOD },
+    userId,
+    { isWalkIn: true }
+  );
+  if ("error" in parsed) return { error: parsed.error };
+  const data = parsed.values;
+
+  const amountDue = getAmountDue(data, await getBarangaySettings());
+  const method = amountDue > 0 ? data.walkInPayment?.method : undefined;
+  if (status === "Claimed" && method === "Pay when claiming") {
+    return { error: "A claimed request has already been paid. Select Cash or GCash." };
+  }
+  const paymentReceipt = method === "GCash" ? data.paymentReceipt ?? [] : [];
+  const payment = await checkPayment({ ...data, paymentReceipt });
+  if ("error" in payment) return { error: payment.error };
+
+  const author = await resolveWalkInAuthor(personKey);
+  if (!author) return { error: WALK_IN_NOT_FOUND_ERROR };
+
+  const [created] = await db
+    .insert(documentRequestsTable)
+    .values({
+      documentType,
+      requesterId: author.id,
+      encodedBy: userId,
+      purpose: data.purpose,
+      otherPurpose: data.otherPurpose,
+      situationDescription: data.situationDescription,
+      paymentReceipt,
+      ...payment,
+      ...(method === "Cash"
+        ? { officialReceiptNumber: data.walkInPayment!.officialReceiptNumber, cashAmount: amountDue.toString() }
+        : {}),
+      supportingDocuments: data.supportingDocuments ?? [],
+      proofOfEligibility: data.eligibleForFreeCertification ? data.proofOfEligibility ?? [] : [],
+      eligibleForFreeCertification: data.eligibleForFreeCertification ?? false,
+      receiveVia: data.receiveVia,
+      status,
+      handlerId: status === "Pending" ? null : userId,
+      readyForPickupAt: status === "Ready for Pickup" ? new Date() : null,
+      claimedAt: status === "Claimed" ? new Date() : null,
+      pickupMessage:
+        status === "Ready for Pickup" ? defaultPickupMessage({ documentType, receiveVia: data.receiveVia }) : null,
+      rejectionReason: status === "Rejected" ? message : null,
+    })
+    .onConflictDoNothing()
+    .returning({ id: documentRequestsTable.id });
+  if (!created) return { error: PAYMENT_REFERENCE_NUMBER_USED_ERROR };
+
+  await logAudit({
+    action: "created",
+    entityType: "document-request",
+    entityId: created.id,
+    summary: `Encoded ${formatReferenceNumber(created.id)} (${documentType}) as ${status} for walk-in resident ${author.name}`,
+  });
+}
+
 export type UpdateDocumentRequestInput = Omit<CreateDocumentRequestInput, "documentType">;
 
 export async function updateDocumentRequest(id: number, input: UpdateDocumentRequestInput) {
@@ -167,13 +261,17 @@ export async function updateDocumentRequest(id: number, input: UpdateDocumentReq
       and(
         eq(documentRequestsTable.id, id),
         eq(documentRequestsTable.requesterId, userId),
+        // Staff recorded the details and payment of an encoded one.
+        isNull(documentRequestsTable.encodedBy),
+        // Part of the payment was already returned.
+        isNull(documentRequestsTable.excessRefund),
         eq(documentRequestsTable.status, "Pending")
       )
     );
 
   if (!request) return { error: "This request can no longer be edited." };
 
-  const parsed = parseDocumentRequest(request.documentType, input, userId, request);
+  const parsed = parseDocumentRequest(request.documentType, input, userId, { saved: request });
   if ("error" in parsed) return { error: parsed.error };
   const data = parsed.values;
 
@@ -198,6 +296,10 @@ export async function updateDocumentRequest(id: number, input: UpdateDocumentReq
       and(
         eq(documentRequestsTable.id, id),
         eq(documentRequestsTable.requesterId, userId),
+        // Staff recorded the details and payment of an encoded one.
+        isNull(documentRequestsTable.encodedBy),
+        // Part of the payment was already returned.
+        isNull(documentRequestsTable.excessRefund),
         eq(documentRequestsTable.status, "Pending")
       )
     )
@@ -212,6 +314,7 @@ export type DocumentRequestWithRequester = DocumentRequest & {
   requesterName: string;
   requesterEmail: string;
   handlerName: string | null;
+  encoderName: string | null;
 };
 
 const MY_DOCUMENT_REQUESTS_PAGE_SIZE = 10;
@@ -249,7 +352,8 @@ async function fetchDocumentRequestsPage(
   // Also tolerates a since-deleted Clerk user when every row shares one requester id.
   const uniqueRequesterIds = [...new Set(requests.map((r) => r.requesterId))];
   const uniqueHandlerIds = [...new Set(requests.map((r) => r.handlerId).filter((id) => id !== null))];
-  const displayMap = await getUserDisplayInfoMap([...uniqueRequesterIds, ...uniqueHandlerIds]);
+  const encoderIds = requests.flatMap((r) => r.encodedBy ?? []);
+  const displayMap = await getUserDisplayInfoMap([...uniqueRequesterIds, ...uniqueHandlerIds, ...encoderIds]);
 
   return {
     items: requests.map((request) => {
@@ -263,6 +367,7 @@ async function fetchDocumentRequestsPage(
         requesterName: info.fullName,
         requesterEmail: info.email,
         handlerName,
+        encoderName: request.encodedBy ? displayMap.get(request.encodedBy)!.fullName : null,
       };
     }),
     nextOffset: requests.length < pageSize ? null : offset + requests.length,
@@ -333,7 +438,6 @@ export async function getDocumentRequests({
 } = {}): Promise<DocumentRequestsPage> {
   const adminId = await requireAdmin();
 
-  const client = await clerkClient();
   const conditions = [];
 
   if (handledByMe) {
@@ -358,19 +462,14 @@ export async function getDocumentRequests({
 
   const trimmedSearch = search?.trim();
   if (trimmedSearch) {
-    // Requester name/email lives in Clerk, not the DB, so match it there and filter
-    // the DB query down to the matched requester IDs. A reference number matches its request's id.
-    const { data: matchedUsers } = await client.users.getUserList({ query: trimmedSearch, limit: 100 });
+    // Requesters' names and emails aren't in this table, so filter down to the matched requester IDs.
+    // A reference number matches its request's id.
+    const matchedIds = await findSubmitterIds(trimmedSearch);
     const referencePattern = referenceNumberSearchPattern(trimmedSearch);
 
     const searchConditions = [];
-    if (matchedUsers.length > 0) {
-      searchConditions.push(
-        inArray(
-          documentRequestsTable.requesterId,
-          matchedUsers.map((u) => u.id)
-        )
-      );
+    if (matchedIds.length > 0) {
+      searchConditions.push(inArray(documentRequestsTable.requesterId, matchedIds));
     }
     if (referencePattern !== null) {
       searchConditions.push(like(sql`${documentRequestsTable.id}::text`, referencePattern));
@@ -413,6 +512,63 @@ export async function getDocumentRequestQueue(
   return buildReviewQueue({ total, rows, seenIds, getById: getDocumentRequestById });
 }
 
+// Saves that the excess of an overpayment was sent back, or corrects what was saved. The status stays the same.
+export async function recordDocumentRequestExcessRefund(
+  id: number,
+  input: ExcessRefundFormValues,
+  seenRefundedAt: string | null
+) {
+  const adminId = await requireAdmin();
+
+  const [existing] = await db.select().from(documentRequestsTable).where(eq(documentRequestsTable.id, id));
+  if (!existing) return { error: "This request was deleted, so a refund can't be recorded." };
+  if (!canRecordExcessRefund(existing)) {
+    return { error: `An excess refund can't be recorded for this request while it's ${existing.status}.` };
+  }
+
+  const parsed = parseExcessRefund(input, {
+    saved: existing.excessRefund,
+    seenRefundedAt,
+    prefix: "document-requests/refund-receipts",
+    adminId,
+  });
+  if ("error" in parsed) return { error: parsed.error };
+  const { excessRefund } = parsed;
+
+  const updated = await db
+    .update(documentRequestsTable)
+    .set({ excessRefund })
+    .where(and(eq(documentRequestsTable.id, id), eq(documentRequestsTable.status, existing.status)))
+    .returning({ id: documentRequestsTable.id });
+  if (updated.length === 0) return { error: CHANGED_WHILE_SAVING_ERROR };
+
+  const previousAmount = existing.excessRefund && formatDocumentRequestFee(existing.excessRefund.amount);
+  const amount = formatDocumentRequestFee(excessRefund.amount);
+  // Not for a correction that only changes the receipt or the note.
+  if (amount !== previousAmount) {
+    await notifyExcessRefund({
+      userId: existing.requesterId,
+      actorId: adminId,
+      type: "document-request",
+      referenceId: id,
+      subject: `${existing.documentType} request`,
+      amount,
+    });
+  }
+
+  await logAudit({
+    action: "excess-refunded",
+    entityType: "document-request",
+    entityId: id,
+    summary: `${previousAmount ? "Edited" : "Recorded"} the excess refund of ${formatReferenceNumber(id)} (${existing.documentType})`,
+    changes: getAuditChanges(
+      { amount: previousAmount, note: existing.excessRefund?.note },
+      { amount, note: excessRefund.note },
+      { amount: "Amount Returned", note: "Note" }
+    ),
+  });
+}
+
 export async function deleteDocumentRequest(id: number) {
   const { userId, isAdmin } = await getAuthRole();
   if (!userId) throw new Error("Unauthorized");
@@ -424,6 +580,7 @@ export async function deleteDocumentRequest(id: number) {
   if (!existing) throw new Error("Document request not found");
   if (existing.requesterId !== userId && !isAdmin) throw new Error("Forbidden");
   if (existing.status !== "Pending" && !isAdmin) throw new Error("Only pending requests can be deleted.");
+  if (existing.encodedBy && !isAdmin) throw new Error("Only the barangay can delete a request it encoded.");
 
   await db.delete(documentRequestsTable).where(eq(documentRequestsTable.id, id));
   await notifyDeletion({

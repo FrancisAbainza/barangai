@@ -19,6 +19,7 @@ const desktop = { width: 1280, height: 800 };
 const tall = { width: 1280, height: 960 };
 const dialog = "[role=dialog]";
 const button = (label) => `[...document.querySelectorAll("button")].find((b) => (b.getAttribute("aria-label") ?? b.textContent).trim().startsWith("${label}")).click()`;
+const typeIn = (selector, text) => `const field = document.querySelector("${selector}"); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(field, "${text}"); field.dispatchEvent(new Event("input", { bubbles: true }))`;
 // Radix tabs react to mousedown, not click.
 const tab = (label) => `[...document.querySelectorAll("[role=tab]")].find((t) => t.textContent.includes("${label}")).dispatchEvent(new MouseEvent("mousedown", { bubbles: true }))`;
 const card = (title) => `[...document.querySelectorAll("[data-slot=card]")].find((c) => c.textContent.startsWith("${title}"))`;
@@ -38,6 +39,7 @@ const SHOTS = {
 
   "admin-home": { path: "admin-home", ...desktop },
   "admin-documents": { path: "admin-documents", ...desktop },
+  "admin-walk-in": { path: "admin-documents&dialog=encode-walk-in-request", wait: 4000, steps: [typeIn("#walk-in-search", "cruz")], clip: dialog, ...desktop },
   "admin-status": { path: "admin-documents&view=31", steps: [tab("Set Status")], clip: dialog, ...desktop },
   "admin-payment": { path: "admin-documents&view=31", clip: dialog, ...desktop },
   "admin-complaint": { path: "admin-complaint", ...desktop },
@@ -125,6 +127,11 @@ try {
     await send("Page.navigate", { url: shot.path === "/" ? "http://localhost:3000/" : `http://localhost:3000/ui-check?screen=${shot.path}` });
     for (let i = 0; i < 80; i++) {
       await sleep(500);
+      // The dev server can answer "Page not found" until it notices the temporary route.
+      if (await evaluate(`document.title.includes("404") || document.body.innerText.includes("Page not found")`).catch(() => false)) {
+        await send("Page.reload");
+        continue;
+      }
       if (await evaluate(`document.readyState === "complete" && !!document.querySelector("main") && !document.querySelector("[data-slot=skeleton]")`).catch(() => false)) break;
     }
     await sleep(shot.wait ?? 1500);

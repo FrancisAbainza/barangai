@@ -3,7 +3,8 @@ import { clerkClient } from "@clerk/nextjs/server";
 import type { User } from "@clerk/nextjs/server";
 import { and, inArray, isNotNull } from "drizzle-orm";
 import { db } from "@/db/config";
-import { userSnapshotsTable } from "@/db/schema";
+import { userSnapshotsTable, walkInResidentsTable } from "@/db/schema";
+import { isWalkInId } from "@/lib/walk-in-id";
 
 export type UserDisplayInfo = {
   fullName: string;
@@ -34,17 +35,40 @@ function toDisplayInfo(user: User): UserDisplayInfo {
   };
 }
 
+async function getClerkUsers(userIds: string[]) {
+  const client = await clerkClient();
+  const { data } = await client.users.getUserList({ userId: userIds, limit: 100 });
+  return data;
+}
+
 // Author/requester/owner display info (name, email, avatar, role) lives in Clerk, not
 // the DB, so every domain action needs the same batch-fetch-and-join-in-memory step.
-// Dedupes IDs so repeated authors/requesters across a page cost one Clerk call.
+// Dedupes IDs so repeated authors/requesters across a page cost one Clerk call. Walk-in residents, who have
+// no Clerk user, come from their own table.
 export async function getUserDisplayInfoMap(userIds: string[]): Promise<Map<string, UserDisplayInfo>> {
   const uniqueIds = [...new Set(userIds)];
   if (uniqueIds.length === 0) return new Map();
 
-  const client = await clerkClient();
-  const { data: users } = await client.users.getUserList({ userId: uniqueIds, limit: 100 });
+  const walkInIds = uniqueIds.filter(isWalkInId);
+  const clerkIds = uniqueIds.filter((id) => !isWalkInId(id));
+
+  const [users, walkIns] = await Promise.all([
+    // Without any ids, Clerk would return everyone.
+    clerkIds.length === 0 ? [] : getClerkUsers(clerkIds),
+    walkInIds.length === 0
+      ? []
+      : db.select().from(walkInResidentsTable).where(inArray(walkInResidentsTable.id, walkInIds)),
+  ]);
 
   const map = new Map(users.map((user) => [user.id, toDisplayInfo(user)]));
+  for (const { id, firstName, lastName, extensionName, email } of walkIns) {
+    map.set(id, {
+      fullName: [firstName, lastName, extensionName].filter(Boolean).join(" "),
+      email: email || "—",
+      imageUrl: "",
+      role: "walk-in",
+    });
+  }
   const missingIds = uniqueIds.filter((userId) => !map.has(userId));
 
   if (missingIds.length > 0) {

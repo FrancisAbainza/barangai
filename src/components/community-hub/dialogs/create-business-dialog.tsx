@@ -13,19 +13,16 @@ import { uploadFile } from "@/lib/storage";
 import { createBusiness } from "@/actions/business";
 import { getResidentProfile } from "@/actions/resident-profile";
 import { useDialogParam, useDialogPrefill } from "@/hooks/use-dialog-param";
-import { isAdminRole } from "@/lib/roles";
 
 export default function CreateBusinessDialog() {
   const [open, setOpen] = useDialogParam("submit-business");
   const prefill = useDialogPrefill("submit-business");
 
   const { user } = useUser();
-  // Admins don't have Resident Credentials, so only residents need them to submit.
-  const isAdmin = isAdminRole(user?.publicMetadata?.role as string | undefined);
   const { data: residentProfile, isLoading: isResidentProfileLoading } = useQuery({
     queryKey: ["resident-profile", user?.id],
     queryFn: () => getResidentProfile(user!.id),
-    enabled: !!user?.id && !isAdmin,
+    enabled: !!user?.id,
   });
 
   const queryClient = useQueryClient();
@@ -64,7 +61,7 @@ export default function CreateBusinessDialog() {
     },
   });
 
-  const canSubmit = isAdmin || (!isResidentProfileLoading && !!residentProfile);
+  const canSubmit = !isResidentProfileLoading && !!residentProfile;
 
   return (
     <Dialog open={open && canSubmit} onOpenChange={setOpen}>

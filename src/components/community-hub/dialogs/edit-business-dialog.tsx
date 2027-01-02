@@ -80,6 +80,7 @@ export default function EditBusinessDialog({ business, open, onOpenChange }: Edi
         </DialogHeader>
 
         <BusinessForm
+          isWalkIn={!!business.encodedBy}
           defaultValues={{
             name: business.name,
             description: business.description,

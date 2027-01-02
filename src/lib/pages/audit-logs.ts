@@ -23,6 +23,7 @@ export const AUDIT_ACTION_LABELS = {
   "status-changed": "Status Changed",
   reordered: "Reordered",
   replaced: "Replaced",
+  "excess-refunded": "Excess Refunded",
   released: "Released",
   reissued: "Reissued",
   "role-changed": "Role Changed",

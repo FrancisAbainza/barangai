@@ -20,7 +20,8 @@ export default function CommunityHubPage() {
         title="Community Hub"
         description="Discover and support local businesses in our business directory."
       >
-        <CreateBusinessDialog />
+        {/* Admins add one with Encode Walk-in. */}
+        {!isAdmin && <CreateBusinessDialog />}
       </PageHeader>
 
       {isAdmin ? <AdminCommunityHub /> : <ResidentCommunityHub />}

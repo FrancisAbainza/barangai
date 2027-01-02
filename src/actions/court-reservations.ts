@@ -1,20 +1,21 @@
 "use server";
 
-import { auth, clerkClient } from "@clerk/nextjs/server";
+import { auth } from "@clerk/nextjs/server";
 import { getAuthRole, requireAdmin, requireSubmitter } from "@/lib/auth";
-import { notifyDeletion, notifyStatusChange } from "@/lib/notify";
+import { notifyDeletion, notifyExcessRefund, notifyStatusChange } from "@/lib/notify";
 import { getUserDisplayInfo, getUserDisplayInfoMap } from "@/lib/clerk-users";
-import { logAudit } from "@/lib/audit";
+import { getAuditChanges, logAudit } from "@/lib/audit";
 import { censorFields } from "@/lib/profanity";
 import { isGuardError, requireInBatch } from "@/lib/batch-guard";
 import { db } from "@/db/config";
 import { courtReservationsTable, type CourtReservation } from "@/db/schema";
-import { and, asc, count, desc, eq, inArray, like, lt, ne, notExists, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, like, lt, ne, notExists, or, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import type { MediaItem } from "@/components/file-uploader";
 import {
   calculateCourtFee,
   canChangeStatus,
+  canRecordExcessRefund,
   FRIDAY_COURT_MESSAGE,
   isFridayCourtReservationDate,
   isBeyondCourtReservationMaxDate,
@@ -30,17 +31,28 @@ import {
   referenceNumberSearchPattern,
   type CourtTimeRange,
 } from "@/lib/pages/court-reservations";
+import { parseExcessRefund } from "@/lib/excess-refund";
+import type { ExcessRefundFormValues } from "@/schemas/excess-refund-schema";
+import { formatDocumentRequestFee } from "@/lib/pages/document-requests";
 import { PAYMENT_REFERENCE_NUMBER_USED_ERROR } from "@/lib/payment-receipt";
 import { awaitingRefundCondition } from "@/lib/awaiting-refund";
 import { findPaymentReferenceUse } from "@/lib/payment-reference-check";
 import { checkReceipt, type PaymentCheckResult } from "@/lib/receipt-check";
 import { assertOwnUploads } from "@/lib/submission-files";
+import { findSubmitterIds, resolveWalkInAuthor, WALK_IN_NOT_FOUND_ERROR } from "@/lib/walk-ins";
 import {
   buildReviewQueue,
   CHANGED_WHILE_SAVING_ERROR,
   getChangedSinceSeenError,
   type ReviewQueue,
 } from "@/lib/review-queue";
+import {
+  getWalkInPaymentError,
+  getWalkInStatusError,
+  walkInPaymentSchema,
+  type WalkInPayment,
+  type WalkInStatus,
+} from "@/schemas/walk-in-schema";
 import { REFUND_RECEIPT_REQUIRED_ERROR } from "@/schemas/court-reservation-refund-schema";
 import { getBarangaySettings } from "@/actions/settings";
 
@@ -202,6 +214,80 @@ export async function createCourtReservation(data: CreateCourtReservationInput) 
   if (created.length === 0) return { error: PAYMENT_REFERENCE_NUMBER_USED_ERROR };
 }
 
+// Saves a reservation for a resident who came to the barangay hall, chosen from the RBIM by
+// their key (see getPersonKey). They pay like other residents, by GCash or in cash.
+export async function encodeCourtReservation(
+  personKey: string,
+  { walkInPayment, ...data }: CreateCourtReservationInput & { walkInPayment?: WalkInPayment },
+  walkInStatus: WalkInStatus<"court-reservation">
+) {
+  const userId = await requireAdmin();
+  const statusError = getWalkInStatusError("court-reservation", walkInStatus);
+  if (statusError) return { error: statusError };
+  const { status } = walkInStatus;
+  data = censorFields(data, ["purpose"]);
+
+  const detailsError = getReservationDetailsError(data);
+  if (detailsError) return { error: detailsError };
+
+  const parsedPayment = walkInPaymentSchema.safeParse(walkInPayment);
+  if (!parsedPayment.success) return { error: `${parsedPayment.error.issues[0].message}.` };
+  const { method, officialReceiptNumber } = parsedPayment.data;
+  if (method === "Pay when claiming") return { error: "A reservation has to be paid first." };
+  const paymentError = getWalkInPaymentError(parsedPayment.data, data.gcashPayment.length > 0);
+  if (paymentError) return { error: `${paymentError.message}.` };
+
+  const gcashPayment = method === "GCash" ? data.gcashPayment : [];
+  assertOwnUploads(gcashPayment, "court-reservations/gcash-payments", userId);
+
+  const settings = await getBarangaySettings();
+  const totalAmount = calculateCourtFee(
+    data.startTime,
+    data.durationHours,
+    settings.courtDayRate,
+    settings.courtNightRate
+  );
+  const payment = await checkReceipt({
+    receipt: gcashPayment[0],
+    amountDue: totalAmount,
+    gcashNumber: settings.gcashNumber,
+    gcashAccountName: settings.gcashAccountName,
+  });
+  if ("error" in payment) return { error: payment.error };
+
+  const author = await resolveWalkInAuthor(personKey);
+  if (!author) return { error: WALK_IN_NOT_FOUND_ERROR };
+
+  const insertReservation = db
+    .insert(courtReservationsTable)
+    .values({
+      requesterId: author.id,
+      encodedBy: userId,
+      date: data.date,
+      startTime: data.startTime,
+      durationHours: data.durationHours,
+      purpose: data.purpose,
+      totalAmount: totalAmount.toString(),
+      gcashPayment,
+      ...payment,
+      ...(method === "Cash" ? { officialReceiptNumber, cashAmount: totalAmount.toString() } : {}),
+      status,
+      handlerId: status === "Pending" ? null : userId,
+    })
+    .onConflictDoNothing()
+    .returning({ id: courtReservationsTable.id });
+  const created = await writeIfTimeIsFree(insertReservation, data);
+  if (created === "taken") return { error: TIME_TAKEN_ERROR };
+  if (created.length === 0) return { error: PAYMENT_REFERENCE_NUMBER_USED_ERROR };
+
+  await logAudit({
+    action: "created",
+    entityType: "court-reservation",
+    entityId: created[0].id,
+    summary: `Encoded ${formatReferenceNumber(created[0].id)} (${formatReservationDate(data.date)}) as ${status} for walk-in resident ${author.name}`,
+  });
+}
+
 export type UpdateCourtReservationInput = CreateCourtReservationInput;
 
 export async function updateCourtReservation(id: number, data: UpdateCourtReservationInput) {
@@ -220,6 +306,10 @@ export async function updateCourtReservation(id: number, data: UpdateCourtReserv
       and(
         eq(courtReservationsTable.id, id),
         eq(courtReservationsTable.requesterId, userId),
+        // Staff recorded the details and payment of an encoded one.
+        isNull(courtReservationsTable.encodedBy),
+        // Part of the payment was already returned.
+        isNull(courtReservationsTable.excessRefund),
         eq(courtReservationsTable.status, "Pending")
       )
     );
@@ -271,6 +361,10 @@ export async function updateCourtReservation(id: number, data: UpdateCourtReserv
       and(
         eq(courtReservationsTable.id, id),
         eq(courtReservationsTable.requesterId, userId),
+        // Staff recorded the details and payment of an encoded one.
+        isNull(courtReservationsTable.encodedBy),
+        // Part of the payment was already returned.
+        isNull(courtReservationsTable.excessRefund),
         eq(courtReservationsTable.status, "Pending")
       )
     )
@@ -287,6 +381,7 @@ export type CourtReservationWithRequester = CourtReservation & {
   requesterName: string;
   requesterEmail: string;
   handlerName: string | null;
+  encoderName: string | null;
 };
 
 const MY_COURT_RESERVATIONS_PAGE_SIZE = 10;
@@ -324,7 +419,8 @@ async function fetchCourtReservationsPage(
   // Also tolerates a since-deleted Clerk user when every row shares one requester id.
   const uniqueRequesterIds = [...new Set(reservations.map((r) => r.requesterId))];
   const uniqueHandlerIds = [...new Set(reservations.map((r) => r.handlerId).filter((id) => id !== null))];
-  const displayMap = await getUserDisplayInfoMap([...uniqueRequesterIds, ...uniqueHandlerIds]);
+  const encoderIds = reservations.flatMap((r) => r.encodedBy ?? []);
+  const displayMap = await getUserDisplayInfoMap([...uniqueRequesterIds, ...uniqueHandlerIds, ...encoderIds]);
 
   return {
     items: reservations.map((reservation) => {
@@ -338,6 +434,7 @@ async function fetchCourtReservationsPage(
         requesterName: info.fullName,
         requesterEmail: info.email,
         handlerName,
+        encoderName: reservation.encodedBy ? displayMap.get(reservation.encodedBy)!.fullName : null,
       };
     }),
     nextOffset: reservations.length < pageSize ? null : offset + reservations.length,
@@ -402,7 +499,6 @@ export async function getCourtReservations({
 } = {}): Promise<CourtReservationsPage> {
   const adminId = await requireAdmin();
 
-  const client = await clerkClient();
   const conditions = [];
 
   if (handledByMe) {
@@ -418,19 +514,14 @@ export async function getCourtReservations({
 
   const trimmedSearch = search?.trim();
   if (trimmedSearch) {
-    // Requester name/email lives in Clerk, not the DB, so match it there and filter
-    // the DB query down to the matched requester IDs. A reference number matches its reservation's id.
-    const { data: matchedUsers } = await client.users.getUserList({ query: trimmedSearch, limit: 100 });
+    // Requesters' names and emails aren't in this table, so filter down to the matched requester IDs.
+    // A reference number matches its reservation's id.
+    const matchedIds = await findSubmitterIds(trimmedSearch);
     const referencePattern = referenceNumberSearchPattern(trimmedSearch);
 
     const searchConditions = [];
-    if (matchedUsers.length > 0) {
-      searchConditions.push(
-        inArray(
-          courtReservationsTable.requesterId,
-          matchedUsers.map((u) => u.id)
-        )
-      );
+    if (matchedIds.length > 0) {
+      searchConditions.push(inArray(courtReservationsTable.requesterId, matchedIds));
     }
     if (referencePattern !== null) {
       searchConditions.push(like(sql`${courtReservationsTable.id}::text`, referencePattern));
@@ -576,6 +667,63 @@ export async function setCourtReservationStatus(
   });
 }
 
+// Saves that the excess of an overpayment was sent back, or corrects what was saved. The status stays the same.
+export async function recordCourtReservationExcessRefund(
+  id: number,
+  input: ExcessRefundFormValues,
+  seenRefundedAt: string | null
+) {
+  const adminId = await requireAdmin();
+
+  const [existing] = await db.select().from(courtReservationsTable).where(eq(courtReservationsTable.id, id));
+  if (!existing) return { error: "This reservation was deleted, so a refund can't be recorded." };
+  if (!canRecordExcessRefund(existing)) {
+    return { error: `An excess refund can't be recorded for this reservation while it's ${existing.status}.` };
+  }
+
+  const parsed = parseExcessRefund(input, {
+    saved: existing.excessRefund,
+    seenRefundedAt,
+    prefix: "court-reservations/refund-receipts",
+    adminId,
+  });
+  if ("error" in parsed) return { error: parsed.error };
+  const { excessRefund } = parsed;
+
+  const updated = await db
+    .update(courtReservationsTable)
+    .set({ excessRefund })
+    .where(and(eq(courtReservationsTable.id, id), eq(courtReservationsTable.status, existing.status)))
+    .returning({ id: courtReservationsTable.id });
+  if (updated.length === 0) return { error: CHANGED_WHILE_SAVING_ERROR };
+
+  const previousAmount = existing.excessRefund && formatDocumentRequestFee(existing.excessRefund.amount);
+  const amount = formatDocumentRequestFee(excessRefund.amount);
+  // Not for a correction that only changes the receipt or the note.
+  if (amount !== previousAmount) {
+    await notifyExcessRefund({
+      userId: existing.requesterId,
+      actorId: adminId,
+      type: "court-reservation",
+      referenceId: id,
+      subject: `court reservation for ${formatReservationDate(existing.date)}`,
+      amount,
+    });
+  }
+
+  await logAudit({
+    action: "excess-refunded",
+    entityType: "court-reservation",
+    entityId: id,
+    summary: `${previousAmount ? "Edited" : "Recorded"} the excess refund of ${formatReferenceNumber(id)} (${formatReservationDate(existing.date)})`,
+    changes: getAuditChanges(
+      { amount: previousAmount, note: existing.excessRefund?.note },
+      { amount, note: excessRefund.note },
+      { amount: "Amount Returned", note: "Note" }
+    ),
+  });
+}
+
 export async function deleteCourtReservation(id: number) {
   const { userId, isAdmin } = await getAuthRole();
   if (!userId) throw new Error("Unauthorized");
@@ -587,6 +735,7 @@ export async function deleteCourtReservation(id: number) {
   if (!existing) throw new Error("Court reservation not found");
   if (existing.requesterId !== userId && !isAdmin) throw new Error("Forbidden");
   if (existing.status !== "Pending" && !isAdmin) throw new Error("Only pending reservations can be deleted.");
+  if (existing.encodedBy && !isAdmin) throw new Error("Only the barangay can delete a reservation it encoded.");
 
   await db.delete(courtReservationsTable).where(eq(courtReservationsTable.id, id));
   await notifyDeletion({

@@ -461,3 +461,7 @@ const insight = (isInsightForThis && generatedInsight) || complaint.aiInsight;
 ```
 
 The dialog shows the new plan straight from the mutation's result, if it's for the complaint that's open (**Skip for now** may have moved on to another one), while `onSuccess` (lines 120-122) refetches the lists so the saved one is there next time. Residents never see it, since the AI Insight tab is only rendered for admins (line 388). A follower's copy of the complaint doesn't have it at all (step 21), but the complainant's own copy does, hidden only by that check.
+
+## Encoding a walk-in
+
+With **Encode Walk-in**, an admin searches the RBIM for the resident in `EncodeWalkInDialog` ([encode-walk-in-dialog.tsx](../../src/components/walk-in/encode-walk-in-dialog.tsx)), then fills in the same form with `isWalkIn`. `encodeComplaint` shares `insertComplaint` with `createComplaint`, so the AI sets its category and priority too. The admin can pick a status other than Pending, with a message for Resolved or a reason for Dismissed. There's no "same issue?" step, since a walk-in resident can't follow a complaint. Who it belongs to works as in [Document requests](document-requests.md#other-paths). A resident with an account can't edit or delete it, and `fetchComplaintsPage` leaves out who encoded it for followers.

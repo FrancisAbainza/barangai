@@ -1,6 +1,6 @@
 "use server";
 
-import { auth, clerkClient } from "@clerk/nextjs/server";
+import { auth } from "@clerk/nextjs/server";
 import { generateObject } from "ai";
 import { and, asc, count, desc, eq, gte, ilike, inArray, isNull, like, lte, ne, notInArray, or, sql } from "drizzle-orm";
 import { getAuthRole, requireAdmin, requireSubmitter } from "@/lib/auth";
@@ -12,6 +12,8 @@ import { textModel, textModelOptions } from "@/lib/openai";
 import { formatReferenceNumber, referenceNumberSearchPattern } from "@/lib/pages/complaints";
 import { distanceInMeters } from "@/lib/geolocation";
 import { assertOwnUploads } from "@/lib/submission-files";
+import { findSubmitterIds, resolveWalkInAuthor, WALK_IN_NOT_FOUND_ERROR } from "@/lib/walk-ins";
+import { getWalkInStatusError, type WalkInStatus } from "@/schemas/walk-in-schema";
 import {
   buildReviewQueue,
   CHANGED_WHILE_SAVING_ERROR,
@@ -113,19 +115,65 @@ export type CreateComplaintInput = {
 
 export async function createComplaint(input: CreateComplaintInput) {
   const { userId } = await requireSubmitter();
+  await insertComplaint(input, userId, { complainantId: userId });
+}
+
+// Files a complaint for a resident who came to the barangay hall, chosen from the RBIM by their key (see
+// getPersonKey).
+export async function encodeComplaint(
+  personKey: string,
+  input: CreateComplaintInput,
+  walkInStatus: WalkInStatus<"complaint">
+) {
+  const userId = await requireAdmin();
+  const statusError = getWalkInStatusError("complaint", walkInStatus);
+  if (statusError) return { error: statusError };
+  const { status, message } = censorFields(walkInStatus, ["message"]);
+  const author = await resolveWalkInAuthor(personKey);
+  if (!author) return { error: WALK_IN_NOT_FOUND_ERROR };
+
+  const { id, subject } = await insertComplaint(input, userId, {
+    complainantId: author.id,
+    encodedBy: userId,
+    status,
+    handlerId: status === "Pending" ? null : userId,
+    resolutionMessage: status === "Resolved" ? message : null,
+    dismissalReason: status === "Dismissed" ? message : null,
+  });
+  await logAudit({
+    action: "created",
+    entityType: "complaint",
+    entityId: id,
+    summary: `Encoded ${formatReferenceNumber(id)} "${subject}" as ${status} for walk-in resident ${author.name}`,
+  });
+}
+
+// `uploaderId` is who uploaded the evidence.
+async function insertComplaint(
+  input: CreateComplaintInput,
+  uploaderId: string,
+  author: Pick<
+    typeof complaintsTable.$inferInsert,
+    "complainantId" | "encodedBy" | "status" | "handlerId" | "resolutionMessage" | "dismissalReason"
+  >
+) {
   const original = complaintFormSchema.parse(input);
   const data = censorFields(original, ["subject", "description"]);
-  assertOwnUploads(data.evidence, "complaints/evidence", userId);
+  assertOwnUploads(data.evidence, "complaints/evidence", uploaderId);
   const insights = (await analyzeComplaint(original)) ?? UNTRIAGED_INSIGHTS;
 
-  await db.insert(complaintsTable).values({
-    complainantId: userId,
-    subject: data.subject,
-    description: data.description,
-    location: data.location,
-    evidence: data.evidence,
-    ...insights,
-  });
+  const [created] = await db
+    .insert(complaintsTable)
+    .values({
+      ...author,
+      subject: data.subject,
+      description: data.description,
+      location: data.location,
+      evidence: data.evidence,
+      ...insights,
+    })
+    .returning({ id: complaintsTable.id, subject: complaintsTable.subject });
+  return created;
 }
 
 export async function updateComplaint(id: number, input: CreateComplaintInput) {
@@ -136,7 +184,14 @@ export async function updateComplaint(id: number, input: CreateComplaintInput) {
   const [existing] = await db
     .select({ evidence: complaintsTable.evidence })
     .from(complaintsTable)
-    .where(and(eq(complaintsTable.id, id), eq(complaintsTable.complainantId, userId)));
+    .where(
+      and(
+        eq(complaintsTable.id, id),
+        eq(complaintsTable.complainantId, userId),
+        // Staff wrote down the details of an encoded one.
+        isNull(complaintsTable.encodedBy)
+      )
+    );
   if (!existing) return { error: "This complaint can no longer be edited." };
   assertOwnUploads(data.evidence, "complaints/evidence", userId, existing.evidence);
 
@@ -158,6 +213,7 @@ export async function updateComplaint(id: number, input: CreateComplaintInput) {
       and(
         eq(complaintsTable.id, id),
         eq(complaintsTable.complainantId, userId),
+        isNull(complaintsTable.encodedBy),
         eq(complaintsTable.status, "Pending")
       )
     )
@@ -179,6 +235,7 @@ export type ComplaintWithComplainant = Complaint & {
   complainantName: string;
   complainantEmail: string;
   handlerName: string | null;
+  encoderName: string | null;
   // Other residents who confirmed it's the same issue as theirs (see `followComplaint`).
   followerCount: number;
   // Filed by another resident and followed by the viewer, so the complainant fields are blank.
@@ -225,7 +282,11 @@ async function fetchComplaintsPage(
   ];
   const uniqueHandlerIds = [...new Set(complaints.map((c) => c.handlerId).filter((id) => id !== null))];
   const [displayMap, followerCounts] = await Promise.all([
-    getUserDisplayInfoMap([...uniqueComplainantIds, ...uniqueHandlerIds]),
+    getUserDisplayInfoMap([
+      ...uniqueComplainantIds,
+      ...uniqueHandlerIds,
+      ...complaints.flatMap((c) => c.encodedBy ?? []),
+    ]),
     db
       .select({ complaintId: complaintFollowersTable.complaintId, count: count() })
       .from(complaintFollowersTable)
@@ -248,6 +309,8 @@ async function fetchComplaintsPage(
           complainantName: "",
           complainantEmail: "",
           aiInsight: null,
+          encodedBy: null,
+          encoderName: null,
           handlerName,
           followerCount,
           isFollowing: true,
@@ -260,6 +323,7 @@ async function fetchComplaintsPage(
         complainantName: info.fullName,
         complainantEmail: info.email,
         handlerName,
+        encoderName: complaint.encodedBy ? displayMap.get(complaint.encodedBy)!.fullName : null,
         followerCount,
         isFollowing: false,
       };
@@ -395,6 +459,7 @@ export async function resolveDuplicateComplaint(id: number, duplicateId: number)
       and(
         eq(complaintsTable.id, id),
         eq(complaintsTable.complainantId, userId),
+        isNull(complaintsTable.encodedBy),
         eq(complaintsTable.status, "Pending")
       )
     );
@@ -423,6 +488,7 @@ export async function resolveDuplicateComplaint(id: number, duplicateId: number)
       and(
         eq(complaintsTable.id, id),
         eq(complaintsTable.complainantId, userId),
+        isNull(complaintsTable.encodedBy),
         eq(complaintsTable.status, "Pending")
       )
     )
@@ -481,7 +547,6 @@ export async function getComplaints({
 } = {}): Promise<ComplaintsPage> {
   const adminId = await requireAdmin();
 
-  const client = await clerkClient();
   const conditions = [];
 
   if (handledByMe) {
@@ -506,14 +571,14 @@ export async function getComplaints({
 
   const trimmedSearch = search?.trim();
   if (trimmedSearch) {
-    // Complainant name/email lives in Clerk, not the DB, so match it there and combine
-    // with a subject search on the DB side. A reference number matches its complaint's id.
-    const { data: matchedUsers } = await client.users.getUserList({ query: trimmedSearch, limit: 100 });
+    // Complainants' names and emails aren't in this table, so combine the matched complainant IDs with a
+    // subject search. A reference number matches its complaint's id.
+    const matchedIds = await findSubmitterIds(trimmedSearch);
     const referencePattern = referenceNumberSearchPattern(trimmedSearch);
 
     const searchConditions = [ilike(complaintsTable.subject, `%${trimmedSearch}%`)];
-    if (matchedUsers.length > 0) {
-      searchConditions.push(inArray(complaintsTable.complainantId, matchedUsers.map((u) => u.id)));
+    if (matchedIds.length > 0) {
+      searchConditions.push(inArray(complaintsTable.complainantId, matchedIds));
     }
     if (referencePattern !== null) {
       searchConditions.push(like(sql`${complaintsTable.id}::text`, referencePattern));
@@ -631,6 +696,7 @@ export async function deleteComplaint(id: number) {
   if (!existing) throw new Error("Complaint not found");
   if (existing.complainantId !== userId && !isAdmin) throw new Error("Forbidden");
   if (existing.status !== "Pending" && !isAdmin) throw new Error("Only pending complaints can be deleted.");
+  if (existing.encodedBy && !isAdmin) throw new Error("Only the barangay can delete a complaint it encoded.");
 
   const followers = await db
     .select({ userId: complaintFollowersTable.userId })

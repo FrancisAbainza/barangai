@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useUser } from "@clerk/nextjs";
-import { ListChecks, MoreHorizontal, Pencil, ScrollText, Trash2 } from "lucide-react";
+import { ListChecks, MoreHorizontal, Pencil, ScrollText, Trash2, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -14,14 +14,15 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { CourtReservationWithRequester } from "@/actions/court-reservations";
+import { recordCourtReservationExcessRefund, type CourtReservationWithRequester } from "@/actions/court-reservations";
 import { courtReservationStatusEnum, type CourtReservation } from "@/db/schema";
-import { canChangeStatus } from "@/lib/pages/court-reservations";
+import { canChangeStatus, canRecordExcessRefund } from "@/lib/pages/court-reservations";
 import { isAdminRole, isSuperAdminRole } from "@/lib/roles";
 import { useSetCourtReservationStatus } from "@/hooks/use-set-court-reservation-status";
 import DeleteCourtReservationDialog from "@/components/court-reservation/dialogs/delete-court-reservation-dialog";
 import RejectCourtReservationDialog from "@/components/court-reservation/dialogs/reject-court-reservation-dialog";
 import RefundCourtReservationDialog from "@/components/court-reservation/dialogs/refund-court-reservation-dialog";
+import RecordExcessRefundDialog from "@/components/excess-refund/record-excess-refund-dialog";
 import RecordAuditLogsDialog from "@/components/audit-logs/record-audit-logs-dialog";
 import EditCourtReservationDialog from "@/components/court-reservation/dialogs/edit-court-reservation-dialog";
 
@@ -37,12 +38,14 @@ export default function CourtReservationActionsMenu({
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [refundOpen, setRefundOpen] = useState(false);
+  const [excessRefundOpen, setExcessRefundOpen] = useState(false);
   const [auditLogsOpen, setAuditLogsOpen] = useState(false);
 
   const { user } = useUser();
   const isAdmin = isAdminRole(user?.publicMetadata?.role as string | undefined);
   const isSuperAdmin = isSuperAdminRole(user?.publicMetadata?.role as string | undefined);
-  const isOwnReservation = reservation.requesterId === user?.id;
+  // Not one that staff encoded for them, whose details and payment the barangay recorded.
+  const isOwnReservation = reservation.requesterId === user?.id && !reservation.encodedBy;
 
   const { saveStatus, isSaving } = useSetCourtReservationStatus(reservation);
 
@@ -107,6 +110,13 @@ export default function CourtReservationActionsMenu({
             </DropdownMenuSub>
           )}
 
+          {isAdmin && canRecordExcessRefund(reservation) && (
+            <DropdownMenuItem onSelect={() => setExcessRefundOpen(true)}>
+              <Undo2 />
+              {reservation.excessRefund ? "Edit excess refund" : "Record excess refund"}
+            </DropdownMenuItem>
+          )}
+
           {(isAdmin || reservation.status === "Pending") && (
             <DropdownMenuItem variant="destructive" onSelect={() => setDeleteOpen(true)}>
               <Trash2 />
@@ -128,6 +138,14 @@ export default function CourtReservationActionsMenu({
         <>
           <RejectCourtReservationDialog reservation={reservation} open={rejectOpen} onOpenChange={setRejectOpen} />
           <RefundCourtReservationDialog reservation={reservation} open={refundOpen} onOpenChange={setRefundOpen} />
+          <RecordExcessRefundDialog
+            submission={reservation}
+            uploadPrefix="court-reservations/refund-receipts"
+            queryKey="court-reservations"
+            record={recordCourtReservationExcessRefund}
+            open={excessRefundOpen}
+            onOpenChange={setExcessRefundOpen}
+          />
         </>
       )}
       {isSuperAdmin && (

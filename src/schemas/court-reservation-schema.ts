@@ -1,5 +1,6 @@
 import z from "zod";
 import type { MediaItem } from "@/components/file-uploader";
+import { getWalkInPaymentError, walkInPaymentSchema } from "@/schemas/walk-in-schema";
 import {
   isPastCourtReservationStartTime,
   FRIDAY_COURT_MESSAGE,
@@ -14,7 +15,8 @@ import {
 
 export const COURT_RESERVATION_STATUSES = ["Pending", "Approved", "Rejected", "Expired", "Refunded"] as const;
 
-export function getCourtReservationFormSchema(isAdmin: boolean) {
+// Admins reserve for free, except when they encode a walk-in, who pays like other residents.
+export function getCourtReservationFormSchema(isAdmin: boolean, isWalkIn = false) {
   return z
     .object({
       date: z.string().min(1, "Please select a date"),
@@ -36,6 +38,18 @@ export function getCourtReservationFormSchema(isAdmin: boolean) {
             .array(z.custom<MediaItem>())
             .min(1, "Upload your GCash payment screenshot")
             .max(1, "Only 1 file is allowed"),
+      // Only for a walk-in.
+      walkInPayment: walkInPaymentSchema.optional(),
+    })
+    .superRefine(({ walkInPayment, gcashPayment }, ctx) => {
+      const error = isWalkIn && getWalkInPaymentError(walkInPayment, gcashPayment.length > 0);
+      if (error) {
+        ctx.addIssue({
+          code: "custom",
+          message: error.message,
+          path: [error.field === "receipt" ? "gcashPayment" : "walkInPayment"],
+        });
+      }
     })
     .refine(
       ({ date }) => !isFridayCourtReservationDate(date),

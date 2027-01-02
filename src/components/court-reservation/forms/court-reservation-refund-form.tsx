@@ -39,14 +39,16 @@ export default function CourtReservationRefundForm({
     defaultValues: { receipt: [], note: "" },
   });
 
+  const isCash = !!reservation.officialReceiptNumber;
   const isCancelling = reservation.status === "Pending" || reservation.status === "Approved";
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
       <fieldset disabled={isSubmitting} className="min-w-0 space-y-4">
         <p className="text-sm text-muted-foreground">
-          Send {formatFee(Number(reservation.totalAmount))} back to the requester first, then upload the receipt here.
-          The portal doesn&apos;t send the money.
+          {isCash
+            ? `Return ${formatFee(Number(reservation.totalAmount))} in cash to the requester first, then upload a photo of the signed refund slip here.`
+            : `Send ${formatFee(Number(reservation.totalAmount))} back to the requester first, then upload the receipt here. The portal doesn't send the money.`}
           {isCancelling && " This also cancels the reservation, so its time can be reserved again."}
         </p>
 

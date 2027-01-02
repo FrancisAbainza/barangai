@@ -4,7 +4,7 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   BUSINESS_CATEGORIES,
-  businessFormSchema,
+  getBusinessFormSchema,
   BusinessFormValues,
   DAYS_OF_WEEK,
 } from "@/schemas/business-schema";
@@ -20,6 +20,8 @@ import TimePicker from "@/components/time-picker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 interface BusinessFormProps {
+  // For a business an admin encoded for a resident who came in person.
+  isWalkIn?: boolean;
   defaultValues?: Partial<BusinessFormValues>;
   onSubmit: (data: BusinessFormValues) => Promise<void>;
   onCancel?: () => void;
@@ -38,14 +40,14 @@ const baseDefaults: BusinessFormValues = {
   location: undefined,
 };
 
-export default function BusinessForm({ defaultValues, onSubmit, onCancel }: BusinessFormProps) {
+export default function BusinessForm({ isWalkIn = false, defaultValues, onSubmit, onCancel }: BusinessFormProps) {
   const {
     register,
     control,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<BusinessFormValues>({
-    resolver: zodResolver(businessFormSchema),
+    resolver: zodResolver(getBusinessFormSchema(isWalkIn)),
     defaultValues: { ...baseDefaults, ...defaultValues },
   });
   const selectedCategory = useWatch({ control, name: "category" });
@@ -242,7 +244,7 @@ export default function BusinessForm({ defaultValues, onSubmit, onCancel }: Busi
             <FileUploadField
               label={
                 <>
-                Business Permit <span className="text-muted-foreground font-normal">(max 1)</span>
+                Business Permit <span className="text-muted-foreground font-normal">({isWalkIn ? "optional, max 1" : "max 1"})</span>
                 </>
               }
               files={field.value}

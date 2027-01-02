@@ -13,6 +13,7 @@ import { getUserDisplayInfoMap } from "@/lib/clerk-users";
 import { DELETED_NOTIFICATION_STATUS, getNotificationHref } from "@/lib/pages/notifications";
 import { sendPushNotifications } from "@/lib/push";
 import { isAdminRole } from "@/lib/roles";
+import { isWalkInId } from "@/lib/walk-in-id";
 
 type NotificationTarget = {
   userId: string;
@@ -28,7 +29,7 @@ type NotificationTarget = {
 // `followerIds` (complaint followers) get "A <subject> you're following <change>." instead.
 // Never sent to the user making the change (admins can submit court reservations and businesses
 // too, and residents can delete their own submissions), or to admins, who can't open
-// /portal/notifications.
+// /portal/notifications, or to walk-in residents, who have no account.
 async function notify(
   { userId, followerIds = [], actorId, type, referenceId, subject }: NotificationTarget,
   status: string,
@@ -40,7 +41,7 @@ async function notify(
       userId: followerId,
       message: `A ${subject} you're following ${change}.`,
     })),
-  ].filter((recipient) => recipient.userId !== actorId);
+  ].filter((recipient) => recipient.userId !== actorId && !isWalkInId(recipient.userId));
 
   await sendToResidents(candidates, { type, referenceId, status });
 }
@@ -76,6 +77,11 @@ export async function notifyStatusChange({
 }: NotificationTarget & { previousStatus: string; status: string }) {
   if (previousStatus === status) return;
   await notify(target, status, `is now ${status}`);
+}
+
+// Called when an admin records that the excess of an overpayment was sent back.
+export async function notifyExcessRefund({ amount, ...target }: NotificationTarget & { amount: string }) {
+  await notify(target, "Excess Refunded", `was overpaid, so the barangay returned the excess ${amount}`);
 }
 
 // Called by the domain delete actions. The submission's earlier notifications are kept, so the

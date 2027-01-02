@@ -183,7 +183,10 @@ Super admins get everything here. The only difference is the audit logs.
 | Add a Barangay Official | "Add Juan dela Cruz as a kagawad." | Name, position |
 | Add an SK Official | "Idagdag si Ana Reyes bilang SK kagawad." | Name, position |
 | Create an Ayuda Program | "Buksan ang form para sa bagong ayuda program." | Name, what each beneficiary receives, who gets one, description, venue |
-| Submit a Business | "I-add ang bagong bakery sa Community Hub." | Name, description, category, contact number, social media link. Verified automatically |
+| Encode a Walk-in Document Request | "May residente dito sa barangay hall, kailangan ng clearance." | None, since the resident is chosen first |
+| Encode a Walk-in Complaint | "I-encode ang reklamo ng walk-in na residente." | None |
+| Encode a Walk-in Court Reservation | "Mag-encode ng court reservation para sa walk-in." | None |
+| Encode a Walk-in Business | "I-add ang bagong bakery sa Community Hub." | None. Verified by default |
 
 ### The barangay's workload
 
@@ -273,6 +276,7 @@ These are answered, though they may contain the same words:
 | A resident asking about other residents' submissions | It has only the user's own submissions |
 | A resident asking to post news, add a project or official, or open an admin page | Only barangay admins can do that |
 | An admin asking to request a document or file a complaint | Residents submit those from their own accounts, with a link to the page where admins review them |
+| An admin asking to encode a clearance for a walk-in resident | The link to **Encode a Walk-in Document Request** |
 | An admin asking for Notifications | Only residents have Notifications |
 | An admin (not a super admin) asking for the Audit Logs page or another admin's changes | Only super admins can see them. Their own changes are on their profile's Audit Logs tab |
 | A barangay fact that isn't in the knowledge base or a tool's result | It says it doesn't have that information, and links the relevant page (residents also get the hotlines) |

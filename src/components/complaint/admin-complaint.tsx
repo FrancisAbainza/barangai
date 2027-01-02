@@ -52,6 +52,8 @@ import StatCard from "@/components/stat-card";
 import SubmissionQueueBanner from "@/components/submission-queue-banner";
 import ComplaintActionsMenu from "@/components/complaint/complaint-actions-menu";
 import ComplaintsMapView from "@/components/complaint/complaints-map-view";
+import { WalkInBadge } from "@/components/walk-in/walk-in-details";
+import EncodeComplaintDialog from "@/components/complaint/dialogs/encode-complaint-dialog";
 import ViewComplaintDialog from "@/components/complaint/dialogs/view-complaint-dialog";
 import { latestCopy, useReviewQueue } from "@/hooks/use-review-queue";
 import { useViewParam } from "@/hooks/use-view-param";
@@ -277,6 +279,8 @@ export default function AdminComplaint() {
               </Select>
             )}
 
+            <EncodeComplaintDialog />
+
             <Dialog open={filtersOpen} onOpenChange={setFiltersOpen}>
               <DialogTrigger asChild>
                 <Button variant="outline" className="shrink-0">
@@ -402,7 +406,10 @@ export default function AdminComplaint() {
                         <TableRow key={complaint.id} className="cursor-pointer" onClick={() => setViewId(complaint.id)}>
                           <TableCell className="font-medium">{formatReferenceNumber(complaint.id)}</TableCell>
                           <TableCell>
-                            <p className="font-medium truncate">{complaint.subject}</p>
+                            <div className="flex items-center gap-2">
+                              <p className="font-medium truncate">{complaint.subject}</p>
+                              <WalkInBadge encodedBy={complaint.encodedBy} />
+                            </div>
                             <p className="text-xs text-muted-foreground truncate">
                               {complaint.complainantName}
                               {complaint.followerCount > 0 && ` and ${otherResidentsLabel(complaint.followerCount)}`}

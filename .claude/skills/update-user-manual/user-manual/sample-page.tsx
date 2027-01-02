@@ -19,7 +19,6 @@ import ResidentComplaint from "@/components/complaint/resident-complaint";
 import AdminCourtReservation from "@/components/court-reservation/admin-court-reservation";
 import ResidentCourtReservation from "@/components/court-reservation/resident-court-reservation";
 import AdminCommunityHub from "@/components/community-hub/admin-community-hub";
-import CreateBusinessDialog from "@/components/community-hub/dialogs/create-business-dialog";
 import AyudaProgramDetail from "@/components/ayuda-distribution/ayuda-program-detail";
 import ResidentAyudaDistribution from "@/components/ayuda-distribution/resident-ayuda-distribution";
 import ResidentNotifications from "@/components/notifications/resident-notifications";
@@ -41,6 +40,7 @@ import { DEFAULT_CLEARANCE_PURPOSE_FEES } from "@/lib/pages/document-requests";
 import type { DocumentRequestWithRequester } from "@/actions/document-requests";
 import type { ComplaintWithComplainant } from "@/actions/complaints";
 import type { CourtReservationWithRequester } from "@/actions/court-reservations";
+import type { RbimResident } from "@/actions/walk-ins";
 import type { AyudaBeneficiaryRow, AyudaProgramWithCounts } from "@/actions/ayuda";
 import type { ManagedUser } from "@/actions/user-management";
 import type { MonthlyAnalytics } from "@/actions/analytics";
@@ -63,9 +63,9 @@ const request = (
 ): DocumentRequestWithRequester => ({
   id, documentType, status, requesterId: `user-${id}`, requesterName: name, requesterEmail: email(name),
   purpose: "Clearance for Local Employment", otherPurpose: null, situationDescription: null, paymentReceipt: [],
-  paymentReferenceNumber: null, receiptIssues: null, supportingDocuments: [], proofOfEligibility: [],
+  paymentReferenceNumber: null, receiptIssues: null, excessRefund: null, supportingDocuments: [], proofOfEligibility: [],
   eligibleForFreeCertification: false, receiveVia: "Pickup at Barangay Hall", handlerId: status === "Pending" ? null : "admin",
-  handlerName: status === "Pending" ? null : ADMIN, readyForPickupAt: null, pickupMessage: null, pickupAttachments: [],
+  handlerName: status === "Pending" ? null : ADMIN, encodedBy: null, encoderName: null, officialReceiptNumber: null, cashAmount: null, readyForPickupAt: null, pickupMessage: null, pickupAttachments: [],
   rejectionReason: null, rejectionAttachments: [], claimedAt: null, createdAt: daysAgo(days), updatedAt: daysAgo(days), ...more,
 });
 const myRequest = request(12, "Juan Dela Cruz", "Barangay Clearance", "Ready for Pickup", 2, {
@@ -76,7 +76,7 @@ const requests = [
     paymentReceipt: [{ key: "sample", name: "gcash-receipt.png", type: "document" }], paymentReferenceNumber: "1234567890123",
     receiptIssues: ["The resident paid ₱100.00, which is more than the amount due (₱60.00)."],
   }),
-  request(32, "Ana Reyes", "Certificate of Residency", "Pending", 2, { purpose: "School Requirement" }),
+  request(32, "Ana Reyes", "Certificate of Residency", "Pending", 2, { purpose: "School Requirement", encodedBy: "admin", encoderName: ADMIN }),
   request(33, "Pedro Ramos", "Certificate of Indigency", "Processing", 1),
   request(30, "Liza Garcia", "Solo Parent Certification", "Ready for Pickup", 4),
   request(29, "Carlo Mendoza", "Barangay Clearance", "Claimed", 6),
@@ -90,7 +90,7 @@ const complaint = (
   id, subject, category, priority, status, complainantId: `user-${id}`, complainantName: name, complainantEmail: email(name),
   description: "The streetlight near the corner hasn't worked for a week, and the road is dark at night.", location: place,
   evidence: [], handlerId: status === "Pending" ? null : "admin", handlerName: status === "Pending" ? null : ADMIN,
-  resolutionMessage: null, resolutionAttachments: [], dismissalReason: null, dismissalAttachments: [], aiInsight: null,
+  encodedBy: null, encoderName: null, resolutionMessage: null, resolutionAttachments: [], dismissalReason: null, dismissalAttachments: [], aiInsight: null,
   createdAt: daysAgo(days), updatedAt: daysAgo(days), followerCount: 0, isFollowing: false, ...more,
 });
 const complaints = [
@@ -106,7 +106,7 @@ const reservation = (
 ): CourtReservationWithRequester => ({
   id, date, startTime, purpose, status, durationHours: 2, totalAmount: "200", requesterId: `user-${id}`, requesterName: name,
   requesterEmail: email(name), gcashPayment: [{ key: "sample", name: "gcash-receipt.png", type: "document" }],
-  paymentReferenceNumber: "1234567890123", receiptIssues: [], handlerId: null, handlerName: null, rejectionReason: null,
+  paymentReferenceNumber: "1234567890123", receiptIssues: [], excessRefund: null, encodedBy: null, encoderName: null, officialReceiptNumber: null, cashAmount: null, handlerId: null, handlerName: null, rejectionReason: null,
   rejectionAttachments: [], refundNote: null, refundReceipt: [], createdAt: daysAgo(2), updatedAt: daysAgo(2), ...more,
 });
 const reservations = [
@@ -120,7 +120,7 @@ const business = (id: number, name: string, owner: string, category: string, sta
   id, name, category, status, description: "Home-cooked meals and merienda, dine in or take out.", customCategory: null,
   contactNumber: "09XXXXXXXXX", socialMediaLink: null, operatingHours: { days: ["Mon", "Tue", "Wed", "Thu", "Fri"], open: "08:00", close: "18:00" },
   photos: [], permit: [{ key: "sample", name: "business-permit.pdf", type: "document" }], location: place, ownerId: `user-${id}`,
-  ownerName: owner, ownerEmail: email(owner), handlerId: null, handlerName: null, rejectionReason: null, rejectionAttachments: [],
+  ownerName: owner, ownerEmail: email(owner), encodedBy: null, encoderName: null, handlerId: null, handlerName: null, rejectionReason: null, rejectionAttachments: [],
   createdAt: daysAgo(days), updatedAt: daysAgo(days),
 });
 const businesses = [
@@ -153,6 +153,14 @@ const myAyuda: MyAyuda[] = [{
   ...program, description: "", claimedAt: null, claimedByMember: null, representativeName: null, stubNumber: 12,
   claimants: ["Dela Cruz, Juan", "Dela Cruz, Ana"], programStatus: "Scheduled", claimStatus: "Unclaimed",
 }];
+
+const rbimResident = (name: string, purok: string, dateOfBirth: string, hasAccount: boolean): RbimResident => ({
+  key: name, name, address: `${purok}, Maduya, City of Carmona, Cavite`, dateOfBirth, mobileNumber: null, hasAccount,
+});
+const rbimResidents = [
+  rbimResident("Cruz, Nena", "Purok 1", "1971-06-14", false), rbimResident("Dela Cruz, Ana", "Purok 3", "1960-09-21", false),
+  rbimResident("Dela Cruz, Juan", "Purok 3", "1958-03-02", true),
+];
 
 const managedUser = (fullName: string, role: string, status: ManagedUser["residentProfileStatus"], days: number): ManagedUser => ({
   id: fullName, fullName, email: email(fullName), imageUrl: AVATAR, role, residentProfileStatus: status, banned: false,
@@ -242,6 +250,7 @@ function answer(key: QueryKey, isAdmin: boolean): unknown {
     case "admin-needs-attention": return attention;
     case "news": return list(news);
     case "users": return kind === "stats" ? { residents: 214, admins: 5 } : list(users);
+    case "rbim-residents": return { found: rbimResidents.length, residents: rbimResidents };
     case "analytics": return kind === "first-month" ? shiftMonth(getCurrentMonth(), -11) : analytics;
     case "audit-logs": return list(logs);
     case "officials": case "knowledge-base-documents": return [];
@@ -324,7 +333,7 @@ const SCREENS: Record<string, ReactNode> = {
   "admin-complaint": <Page {...complaintsPage}><AdminComplaint /></Page>,
   "admin-court": <Page {...court}><AdminCourtReservation /></Page>,
   "admin-businesses": (
-    <Page icon={Store} title="Community Hub" description="Discover and support local businesses in our business directory." action={<CreateBusinessDialog />}>
+    <Page icon={Store} title="Community Hub" description="Discover and support local businesses in our business directory.">
       <AdminCommunityHub />
     </Page>
   ),

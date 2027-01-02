@@ -30,6 +30,7 @@ Signed-in users are sent to the portal version of each page. The site can be swi
 ### Barangay staff (admins)
 
 - Review and update every submission. Each page has a review queue that opens the next submission to work on, and the home page shows a Needs Attention list.
+- **Walk-ins:** encode any type of submission for a resident at the barangay hall, chosen from the RBIM, paid in cash or through GCash, with the status it already has. It goes to their account if they have one.
 - **Payment receipts** are read by the AI, which refuses ones that are unreadable, already used, for less than the amount due or sent to someone else, and points out other problems to staff
 - **Ayuda distribution:** build a program's masterlist from the RBIM per person, household or family, print it with its stubs, and record who claimed
 - Post news and transparency projects

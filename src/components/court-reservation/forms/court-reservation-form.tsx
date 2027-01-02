@@ -48,6 +48,7 @@ import { Loader2, Send } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import CourtAvailabilityGraph from "@/components/court-reservation/dialogs/court-availability-graph";
 import FileUploadField from "@/components/file-upload-field";
+import WalkInPaymentFields from "@/components/walk-in/walk-in-payment-fields";
 import ReceiptReadingNotice from "@/components/receipt-reading-notice";
 import { useReceiptReading } from "@/hooks/use-receipt-reading";
 import DatePicker from "@/components/date-picker";
@@ -55,6 +56,8 @@ import TimePicker from "@/components/time-picker";
 import { parseDateValue } from "@/lib/utils";
 
 interface CourtReservationFormProps {
+  // For an admin encoding a resident who came in person, who pays like other residents.
+  isWalkIn?: boolean;
   // The reservation being edited, so its own time doesn't count as taken.
   reservationId?: number;
   // What the reservation being edited already costs. The same hours keep it, even if the rates changed.
@@ -74,6 +77,7 @@ const baseDefaults: CourtReservationFormValues = {
 };
 
 export default function CourtReservationForm({
+  isWalkIn = false,
   reservationId,
   savedAmount,
   defaultValues,
@@ -83,6 +87,7 @@ export default function CourtReservationForm({
 }: CourtReservationFormProps) {
   const { user } = useUser();
   const isAdmin = isAdminRole(user?.publicMetadata?.role as string | undefined);
+  const isFree = isAdmin && !isWalkIn;
   const [today] = useState(() => parseDateValue(getCourtReservationTodayDate()));
   const [maximumDate] = useState(() => parseDateValue(getCourtReservationMaxDate()));
 
@@ -95,7 +100,7 @@ export default function CourtReservationForm({
     formState: { errors, isSubmitting },
   } = useForm<CourtReservationFormValues>({
  
-    resolver: zodResolver(getCourtReservationFormSchema(isAdmin)),
+    resolver: zodResolver(getCourtReservationFormSchema(isAdmin, isWalkIn)),
     defaultValues: { ...baseDefaults, ...defaultValues },
   });
 
@@ -144,6 +149,7 @@ export default function CourtReservationForm({
     { amountDue: totalAmount, gcashNumber, gcashAccountName },
     reservationId ? { type: "court-reservation", id: reservationId } : undefined
   );
+  const needsReceipt = !isWalkIn || watch("walkInPayment")?.method === "GCash";
   const conflict = selectedRange
     ? takenRanges.find((taken) => rangesOverlap(selectedRange, taken))
     : undefined;
@@ -155,7 +161,7 @@ export default function CourtReservationForm({
       });
       return;
     }
-    if (receipt.error) return;
+    if (needsReceipt && receipt.error) return;
     await onSubmit(values);
   }
 
@@ -266,7 +272,7 @@ export default function CourtReservationForm({
           
           <FieldDescription>
             <span className="block">Court hours: {COURT_OPERATING_HOURS}</span>
-            {!isAdmin && (
+            {!isFree && (
               <>
                 <span className="block">
                   Day rate ({COURT_DAY_HOURS}): {formatFee(dayRate)}/hour
@@ -293,7 +299,7 @@ export default function CourtReservationForm({
         </div>
 
         {/* Admins reserve the court for free, so they see no charges or payment upload. */}
-        {!isAdmin && (
+        {!isFree && (
           <>
             {/* At other rates than the saved amount's, the hourly charges wouldn't add up to it. */}
             {charges.length > 0 && totalAmount === currentAmount && (
@@ -314,27 +320,46 @@ export default function CourtReservationForm({
               <span className="text-lg font-semibold">{formatFee(totalAmount)}</span>
             </div>
 
-            <Controller
-              name="gcashPayment"
-              control={control}
-              render={({ field, fieldState }) => (
-                <FileUploadField
-                  label="GCash Payment"
-                  description={
-                    <>Send {formatFee(totalAmount)} to GCash {gcashNumber} ({gcashAccountName}), then upload a screenshot of the whole receipt.</>
-                  }
-                  files={field.value}
-                  onFilesChange={(files) => {
-                    field.onChange(files);
-                    receipt.readAddedReceipt(files);
-                  }}
-                  error={receipt.error ?? fieldState.error}
-                  maxFiles={1}
-                  accept={["images"]}
+            {isWalkIn && (
+              <Controller
+                name="walkInPayment"
+                control={control}
+                render={({ field, fieldState }) => (
+                  <WalkInPaymentFields
+                    value={field.value}
+                    onChange={field.onChange}
+                    methods={["Cash", "GCash"]}
+                    error={fieldState.error}
+                  />
+                )}
+              />
+            )}
+
+            {needsReceipt && (
+              <>
+                <Controller
+                  name="gcashPayment"
+                  control={control}
+                  render={({ field, fieldState }) => (
+                    <FileUploadField
+                      label="GCash Payment"
+                      description={
+                        <>Send {formatFee(totalAmount)} to GCash {gcashNumber} ({gcashAccountName}), then upload a screenshot of the whole receipt.</>
+                      }
+                      files={field.value}
+                      onFilesChange={(files) => {
+                        field.onChange(files);
+                        receipt.readAddedReceipt(files);
+                      }}
+                      error={receipt.error ?? fieldState.error}
+                      maxFiles={1}
+                      accept={["images"]}
+                    />
+                  )}
                 />
-              )}
-            />
-            <ReceiptReadingNotice receipt={receipt} />
+                <ReceiptReadingNotice receipt={receipt} />
+              </>
+            )}
           </>
         )}
 

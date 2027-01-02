@@ -48,15 +48,28 @@ export function isReservationOver(
   return isPastCourtReservationStartTime(reservation.date, getReservationRange(reservation).end);
 }
 
-// Expired before the barangay reviewed it, so the payment has to be returned. Admins reserve for free.
-export function isAwaitingRefund(reservation: Pick<CourtReservation, "status" | "gcashPayment">): boolean {
-  return reservation.status === "Expired" && reservation.gcashPayment.length > 0;
+type Payment = Pick<CourtReservation, "gcashPayment" | "officialReceiptNumber">;
+
+// By GCash, or in cash at the barangay hall for a walk-in. Admins reserve for free.
+export function isPaid({ gcashPayment, officialReceiptNumber }: Payment): boolean {
+  return gcashPayment.length > 0 || !!officialReceiptNumber;
+}
+
+// Expired before the barangay reviewed it, so the payment has to be returned.
+export function isAwaitingRefund(reservation: Pick<CourtReservation, "status" | keyof Payment>): boolean {
+  return reservation.status === "Expired" && isPaid(reservation);
+}
+
+// Whether an admin can record returning the excess of a GCash overpayment. Only once approved, since a
+// Pending one's payment can still change, and the others get a full refund or can reuse the receipt.
+export function canRecordExcessRefund(reservation: Pick<CourtReservation, "status" | "gcashPayment">): boolean {
+  return reservation.status === "Approved" && reservation.gcashPayment.length > 0;
 }
 
 // Whether an admin can set the reservation to `status`. Only the cron job sets Expired. Any paid
 // reservation can be refunded, e.g. when the barangay needs the court for an event.
 export function canChangeStatus(
-  reservation: Pick<CourtReservation, "status" | "date" | "startTime" | "durationHours" | "gcashPayment">,
+  reservation: Pick<CourtReservation, "status" | "date" | "startTime" | "durationHours" | keyof Payment>,
   status: CourtReservation["status"]
 ): boolean {
   if (status === reservation.status) return false;
@@ -68,7 +81,7 @@ export function canChangeStatus(
       // The receipt of a rejected reservation can be used again, but a refunded one's can't.
       return reservation.status !== "Refunded";
     case "Refunded":
-      return reservation.gcashPayment.length > 0;
+      return isPaid(reservation);
     case "Expired":
       return false;
   }
