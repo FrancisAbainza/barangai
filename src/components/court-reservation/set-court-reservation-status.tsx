@@ -1,10 +1,10 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { CalendarCheck } from "lucide-react";
+import CourtReservationApprovalForm from "@/components/court-reservation/forms/court-reservation-approval-form";
 import CourtReservationRefundForm from "@/components/court-reservation/forms/court-reservation-refund-form";
 import CourtReservationRejectionForm from "@/components/court-reservation/forms/court-reservation-rejection-form";
-import SetStatusTab, { StatusConfirmation, type SetStatusProps } from "@/components/set-status-tab";
+import SetStatusTab, { type SetStatusProps } from "@/components/set-status-tab";
 import type { CourtReservation } from "@/db/schema";
 import { useSetCourtReservationStatus } from "@/hooks/use-set-court-reservation-status";
 import { canChangeStatus } from "@/lib/pages/court-reservations";
@@ -21,12 +21,9 @@ export default function SetCourtReservationStatus({
     {
       status: "Approved",
       content: (skipButton: ReactNode) => (
-        <StatusConfirmation
-          description="Confirms the reservation. Check the payment receipt in Reservation Info first."
-          submitLabel="Approve Reservation"
-          icon={CalendarCheck}
-          onSubmit={() => saveStatus({ status: "Approved" })}
-          isSaving={isSaving}
+        <CourtReservationApprovalForm
+          reservation={reservation}
+          onSubmit={(data) => saveStatus({ status: "Approved", ...data })}
           secondaryButton={skipButton}
         />
       ),

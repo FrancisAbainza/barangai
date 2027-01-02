@@ -6,20 +6,16 @@ import { getUserDisplayInfo, getUserDisplayInfoMap } from "@/lib/clerk-users";
 import { db } from "@/db/config";
 import { documentRequestsTable, type BarangaySettings, type DocumentRequest } from "@/db/schema";
 import { and, asc, count, desc, eq, gte, inArray, isNull, like, lte, or, sql } from "drizzle-orm";
-import { notifyDeletion, notifyExcessRefund, notifyStatusChange } from "@/lib/notify";
-import { getAuditChanges, logAudit } from "@/lib/audit";
+import { notifyDeletion, notifyStatusChange } from "@/lib/notify";
+import { logAudit } from "@/lib/audit";
 import { censorFields } from "@/lib/profanity";
 import {
-  canRecordExcessRefund,
-  formatDocumentRequestFee,
   formatReferenceNumber,
   ONLINE_SOFT_COPY_DELIVERY_METHOD,
   PICKUP_DELIVERY_METHOD,
   referenceNumberSearchPattern,
   defaultPickupMessage,
 } from "@/lib/pages/document-requests";
-import { parseExcessRefund } from "@/lib/excess-refund";
-import type { ExcessRefundFormValues } from "@/schemas/excess-refund-schema";
 import { PAYMENT_REFERENCE_NUMBER_USED_ERROR } from "@/lib/payment-receipt";
 import { findPaymentReferenceUse } from "@/lib/payment-reference-check";
 import { checkReceipt, type PaymentCheckResult } from "@/lib/receipt-check";
@@ -263,8 +259,6 @@ export async function updateDocumentRequest(id: number, input: UpdateDocumentReq
         eq(documentRequestsTable.requesterId, userId),
         // Staff recorded the details and payment of an encoded one.
         isNull(documentRequestsTable.encodedBy),
-        // Part of the payment was already returned.
-        isNull(documentRequestsTable.excessRefund),
         eq(documentRequestsTable.status, "Pending")
       )
     );
@@ -298,8 +292,6 @@ export async function updateDocumentRequest(id: number, input: UpdateDocumentReq
         eq(documentRequestsTable.requesterId, userId),
         // Staff recorded the details and payment of an encoded one.
         isNull(documentRequestsTable.encodedBy),
-        // Part of the payment was already returned.
-        isNull(documentRequestsTable.excessRefund),
         eq(documentRequestsTable.status, "Pending")
       )
     )
@@ -510,63 +502,6 @@ export async function getDocumentRequestQueue(
   ]);
 
   return buildReviewQueue({ total, rows, seenIds, getById: getDocumentRequestById });
-}
-
-// Saves that the excess of an overpayment was sent back, or corrects what was saved. The status stays the same.
-export async function recordDocumentRequestExcessRefund(
-  id: number,
-  input: ExcessRefundFormValues,
-  seenRefundedAt: string | null
-) {
-  const adminId = await requireAdmin();
-
-  const [existing] = await db.select().from(documentRequestsTable).where(eq(documentRequestsTable.id, id));
-  if (!existing) return { error: "This request was deleted, so a refund can't be recorded." };
-  if (!canRecordExcessRefund(existing)) {
-    return { error: `An excess refund can't be recorded for this request while it's ${existing.status}.` };
-  }
-
-  const parsed = parseExcessRefund(input, {
-    saved: existing.excessRefund,
-    seenRefundedAt,
-    prefix: "document-requests/refund-receipts",
-    adminId,
-  });
-  if ("error" in parsed) return { error: parsed.error };
-  const { excessRefund } = parsed;
-
-  const updated = await db
-    .update(documentRequestsTable)
-    .set({ excessRefund })
-    .where(and(eq(documentRequestsTable.id, id), eq(documentRequestsTable.status, existing.status)))
-    .returning({ id: documentRequestsTable.id });
-  if (updated.length === 0) return { error: CHANGED_WHILE_SAVING_ERROR };
-
-  const previousAmount = existing.excessRefund && formatDocumentRequestFee(existing.excessRefund.amount);
-  const amount = formatDocumentRequestFee(excessRefund.amount);
-  // Not for a correction that only changes the receipt or the note.
-  if (amount !== previousAmount) {
-    await notifyExcessRefund({
-      userId: existing.requesterId,
-      actorId: adminId,
-      type: "document-request",
-      referenceId: id,
-      subject: `${existing.documentType} request`,
-      amount,
-    });
-  }
-
-  await logAudit({
-    action: "excess-refunded",
-    entityType: "document-request",
-    entityId: id,
-    summary: `${previousAmount ? "Edited" : "Recorded"} the excess refund of ${formatReferenceNumber(id)} (${existing.documentType})`,
-    changes: getAuditChanges(
-      { amount: previousAmount, note: existing.excessRefund?.note },
-      { amount, note: excessRefund.note },
-      { amount: "Amount Returned", note: "Note" }
-    ),
-  });
 }
 
 export async function deleteDocumentRequest(id: number) {

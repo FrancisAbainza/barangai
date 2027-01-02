@@ -39,7 +39,7 @@ export default function DeleteCourtReservationDialog({
         ...(reservation.gcashPayment as MediaItem[]),
         ...(reservation.rejectionAttachments as MediaItem[]),
         ...(reservation.refundReceipt as MediaItem[]),
-        ...(reservation.excessRefund?.receipt ?? []),
+        ...(reservation.approvalAttachments as MediaItem[]),
       ], []);
     },
     onSuccess: (cleanupFailed) => {

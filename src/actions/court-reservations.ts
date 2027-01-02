@@ -2,9 +2,9 @@
 
 import { auth } from "@clerk/nextjs/server";
 import { getAuthRole, requireAdmin, requireSubmitter } from "@/lib/auth";
-import { notifyDeletion, notifyExcessRefund, notifyStatusChange } from "@/lib/notify";
+import { notifyDeletion, notifyStatusChange } from "@/lib/notify";
 import { getUserDisplayInfo, getUserDisplayInfoMap } from "@/lib/clerk-users";
-import { getAuditChanges, logAudit } from "@/lib/audit";
+import { logAudit } from "@/lib/audit";
 import { censorFields } from "@/lib/profanity";
 import { isGuardError, requireInBatch } from "@/lib/batch-guard";
 import { db } from "@/db/config";
@@ -15,7 +15,7 @@ import type { MediaItem } from "@/components/file-uploader";
 import {
   calculateCourtFee,
   canChangeStatus,
-  canRecordExcessRefund,
+  defaultApprovalMessage,
   FRIDAY_COURT_MESSAGE,
   isFridayCourtReservationDate,
   isBeyondCourtReservationMaxDate,
@@ -31,9 +31,6 @@ import {
   referenceNumberSearchPattern,
   type CourtTimeRange,
 } from "@/lib/pages/court-reservations";
-import { parseExcessRefund } from "@/lib/excess-refund";
-import type { ExcessRefundFormValues } from "@/schemas/excess-refund-schema";
-import { formatDocumentRequestFee } from "@/lib/pages/document-requests";
 import { PAYMENT_REFERENCE_NUMBER_USED_ERROR } from "@/lib/payment-receipt";
 import { awaitingRefundCondition } from "@/lib/awaiting-refund";
 import { findPaymentReferenceUse } from "@/lib/payment-reference-check";
@@ -273,6 +270,7 @@ export async function encodeCourtReservation(
       ...(method === "Cash" ? { officialReceiptNumber, cashAmount: totalAmount.toString() } : {}),
       status,
       handlerId: status === "Pending" ? null : userId,
+      approvalMessage: status === "Approved" ? defaultApprovalMessage(data) : null,
     })
     .onConflictDoNothing()
     .returning({ id: courtReservationsTable.id });
@@ -308,8 +306,6 @@ export async function updateCourtReservation(id: number, data: UpdateCourtReserv
         eq(courtReservationsTable.requesterId, userId),
         // Staff recorded the details and payment of an encoded one.
         isNull(courtReservationsTable.encodedBy),
-        // Part of the payment was already returned.
-        isNull(courtReservationsTable.excessRefund),
         eq(courtReservationsTable.status, "Pending")
       )
     );
@@ -363,8 +359,6 @@ export async function updateCourtReservation(id: number, data: UpdateCourtReserv
         eq(courtReservationsTable.requesterId, userId),
         // Staff recorded the details and payment of an encoded one.
         isNull(courtReservationsTable.encodedBy),
-        // Part of the payment was already returned.
-        isNull(courtReservationsTable.excessRefund),
         eq(courtReservationsTable.status, "Pending")
       )
     )
@@ -566,7 +560,7 @@ export async function getCourtReservationQueue(seenIds: number[] = []): Promise<
   return buildReviewQueue({ total, rows: ordered, seenIds, getById: getCourtReservationById });
 }
 
-// Why it was rejected, or the note and receipt of its refund.
+// The approval's message and attachments, why it was rejected, or the note and receipt of its refund.
 export type CourtReservationStatusDetails = {
   message: string;
   attachments?: Omit<MediaItem, "file">[];
@@ -622,6 +616,8 @@ export async function setCourtReservationStatus(
           ? { rejectionReason: details.message, rejectionAttachments: details.attachments ?? [] }
           : {}
         : { rejectionReason: null, rejectionAttachments: [] }),
+      approvalMessage: status === "Approved" ? details?.message || defaultApprovalMessage(reservation) : null,
+      approvalAttachments: status === "Approved" ? (details?.attachments ?? []) : [],
       refundNote: status === "Refunded" ? details?.message || null : null,
       refundReceipt: status === "Refunded" ? (details?.attachments ?? []) : [],
       updatedAt: new Date(),
@@ -664,63 +660,6 @@ export async function setCourtReservationStatus(
     entityId: id,
     summary: `Changed ${formatReferenceNumber(id)} (${reservationDate}) from ${reservation.status} to ${status}`,
     changes: details?.message ? [{ label: "Message", from: null, to: details.message }] : [],
-  });
-}
-
-// Saves that the excess of an overpayment was sent back, or corrects what was saved. The status stays the same.
-export async function recordCourtReservationExcessRefund(
-  id: number,
-  input: ExcessRefundFormValues,
-  seenRefundedAt: string | null
-) {
-  const adminId = await requireAdmin();
-
-  const [existing] = await db.select().from(courtReservationsTable).where(eq(courtReservationsTable.id, id));
-  if (!existing) return { error: "This reservation was deleted, so a refund can't be recorded." };
-  if (!canRecordExcessRefund(existing)) {
-    return { error: `An excess refund can't be recorded for this reservation while it's ${existing.status}.` };
-  }
-
-  const parsed = parseExcessRefund(input, {
-    saved: existing.excessRefund,
-    seenRefundedAt,
-    prefix: "court-reservations/refund-receipts",
-    adminId,
-  });
-  if ("error" in parsed) return { error: parsed.error };
-  const { excessRefund } = parsed;
-
-  const updated = await db
-    .update(courtReservationsTable)
-    .set({ excessRefund })
-    .where(and(eq(courtReservationsTable.id, id), eq(courtReservationsTable.status, existing.status)))
-    .returning({ id: courtReservationsTable.id });
-  if (updated.length === 0) return { error: CHANGED_WHILE_SAVING_ERROR };
-
-  const previousAmount = existing.excessRefund && formatDocumentRequestFee(existing.excessRefund.amount);
-  const amount = formatDocumentRequestFee(excessRefund.amount);
-  // Not for a correction that only changes the receipt or the note.
-  if (amount !== previousAmount) {
-    await notifyExcessRefund({
-      userId: existing.requesterId,
-      actorId: adminId,
-      type: "court-reservation",
-      referenceId: id,
-      subject: `court reservation for ${formatReservationDate(existing.date)}`,
-      amount,
-    });
-  }
-
-  await logAudit({
-    action: "excess-refunded",
-    entityType: "court-reservation",
-    entityId: id,
-    summary: `${previousAmount ? "Edited" : "Recorded"} the excess refund of ${formatReferenceNumber(id)} (${formatReservationDate(existing.date)})`,
-    changes: getAuditChanges(
-      { amount: previousAmount, note: existing.excessRefund?.note },
-      { amount, note: excessRefund.note },
-      { amount: "Amount Returned", note: "Note" }
-    ),
   });
 }
 

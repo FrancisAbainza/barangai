@@ -63,7 +63,7 @@ const request = (
 ): DocumentRequestWithRequester => ({
   id, documentType, status, requesterId: `user-${id}`, requesterName: name, requesterEmail: email(name),
   purpose: "Clearance for Local Employment", otherPurpose: null, situationDescription: null, paymentReceipt: [],
-  paymentReferenceNumber: null, receiptIssues: null, excessRefund: null, supportingDocuments: [], proofOfEligibility: [],
+  paymentReferenceNumber: null, receiptIssues: null, supportingDocuments: [], proofOfEligibility: [],
   eligibleForFreeCertification: false, receiveVia: "Pickup at Barangay Hall", handlerId: status === "Pending" ? null : "admin",
   handlerName: status === "Pending" ? null : ADMIN, encodedBy: null, encoderName: null, officialReceiptNumber: null, cashAmount: null, readyForPickupAt: null, pickupMessage: null, pickupAttachments: [],
   rejectionReason: null, rejectionAttachments: [], claimedAt: null, createdAt: daysAgo(days), updatedAt: daysAgo(days), ...more,
@@ -106,8 +106,8 @@ const reservation = (
 ): CourtReservationWithRequester => ({
   id, date, startTime, purpose, status, durationHours: 2, totalAmount: "200", requesterId: `user-${id}`, requesterName: name,
   requesterEmail: email(name), gcashPayment: [{ key: "sample", name: "gcash-receipt.png", type: "document" }],
-  paymentReferenceNumber: "1234567890123", receiptIssues: [], excessRefund: null, encodedBy: null, encoderName: null, officialReceiptNumber: null, cashAmount: null, handlerId: null, handlerName: null, rejectionReason: null,
-  rejectionAttachments: [], refundNote: null, refundReceipt: [], createdAt: daysAgo(2), updatedAt: daysAgo(2), ...more,
+  paymentReferenceNumber: "1234567890123", receiptIssues: [], encodedBy: null, encoderName: null, officialReceiptNumber: null, cashAmount: null, handlerId: null, handlerName: null, rejectionReason: null,
+  approvalMessage: null, approvalAttachments: [], rejectionAttachments: [], refundNote: null, refundReceipt: [], createdAt: daysAgo(2), updatedAt: daysAgo(2), ...more,
 });
 const reservations = [
   reservation(14, "Carlo Mendoza", "2027-01-09", 960, "Basketball practice", "Pending"),

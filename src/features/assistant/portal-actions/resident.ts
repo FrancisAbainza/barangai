@@ -186,7 +186,6 @@ function toDeletable({ kind, record }: Submission): DeletableSubmission {
           ...record.proofOfEligibility,
           ...record.pickupAttachments,
           ...record.rejectionAttachments,
-          ...(record.excessRefund?.receipt ?? []),
         ],
         remove: () => deleteDocumentRequest(record.id),
       };
@@ -214,7 +213,7 @@ function toDeletable({ kind, record }: Submission): DeletableSubmission {
           ...record.gcashPayment,
           ...record.rejectionAttachments,
           ...record.refundReceipt,
-          ...(record.excessRefund?.receipt ?? []),
+          ...record.approvalAttachments,
         ],
         remove: () => deleteCourtReservation(record.id),
       };

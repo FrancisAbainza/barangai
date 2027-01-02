@@ -400,7 +400,6 @@ export async function deleteAllUserData(userId: string) {
           proofOfEligibility: documentRequestsTable.proofOfEligibility,
           pickupAttachments: documentRequestsTable.pickupAttachments,
           rejectionAttachments: documentRequestsTable.rejectionAttachments,
-          excessRefund: documentRequestsTable.excessRefund,
         })
         .from(documentRequestsTable)
         .where(eq(documentRequestsTable.requesterId, userId)),
@@ -429,7 +428,7 @@ export async function deleteAllUserData(userId: string) {
           gcashPayment: courtReservationsTable.gcashPayment,
           rejectionAttachments: courtReservationsTable.rejectionAttachments,
           refundReceipt: courtReservationsTable.refundReceipt,
-          excessRefund: courtReservationsTable.excessRefund,
+          approvalAttachments: courtReservationsTable.approvalAttachments,
         })
         .from(courtReservationsTable)
         .where(eq(courtReservationsTable.requesterId, userId)),
@@ -447,7 +446,6 @@ export async function deleteAllUserData(userId: string) {
       row.proofOfEligibility,
       row.pickupAttachments,
       row.rejectionAttachments,
-      row.excessRefund?.receipt ?? [],
     ]),
     ...complaints.flatMap((row) => [row.evidence, row.resolutionAttachments, row.dismissalAttachments]),
     ...transparencyProjects.flatMap((row) => [row.media, row.attachments]),
@@ -456,7 +454,7 @@ export async function deleteAllUserData(userId: string) {
       row.gcashPayment,
       row.rejectionAttachments,
       row.refundReceipt,
-      row.excessRefund?.receipt ?? [],
+      row.approvalAttachments,
     ]),
     ...residentProfile.flatMap((row) => [row.validIdFront, row.validIdBack]),
   ]);

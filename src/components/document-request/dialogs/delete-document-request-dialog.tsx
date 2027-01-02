@@ -39,7 +39,6 @@ export default function DeleteDocumentRequestDialog({
         ...(request.proofOfEligibility as MediaItem[]),
         ...(request.pickupAttachments as MediaItem[]),
         ...(request.rejectionAttachments as MediaItem[]),
-        ...(request.excessRefund?.receipt ?? []),
       ], []);
     },
     onSuccess: (cleanupFailed) => {

@@ -44,6 +44,7 @@ import {
   isOpenProgram,
 } from "@/lib/pages/ayuda";
 import {
+  defaultApprovalMessage,
   formatReservationDate,
   formatReservationTime,
   getReservationRange,
@@ -74,6 +75,7 @@ const STATUSES = [
 // The statuses that tell the resident something, with what the card calls it.
 const MESSAGE_LABELS: Partial<Record<(typeof STATUSES)[number], string>> = {
   "Ready for Pickup": "Message to the resident",
+  Approved: "Message to the resident",
   Resolved: "Message to the resident",
   Rejected: "Reason the resident will see",
   Dismissed: "Reason the resident will see",
@@ -115,6 +117,13 @@ function getPaymentWarning({ kind, record }: Submission, status: string) {
     : undefined;
 }
 
+// The same starting message as the page's form, for the statuses that have one.
+function getDefaultMessage({ kind, record }: Submission, status: string) {
+  if (kind === "document-request" && status === "Ready for Pickup") return defaultPickupMessage(record);
+  if (kind === "court-reservation" && status === "Approved") return defaultApprovalMessage(record);
+  return "";
+}
+
 // A claimed document set back to Ready for Pickup keeps the message and files it already has.
 function keepsPickupDetails({ kind, record }: Submission, status: string) {
   return kind === "document-request" && record.status === "Claimed" && status === "Ready for Pickup";
@@ -151,7 +160,7 @@ function getReplacedFiles(submission: Submission, status: string): { key?: strin
     case "complaint":
       return [...record.resolutionAttachments, ...record.dismissalAttachments];
     case "court-reservation":
-      return [...record.rejectionAttachments, ...record.refundReceipt];
+      return [...record.approvalAttachments, ...record.rejectionAttachments, ...record.refundReceipt];
     case "business":
       return record.rejectionAttachments;
   }
@@ -172,7 +181,7 @@ const setSubmissionStatus = defineAction({
       .string()
       .optional()
       .describe(
-        "What the resident will read, for Ready for Pickup, Resolved, Rejected and Dismissed. Write it politely in the " +
+        "What the resident will read, for Ready for Pickup, Approved, Resolved, Rejected and Dismissed. Write it politely in the " +
           "language the user used, from the reason or result they gave. Leave it empty if they gave none: they can write " +
           "it on the card. Never make up a reason.",
       ),
@@ -199,9 +208,7 @@ const setSubmissionStatus = defineAction({
     }
 
     const messageLabel = keepsPickupDetails(submission, status) ? undefined : MESSAGE_LABELS[status];
-    const text =
-      message?.trim() ||
-      (kind === "document-request" && status === "Ready for Pickup" ? defaultPickupMessage(record) : "");
+    const text = message?.trim() || getDefaultMessage(submission, status);
 
     return {
       preview: {

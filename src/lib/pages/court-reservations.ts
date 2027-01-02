@@ -60,12 +60,6 @@ export function isAwaitingRefund(reservation: Pick<CourtReservation, "status" | 
   return reservation.status === "Expired" && isPaid(reservation);
 }
 
-// Whether an admin can record returning the excess of a GCash overpayment. Only once approved, since a
-// Pending one's payment can still change, and the others get a full refund or can reuse the receipt.
-export function canRecordExcessRefund(reservation: Pick<CourtReservation, "status" | "gcashPayment">): boolean {
-  return reservation.status === "Approved" && reservation.gcashPayment.length > 0;
-}
-
 // Whether an admin can set the reservation to `status`. Only the cron job sets Expired. Any paid
 // reservation can be refunded, e.g. when the barangay needs the court for an event.
 export function canChangeStatus(
@@ -239,6 +233,11 @@ export function formatSubmissionDate(date: Date | string): string {
     hour: "numeric",
     minute: "2-digit",
   });
+}
+
+// What the approval form's message starts as. The admin can change it.
+export function defaultApprovalMessage(reservation: Pick<CourtReservation, "date" | "startTime" | "durationHours">) {
+  return `Your court reservation for ${formatReservationDate(reservation.date)}, ${formatReservationTime(reservation)} is approved.`;
 }
 
 // e.g. "Juan Dela Cruz on Dec 29, 2026, 4:00 PM - 6:00 PM (2 hrs)", with "Refund for" before an Expired one

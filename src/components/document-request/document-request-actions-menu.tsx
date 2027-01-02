@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useUser } from "@clerk/nextjs";
-import { ListChecks, MoreHorizontal, Pencil, ScrollText, Trash2, Undo2 } from "lucide-react";
+import { ListChecks, MoreHorizontal, Pencil, ScrollText, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -14,15 +14,14 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { recordDocumentRequestExcessRefund, type DocumentRequestWithRequester } from "@/actions/document-requests";
+import type { DocumentRequestWithRequester } from "@/actions/document-requests";
 import { documentRequestStatusEnum, type DocumentRequest } from "@/db/schema";
 import { isAdminRole, isSuperAdminRole } from "@/lib/roles";
-import { canRecordExcessRefund, PICKUP_DELIVERY_METHOD } from "@/lib/pages/document-requests";
+import { PICKUP_DELIVERY_METHOD } from "@/lib/pages/document-requests";
 import { useSetDocumentRequestStatus } from "@/hooks/use-set-document-request-status";
 import DeleteDocumentRequestDialog from "@/components/document-request/dialogs/delete-document-request-dialog";
 import AdminReadyForPickupDialog from "@/components/document-request/dialogs/admin-ready-for-pickup-dialog";
 import AdminRejectDocumentRequestDialog from "@/components/document-request/dialogs/admin-reject-document-request-dialog";
-import RecordExcessRefundDialog from "@/components/excess-refund/record-excess-refund-dialog";
 import RecordAuditLogsDialog from "@/components/audit-logs/record-audit-logs-dialog";
 import EditDocumentRequestDialog from "@/components/document-request/dialogs/edit-document-request-dialog";
 
@@ -35,7 +34,6 @@ export default function DocumentRequestActionsMenu({
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [readyForPickupOpen, setReadyForPickupOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
-  const [excessRefundOpen, setExcessRefundOpen] = useState(false);
   const [auditLogsOpen, setAuditLogsOpen] = useState(false);
 
   const { user } = useUser();
@@ -116,13 +114,6 @@ export default function DocumentRequestActionsMenu({
             </DropdownMenuSub>
           )}
 
-          {isAdmin && canRecordExcessRefund(request) && (
-            <DropdownMenuItem onSelect={() => setExcessRefundOpen(true)}>
-              <Undo2 />
-              {request.excessRefund ? "Edit excess refund" : "Record excess refund"}
-            </DropdownMenuItem>
-          )}
-
           {(isAdmin || request.status === "Pending") && (
             <DropdownMenuItem variant="destructive" onSelect={() => setDeleteOpen(true)}>
               <Trash2 />
@@ -144,14 +135,6 @@ export default function DocumentRequestActionsMenu({
             onOpenChange={setReadyForPickupOpen}
           />
           <AdminRejectDocumentRequestDialog request={request} open={rejectOpen} onOpenChange={setRejectOpen} />
-          <RecordExcessRefundDialog
-            submission={request}
-            uploadPrefix="document-requests/refund-receipts"
-            queryKey="document-requests"
-            record={recordDocumentRequestExcessRefund}
-            open={excessRefundOpen}
-            onOpenChange={setExcessRefundOpen}
-          />
         </>
       )}
       {isSuperAdmin && (

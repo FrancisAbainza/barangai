@@ -27,7 +27,6 @@ import {
 import { TRANSPARENCY_CATEGORIES } from "@/schemas/transparency-schema";
 import { BUSINESS_CATEGORIES, BUSINESS_STATUSES, type OperatingHours } from "@/schemas/business-schema";
 import { COURT_RESERVATION_STATUSES } from "@/schemas/court-reservation-schema";
-import type { ExcessRefund } from "@/schemas/excess-refund-schema";
 import {
   AYUDA_BENEFICIARY_STATUSES,
   AYUDA_PROGRAM_STATUSES,
@@ -275,8 +274,6 @@ export const documentRequestsTable = pgTable(
     // Problems the AI found on the receipt, for admins only. Empty if it found none, and null if it
     // didn't check (see src/lib/receipt-check.ts).
     receiptIssues: json().$type<string[]>(),
-    // The excess of an overpayment that the barangay sent back. The status stays the same.
-    excessRefund: json().$type<ExcessRefund>(),
     supportingDocuments: json().$type<Omit<MediaItem, "file">[]>().notNull().default([]),
     proofOfEligibility: json().$type<Omit<MediaItem, "file">[]>().notNull().default([]),
     eligibleForFreeCertification: boolean().notNull().default(false),
@@ -460,14 +457,15 @@ export const courtReservationsTable = pgTable(
     // Problems the AI found on the receipt, for admins only. Empty if it found none, and null if it
     // didn't check (see src/lib/receipt-check.ts).
     receiptIssues: json().$type<string[]>(),
-    // The excess of an overpayment that the barangay sent back. The status stays the same.
-    excessRefund: json().$type<ExcessRefund>(),
     // Pending ones become Expired when their date passes (see the expire-court-reservations cron route).
     // An Expired one that was paid waits for an admin to refund it.
     status: courtReservationStatusEnum().notNull().default("Pending"),
     handlerId: varchar({ length: 255 }),
     rejectionReason: text(),
     rejectionAttachments: json().$type<Omit<MediaItem, "file">[]>().notNull().default([]),
+    // What the requester is told once approved. Only set while the status is "Approved".
+    approvalMessage: text(),
+    approvalAttachments: json().$type<Omit<MediaItem, "file">[]>().notNull().default([]),
     refundNote: text(),
     refundReceipt: json().$type<Omit<MediaItem, "file">[]>().notNull().default([]),
     createdAt: timestamp().notNull().defaultNow(),

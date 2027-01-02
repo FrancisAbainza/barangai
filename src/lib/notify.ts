@@ -79,11 +79,6 @@ export async function notifyStatusChange({
   await notify(target, status, `is now ${status}`);
 }
 
-// Called when an admin records that the excess of an overpayment was sent back.
-export async function notifyExcessRefund({ amount, ...target }: NotificationTarget & { amount: string }) {
-  await notify(target, "Excess Refunded", `was overpaid, so the barangay returned the excess ${amount}`);
-}
-
 // Called by the domain delete actions. The submission's earlier notifications are kept, so the
 // resident still sees its history (their `?view=<id>` links now open the page without a dialog).
 export async function notifyDeletion(target: NotificationTarget) {

@@ -21,7 +21,6 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import MediaLightbox from "@/components/media-lightbox";
 import MediaPreviewList from "@/components/media-preview-list";
-import ExcessRefundDetails from "@/components/excess-refund/excess-refund-details";
 import ReceiptCheckResult from "@/components/receipt-check-result";
 import SetDocumentRequestStatus from "@/components/document-request/set-document-request-status";
 import { useScrollReset } from "@/hooks/use-scroll-reset";
@@ -217,8 +216,6 @@ export default function ViewDocumentRequestDialog({
             )}
 
             {isAdmin && paymentReceipt.length > 0 && <ReceiptCheckResult issues={request.receiptIssues} />}
-
-            <ExcessRefundDetails excessRefund={request.excessRefund} />
 
             {supportingDocuments.length > 0 && (
               <Field>

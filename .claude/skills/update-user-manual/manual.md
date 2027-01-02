@@ -1,4 +1,4 @@
-@version 1.36 · January 2027
+@version 1.37 · January 2027
 
 @part Introduction
 
@@ -638,9 +638,9 @@ You can pay from GCash, another e-wallet or a bank, as long as the money goes to
 
 ## If you paid more than the amount due
 
-The portal accepts a GCash receipt for more than the amount due on a document request or court reservation, and tells the barangay about the extra amount. The barangay can send the excess back to you outside the portal, for example through GCash, then record it in the portal. Your document request or court reservation continues as usual, and its status stays the same.
+The portal accepts a GCash receipt for more than the amount due on a document request or court reservation, and tells the barangay about the extra amount. The barangay can send the excess back to you outside the portal, for example through GCash. Your document request or court reservation continues as usual, and its status stays the same.
 
-When the barangay records it, you get a notification with an **Excess Refunded** badge. Open the submission's Submission Info to see the **Excess Payment Refunded** box, with the amount returned, the refund receipt and the barangay's note, if there is one. If you paid too much and haven't received the excess, contact the barangay using the hotlines or email shown on the public website.
+The barangay can tell you about the returned amount, and attach the receipt, when it sets your court reservation to **Approved** or your document request to **Ready for Pickup**. Open Submission Info to read the message. If you paid too much and haven't received the excess, contact the barangay using the hotlines or email shown on the public website.
 
 ## Certificate of Residency request
 
@@ -715,7 +715,7 @@ You get a notification in the portal each time your document request's status ch
 
 To view a document request, click its row in **My Requests**. The Submission Info window has two tabs:
 
-- **Request Info:** Reference No., Status, who is handling it, Purpose, Brief Description of the Situation, Eligible for Free Certification, Proof of Eligibility, Payment Receipt, Payment Reference Number, Supporting Documents, Receive Document Via, Submission Date, Claimed On, any excess payment the barangay returned, and the barangay's pickup message or rejection reason. It shows only the details that apply to the request.
+- **Request Info:** Reference No., Status, who is handling it, Purpose, Brief Description of the Situation, Eligible for Free Certification, Proof of Eligibility, Payment Receipt, Payment Reference Number, Supporting Documents, Receive Document Via, Submission Date, Claimed On, and the barangay's pickup message or rejection reason. It shows only the details that apply to the request.
 - **Requester Info:** a summary of the requester's Resident Credentials, with a **View Profile** button for the full profile.
 
 ## Deleting, changing or resubmitting a document request
@@ -879,7 +879,7 @@ The reservation appears in **My Reservations** with the status **Pending** and a
 ## Court reservation statuses
 
 - **Pending:** waiting for the barangay's approval. A Pending court reservation holds its time, so nobody else can reserve it while you wait.
-- **Approved:** the reservation is confirmed, and the time stays blocked for everyone else. Submission Info shows "Approved by" and the admin's name.
+- **Approved:** the reservation is confirmed, and the time stays blocked for everyone else. Submission Info shows the barangay's message in an Approved box, any attachments, and "Approved by" with the admin's name.
 - **Rejected:** the barangay didn't approve the reservation. Submission Info shows the reason in a Rejected box, for example an unreadable GCash receipt, with any attachments and "Rejected by" with the admin's name.
 - **Expired:** the reservation was still Pending when its date passed, so the barangay didn't review it in time. The portal marks it Expired automatically, shortly after midnight. Submission Info says so in a box under the status, titled "Expired - Needs Refund" with the amount if you paid for it.
 - **Refunded:** the barangay returned your payment, because the court reservation expired or was cancelled, for example when the court is needed for a barangay event. A Refunded court reservation no longer holds its time. Submission Info shows the refund receipt in a Refunded box, with the barangay's note if there is one, and "Refunded by" with the admin's name.
@@ -894,11 +894,11 @@ The barangay can also refund a court reservation that is Pending, Approved or Re
 
 You can't use the GCash receipt of an Expired or Refunded court reservation for another submission. To reserve the court again, make a new reservation with a new payment.
 
-If you only paid too much for a court reservation, the barangay can return just the excess. The court reservation stays **Approved** and keeps its time (see If you paid more than the amount due in the Document Requests chapter).
+If you only paid too much for a court reservation, the barangay can return just the excess and still approve it. The court reservation keeps its time (see If you paid more than the amount due in the Document Requests chapter).
 
 ## Viewing, deleting or changing a court reservation
 
-Click a reservation's row to open its **Submission Info**, which has its **Reservation Info** (Reference No., Status, Date, Time, Purpose, Total Amount, GCash Payment, Payment Reference Number, Submission Date and any rejection reason, refund or returned excess payment) and **Requester Info** (a summary of the requester's Resident Credentials).
+Click a reservation's row to open its **Submission Info**, which has its **Reservation Info** (Reference No., Status, Date, Time, Purpose, Total Amount, GCash Payment, Payment Reference Number, Submission Date and any approval message, rejection reason or refund) and **Requester Info** (a summary of the requester's Resident Credentials).
 
 You can edit your own court reservation while it's **Pending**: open its actions menu, choose **Edit reservation**, change the details, and click **Save Changes**. If you keep the same start time and duration, the amount stays the same even if the court rates changed. The message "Reservation updated successfully." confirms it. Once a reservation is Approved, Rejected, Expired or Refunded, it can't be edited. You can delete a court reservation only while it's **Pending**: open its actions menu, choose **Delete** **reservation**, and confirm. Editing and deleting are separate actions, so you don't need to delete a Pending reservation just to change it. If a reservation was rejected, make a new reservation. You can use the same GCash receipt again if there was nothing wrong with it.
 
@@ -1123,7 +1123,6 @@ Each notification names the submission and its new status, for example:
 - "Your court reservation for Nov 8, 2026 is now Approved."
 - "Your business "Aling Nena's Karinderya" is now Verified."
 - "A complaint “Broken streetlight” you're following is now Resolved."
-- "Your court reservation for Nov 8, 2026 was overpaid, so the barangay returned the excess ₱120.00."
 - "You're a beneficiary of Rice Assistance. Your stub number is AYD-3-12." followed by the schedule and venue.
 
 Each notification also shows its type (Document Request, Community Hub, Court Reservation, Complaint or Ayuda Distribution) and how long ago it was sent, such as "5 minutes ago". Notifications older than a week show their date. Unread notifications are highlighted with a dot.
@@ -1513,7 +1512,7 @@ Every status change sends the resident a notification, unless the status didn't 
 
 If a submission changed while you had it open, your status change isn't saved and a message tells you why: the resident edited or deleted it, or another admin already set its status. Check the submission again before you set its status.
 
-Moving a submission away from a status removes that status's reply: leaving Rejected removes the rejection reason and its attachments, leaving Resolved or Dismissed removes the resolution message or dismissal reason and attachments, and setting a document request to anything other than Ready for Pickup or Claimed removes its pickup message and attachments. Those attached files are deleted.
+Moving a submission away from a status removes that status's reply: leaving Rejected removes the rejection reason and its attachments, leaving Approved removes a court reservation's approval message and attachments, leaving Resolved or Dismissed removes the resolution message or dismissal reason and attachments, and setting a document request to anything other than Ready for Pickup or Claimed removes its pickup message and attachments. Those attached files are deleted.
 
 # Encoding Walk-in Submissions
 
@@ -1611,21 +1610,17 @@ The AI can misread a receipt, and it can't confirm that a payment arrived. Compa
 
 ## Returning the excess when a resident overpaid
 
-When a resident paid more than the amount due through GCash, an admin can return only the excess and record it with **Record excess refund**. The status of the document request or court reservation stays the same. Don't set a court reservation to **Refunded** for this: Refunded is for returning the whole payment, and it cancels the reservation and gives up its time.
+When a resident paid more than the amount due through GCash, an admin can return only the excess and continue with the document request or court reservation. Don't set a court reservation to **Refunded** for this: Refunded is for returning the whole payment, and it cancels the reservation and gives up its time.
 
 The portal doesn't send the money. To return an excess payment:
 
 1. Confirm in GCash's transaction history how much the resident paid.
 2. Send the excess back to the resident outside the portal, for example through GCash, and save the receipt.
-3. On the Document Request or Court Reservation page, open the submission's actions menu (the three-dots button at the end of its row) and choose **Record excess refund**.
-4. Enter the **Amount Returned**, which is only the excess and not the whole payment. Upload the **Refund Receipt** (required, 1 image or document). Add a **Note** if needed.
-5. Click **Save Refund**. The resident gets a notification and can see the amount, the receipt and the note in Submission Info.
+3. Open the submission and go to the **Set Status** tab. Choose **Approved** for a court reservation, or **Ready for Pickup** for a document request.
+4. In the **Message**, add the amount you returned, for example "We sent back your excess payment of ₱120." Upload the receipt in **Attachments**.
+5. Click **Approve Reservation** or **Mark as Ready for Pickup**. The resident gets a notification and can see the message and the receipt in Submission Info.
 
-**Record excess refund** appears only for a submission paid through GCash. A court reservation has to be **Approved**. A document request can have any status except **Pending** and **Rejected**. Review a Pending submission first, since the resident can still change its payment.
-
-To correct the amount, receipt or note, choose **Edit excess refund** in the same actions menu. The resident is notified again only if the amount changed. If a submission with an excess refund is set back to Pending, the resident can't edit it, because part of its payment was already returned.
-
-If you reject a submission after returning its excess, the resident can use the same GCash receipt again, and the receipt still shows the full amount. Check the **Payment Reference Number** of the resident's next submission, so the returned amount isn't counted as paid.
+If the court reservation is already Approved, set it back to **Pending** in its actions menu, then approve it again with the message and the receipt. The resident is notified of both changes. This works only while the reserved time hasn't passed.
 
 ## Document request workflow
 
@@ -1696,7 +1691,7 @@ The admin view of the Court Reservation page lists every court reservation.
 
 To approve or reject a resident's court reservation, open its Submission Info by clicking **Review next** in the review banner, or by clicking the reservation's row. In **Reservation Info**, check that the **GCash Payment** screenshot matches the **Total Amount**. If **Check this payment** appears below the screenshot, look at the problems it lists (see Checking a payment receipt as an admin). Then choose **Approved** or **Rejected** in the **Set Status** tab, or **Refunded** to cancel the reservation and return its payment (see Refunding court reservations). The tab is there while the reservation is Pending, or Expired and waiting for a refund. To change a reservation that's already Approved, Rejected or Refunded, open the reservation's actions menu (the three-dots button at the end of its row) on the Court Reservation page and choose **Set status**. The resident gets a notification each time you change it.
 
-- **Approved:** click **Approve Reservation**. The portal checks the time against other approved reservations on the same date. If they overlap, the approval is blocked with "This reservation's time overlaps another approved reservation." This is rare, because a Pending court reservation already holds its time. If it happens, approve one reservation and reject the other.
+- **Approved:** the **Message** (required) is already filled in with the date and time of the reservation, and you can change it. Optionally attach up to 5 images or documents, such as the receipt of an excess payment you sent back. Click **Approve Reservation**. The resident sees the message and attachments in Submission Info. The portal checks the time against other approved reservations on the same date. If they overlap, the approval is blocked with "This reservation's time overlaps another approved reservation." This is rare, because a Pending court reservation already holds its time. If it happens, approve one reservation and reject the other.
 - **Rejected:** enter a **Reason** (required), for example "The uploaded GCash payment receipt is unreadable. Please resubmit a clearer copy." Optionally attach up to 5 images or documents. Click **Reject Reservation**.
 - **Pending** (actions menu only): returns the reservation to the review banner and clears its handler. A reservation whose time has already passed can't be set to Pending.
 
@@ -1712,7 +1707,7 @@ An admin can refund any court reservation that was paid: an **Expired** one, or 
 
 A court reservation that is still **Pending** when its date passes is marked **Expired** automatically, shortly after midnight. The resident gets a notification. Approved court reservations don't expire, and admins can't set a court reservation to Expired themselves. An Expired court reservation that was paid stays in the review banner and in the **To Refund** card until an admin refunds or rejects it. Admins' own reservations have no payment, so they never need a refund.
 
-If the resident only paid too much, don't use Refunded. Use **Record excess refund** instead, which keeps the reservation Approved (see Returning the excess when a resident overpaid).
+If the resident only paid too much, don't use Refunded. Return only the excess and approve the reservation (see Returning the excess when a resident overpaid).
 
 The portal doesn't send the money. To refund a court reservation:
 
@@ -2195,9 +2190,9 @@ Each entry has a **Category**, what the change was about, and an **Action**, wha
 
 | Category | What's recorded |
 |---|---|
-| Document Request | Encoded walk-in requests, status changes, excess refunds, and deletions by admins |
+| Document Request | Encoded walk-in requests, status changes, and deletions by admins |
 | Complaint | Encoded walk-in complaints, status changes, and deletions by admins |
-| Court Reservation | Encoded walk-in reservations, status changes, excess refunds, and deletions by admins |
+| Court Reservation | Encoded walk-in reservations, status changes, and deletions by admins |
 | Community Hub | Encoded walk-in businesses, status changes, admins' edits, and deletions by admins |
 | Ayuda Distribution | Creating, editing, publishing, completing and cancelling ayuda programs, deleting drafts, changes to a masterlist, releases and undone releases, reissued stubs, and reminders |
 | News & Announcements | Posting, editing and deleting news posts, and deleting other users' comments on them |
@@ -2207,7 +2202,7 @@ Each entry has a **Category**, what the change was about, and an **Action**, wha
 | AI Knowledge Base | Adding and removing knowledge base documents. Older entries, from when each upload replaced the previous document, have the action Replaced |
 | User | Role changes, bans and unbans, account deletions, and erasing a deleted user's data |
 
-The actions are Created, Updated, Deleted, Status Changed, Reordered, Replaced, Excess Refunded, Released, Reissued, Role Changed, Banned, Unbanned and Data Deleted.
+The actions are Created, Updated, Deleted, Status Changed, Reordered, Replaced, Released, Reissued, Role Changed, Banned, Unbanned and Data Deleted.
 
 Each entry's **Details** is a one-line description that names the record, for example:
 
@@ -2299,13 +2294,13 @@ Admins can ask the AI Assistant to do these. As with residents, it shows a card 
 
 Before you click the card's button:
 
-- **Status changes:** the card shows who submitted it, its current status and any problem found on its payment receipt. For Rejected, Dismissed, Ready for Pickup and Resolved, edit the reason or message in the card if needed, since the resident will see it. The resident is notified as usual. If someone else changes the submission before you confirm, the change isn't saved.
+- **Status changes:** the card shows who submitted it, its current status and any problem found on its payment receipt. For Approved (court reservations), Rejected, Dismissed, Ready for Pickup and Resolved, edit the reason or message in the card if needed, since the resident will see it. The resident is notified as usual. If someone else changes the submission before you confirm, the change isn't saved.
 - **News posts:** you can edit the title and the content in the card.
 - **Ayuda masterlists:** the card shows how many will be added. A program given to each household or family can't be filtered by age.
 
 These changes are recorded in the Audit Logs under your name, the same as when you make them on the pages.
 
-Do these on their own pages, since the assistant can't: deleting records, changing user roles, changing Barangay Settings or the list of officials, sending a soft copy, setting a reservation to Refunded, recording an excess refund, and releasing ayuda, since you need to check the claimant's ID. It opens the right page for you.
+Do these on their own pages, since the assistant can't: deleting records, changing user roles, changing Barangay Settings or the list of officials, sending a soft copy, setting a reservation to Refunded, and releasing ayuda, since you need to check the claimant's ID. It opens the right page for you.
 
 ## Example questions for admins
 
@@ -2470,9 +2465,8 @@ In an ayuda program's masterlist, the search box accepts the whole stub number, 
 | Transparency project | Media | No | 10 | Images, videos |
 | Transparency project | Attachments | No | 3 | Documents |
 | Official | Photo | Yes | 1 | Images |
-| Admin replies (pickup, rejection, resolution, dismissal) | Attachments | No | 5 | Images, documents |
+| Admin replies (approval of a court reservation, pickup, rejection, resolution, dismissal) | Attachments | No | 5 | Images, documents |
 | Refund of a court reservation | Refund Receipt | Yes | 1 | Images, documents |
-| Excess refund of a document request or court reservation (admins) | Refund Receipt | Yes | 1 | Images, documents |
 | Release Ayuda (admins) | Authorization Documents | For a representative | 3 | Images, documents |
 | AI Assistant Knowledge Base (Barangay Settings) | Knowledge base documents | No | No limit | PDF only, up to 15 MB each |
 | Barangay Settings | Registry of Barangay Inhabitants and Migrants (RBIM) | No | 1 | Excel (.xls, .xlsx), up to 15 MB |
@@ -2560,7 +2554,7 @@ These values come from the RBIM and are read-only for residents. These are sourc
 ## Audit log options
 
 - **Audit log categories:** Document Request, Complaint, Court Reservation, Community Hub, Ayuda Distribution, News & Announcements, Transparency, Officials, Barangay Settings, AI Knowledge Base, User.
-- **Audit log actions:** Created, Updated, Deleted, Status Changed, Reordered, Replaced, Excess Refunded, Released, Reissued, Role Changed, Banned, Unbanned, Data Deleted.
+- **Audit log actions:** Created, Updated, Deleted, Status Changed, Reordered, Replaced, Released, Reissued, Role Changed, Banned, Unbanned, Data Deleted.
 
 # Frequently Asked Questions and Troubleshooting
 
@@ -2688,7 +2682,7 @@ The form shows the reason below the receipt. The portal refuses a receipt if it 
 
 ### I paid more than the amount due. Can I get the excess back? (Sobra ang nabayad ko, maibabalik ba?)
 
-The barangay can send the excess back outside the portal, for example through GCash. Your document request or court reservation isn't cancelled, and its status stays the same. When the barangay records the refund, you get a notification, and the amount and receipt are in the **Excess Payment Refunded** box in Submission Info. If you haven't received it, contact the barangay using the hotlines or email shown on the public website.
+The barangay can send the excess back outside the portal, for example through GCash. Your document request or court reservation isn't cancelled. Look for the barangay's message and the receipt in Submission Info, once your court reservation is Approved or your document request is Ready for Pickup. If you haven't received the excess, contact the barangay using the hotlines or email shown on the public website.
 
 ### My GCash receipt hides part of the number and name. Is that a problem?
 

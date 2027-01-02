@@ -336,17 +336,14 @@ Runs the banner, the dialog it opens and the prompt for the next reservation. Al
 **21.** [set-court-reservation-status.tsx:24-41](../../src/components/court-reservation/set-court-reservation-status.tsx#L24-L41)
 
 ```tsx
-<StatusConfirmation
-  description="Confirms the reservation. Check the payment receipt in Reservation Info first."
-  submitLabel="Approve Reservation"
-  icon={CalendarCheck}
-  onSubmit={() => saveStatus({ status: "Approved" })}
-  isSaving={isSaving}
+<CourtReservationApprovalForm
+  reservation={reservation}
+  onSubmit={(data) => saveStatus({ status: "Approved", ...data })}
   secondaryButton={skipButton}
 />
 ```
 
-Admins get the **Set Status** tab while the reservation is Pending, or Expired and waiting for its refund (`canSetStatus`, [view-court-reservation-dialog.tsx:84](../../src/components/court-reservation/dialogs/view-court-reservation-dialog.tsx#L84)). It offers the statuses `canChangeStatus` allows. Approved needs no details, so it only shows this button. `saveStatus` comes from `useSetCourtReservationStatus` ([use-set-court-reservation-status.ts:8-23](../../src/hooks/use-set-court-reservation-status.ts#L8-L23)), which calls the server action through the shared `useSaveStatus` ([use-save-status.ts:41-56](../../src/hooks/use-save-status.ts#L41-L56)). It sends the `updatedAt` of the reservation that the admin is looking at, and turns an `{ error }` the action returns into a thrown error, as in step 14.
+Admins get the **Set Status** tab while the reservation is Pending, or Expired and waiting for its refund (`canSetStatus`, [view-court-reservation-dialog.tsx:84](../../src/components/court-reservation/dialogs/view-court-reservation-dialog.tsx#L84)). It offers the statuses `canChangeStatus` allows. Approved shows a form with a required message, already filled in by `defaultApprovalMessage`, and up to 5 optional attachments, which `useSaveStatus` uploads under `court-reservations/approval-attachments`. `saveStatus` comes from `useSetCourtReservationStatus` ([use-set-court-reservation-status.ts:8-23](../../src/hooks/use-set-court-reservation-status.ts#L8-L23)), which calls the server action through the shared `useSaveStatus` ([use-save-status.ts:41-56](../../src/hooks/use-save-status.ts#L41-L56)). It sends the `updatedAt` of the reservation that the admin is looking at, and turns an `{ error }` the action returns into a thrown error, as in step 14.
 
 ### On the server
 
@@ -392,6 +389,8 @@ const updateStatus = db
     ...(status === "Rejected"
       ? // …the reason and attachments
       : { rejectionReason: null, rejectionAttachments: [] }),
+    approvalMessage: status === "Approved" ? details?.message || defaultApprovalMessage(reservation) : null,
+    approvalAttachments: status === "Approved" ? (details?.attachments ?? []) : [],
     refundNote: status === "Refunded" ? details?.message || null : null,
     refundReceipt: status === "Refunded" ? (details?.attachments ?? []) : [],
     updatedAt: new Date(),
@@ -406,7 +405,7 @@ const updated =
 if (updated.length === 0) return { error: CHANGED_WHILE_SAVING_ERROR };
 ```
 
-Saves Approved with the admin as its handler, and clears any rejection or refund. An approval goes through `writeIfTimeIsFree` as in step 18, with `excludeId` leaving this reservation out. Nothing else is approved for 4:30 to 7:30 PM, so it's saved. If another admin changed the status since step 22, it matches no row, so nothing is saved.
+Saves Approved with its message, attachments and the admin as its handler, and clears any rejection or refund. An approval goes through `writeIfTimeIsFree` as in step 18, with `excludeId` leaving this reservation out. Nothing else is approved for 4:30 to 7:30 PM, so it's saved. If another admin changed the status since step 22, it matches no row, so nothing is saved.
 
 **25.** [court-reservations.ts:555-568](../../src/actions/court-reservations.ts#L555-L568)
 
@@ -467,7 +466,7 @@ The toast says "Reservation approved." and the dialog closes. Since the reservat
 - **Editing.** `updateCourtReservation` lets a resident change their own Pending reservation, with the same checks. If the start time and duration stay the same, so does the amount, even if the rates changed since, and the form shows that saved amount (`savedAmount`).
 - **Expiring.** Each midnight in the Philippines, a Vercel cron calls [expire-court-reservations/route.ts](../../src/app/api/cron/expire-court-reservations/route.ts), which sets every Pending reservation from before today to Expired in one update. It takes all of them, not only yesterday's, since Vercel can skip a run. `returning` gives it only the rows it changed, so a repeated run notifies nobody twice. `notifyStatusChange` gets no `actorId`, because no user made the change.
 - **Refunding.** An Expired reservation with a payment (`isAwaitingRefund`) stays in the banner's queue. The admin sends the money outside the portal, then chooses Refunded in the **Set Status** tab and uploads the receipt, with a note if needed. `useSaveStatus` uploads it under `court-reservations/refund-receipts`, and the action refuses Refunded without one. The payment still counts as used, so its receipt can't pay for something else. Any other paid reservation can be refunded too, such as an Approved one whose time the barangay needs for an event, which frees its time. Setting it back to Pending or Approved, while its time hasn't passed, undoes the refund and deletes the receipt. On an Expired one, Rejected is for a payment that isn't owed back, such as a fake receipt.
-- **Returning an overpayment.** If a resident paid more than the amount due, the reservation stays Approved. The admin sends the excess back outside the portal, then picks **Record excess refund** in the actions menu. `recordCourtReservationExcessRefund` saves the amount, receipt, note and date in `excessRefund`, notifies the resident and logs it. It can be edited afterwards, and `seenRefundedAt` stops two admins from recording one over the other. Only Approved reservations paid through GCash have it (`canRecordExcessRefund`). If one goes back to Pending, the resident can't edit it anymore, since part of the payment was returned.
+- **Returning an overpayment.** If a resident paid more than the amount due, the admin sends the excess back outside the portal before approving, then says so in the approval's message and attaches the receipt. Refunded isn't for this, since it cancels the reservation.
 - **From the actions menu.** The ⋯ menu of each row also has **Set status**, even for reservations that aren't Pending, which have no **Set Status** tab. Rejected opens `RejectCourtReservationDialog`, with the same form and hook. Refunded opens `RefundCourtReservationDialog` the same way, and the statuses `canChangeStatus` refuses are disabled. Expired isn't listed, since only the cron job sets it. The other statuses save through the same hook right away, so an outdated table can't overwrite another admin's change. When that leaves Rejected, the hook deletes the rejection's attachments from R2 (`replacedFiles`), but only after the server accepted the change.
 - **Checking availability.** The form's timeline (step 4) is where users see it. The AI assistant's `checkCourtAvailability` reads the same `getTakenTimeRanges` and uses `getFreeRanges` ([lib/pages/court-reservations.ts:197](../../src/lib/pages/court-reservations.ts#L197)) to show the free stretches around the Pending and Approved bookings. It leaves out gaps shorter than an hour and, for today, the times that have already passed.
 - **An admin reserving.** The court is free for admins, so the form shows no rates, amount due or payment field, and step 18 saves the reservation as Approved. It doesn't notify anyone, and there's no review step.

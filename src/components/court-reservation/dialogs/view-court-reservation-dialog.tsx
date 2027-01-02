@@ -21,7 +21,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import MediaLightbox from "@/components/media-lightbox";
 import MediaPreviewList from "@/components/media-preview-list";
 import SetCourtReservationStatus from "@/components/court-reservation/set-court-reservation-status";
-import ExcessRefundDetails from "@/components/excess-refund/excess-refund-details";
 import ReceiptCheckResult from "@/components/receipt-check-result";
 import { useScrollReset } from "@/hooks/use-scroll-reset";
 import { formatPaymentReferenceNumber } from "@/lib/payment-receipt";
@@ -80,6 +79,7 @@ export default function ViewCourtReservationDialog({
   isSkipping,
 }: ViewCourtReservationDialogProps) {
   const gcashPayment = reservation.gcashPayment as MediaItem[];
+  const approvalAttachments = reservation.approvalAttachments as MediaItem[];
   const rejectionAttachments = reservation.rejectionAttachments as MediaItem[];
   const refundReceipt = reservation.refundReceipt as MediaItem[];
   const { user } = useUser();
@@ -209,12 +209,28 @@ export default function ViewCourtReservationDialog({
 
             {isAdmin && gcashPayment.length > 0 && <ReceiptCheckResult issues={reservation.receiptIssues} />}
 
-            <ExcessRefundDetails excessRefund={reservation.excessRefund} />
-
             <Field>
               <FieldLabel>Submission Date</FieldLabel>
               <p className="text-sm">{formatSubmissionDate(reservation.createdAt)}</p>
             </Field>
+
+            {(reservation.approvalMessage || approvalAttachments.length > 0) && (
+              <div className="space-y-3 rounded-lg border border-primary/30 bg-primary/5 p-4">
+                <div className="flex items-center gap-2">
+                  <CalendarCheck className="size-4 text-primary" />
+                  <p className="text-sm font-semibold text-primary">Approved</p>
+                </div>
+
+                {reservation.approvalMessage && <p className="text-sm">{reservation.approvalMessage}</p>}
+
+                {approvalAttachments.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-xs font-medium text-muted-foreground">Attachments</p>
+                    <MediaPreviewList items={approvalAttachments} />
+                  </div>
+                )}
+              </div>
+            )}
 
             {(reservation.rejectionReason || rejectionAttachments.length > 0) && (
               <div className="space-y-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4">
